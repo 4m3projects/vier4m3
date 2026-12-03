@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#172844">
   <title>Vier4M3 · Würfel</title>
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="style.css?v=17">
   <link rel="stylesheet" href="cube.css?v=9">
   <script defer src="cube-rules.js?v=3"></script>
   <script defer src="cube-computer.js?v=3"></script>
@@ -15,7 +15,8 @@
   <script defer src="focus-actions.js?v=2"></script>
   <script defer src="language.js?v=3"></script>
   <script defer src="sound.js?v=3"></script>
-  <script defer src="cube.js?v=13"></script>
+  <script defer src="friend-codes.js?v=1"></script>
+  <script defer src="cube.js?v=14"></script>
 </head>
 <body class="cube-page">
   <header class="top">
@@ -47,6 +48,7 @@
         <div class="modes" role="group" aria-label="Spielmodus">
           <button type="button" id="cube-mode-cpu" aria-pressed="true">Gegen Computer</button>
           <button type="button" id="cube-mode-local" aria-pressed="false">Zu zweit</button>
+          <button type="button" id="friend-toggle" aria-pressed="false" aria-controls="friend-panel">Gemeinsam spielen</button>
         </div>
         <button type="button" class="reset" id="cube-reset">Neues Spiel</button>
       </div>
@@ -145,6 +147,23 @@
       </div>
     </section>
   </main>
+  <section class="friend-panel" id="friend-panel" aria-label="Zugcodes" hidden>
+    <div class="friend-inner">
+      <div class="friend-field">
+        <label id="friend-out-label" for="friend-out">Dein Zugcode</label>
+        <input id="friend-out" readonly>
+        <button id="friend-copy" type="button" disabled>Kopieren</button>
+      </div>
+      <form class="friend-field" id="friend-form">
+        <label id="friend-in-label" for="friend-in">Code eintragen</label>
+        <input id="friend-in" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button id="friend-submit" type="submit">Spielen</button>
+      </form>
+      <p class="friend-message" id="friend-move"></p>
+      <details class="friend-message" id="friend-history" hidden><summary id="friend-history-label">Vorherige Zugcodes</summary><ol id="friend-history-list"></ol></details>
+      <p class="friend-message" id="friend-status" role="status"></p>
+    </div>
+  </section>
   <nav class="dock" aria-label="Werkzeuge und Spielaktionen">
     <div class="dock-inner">
       <div id="focus-actions" class="focus-actions" role="group" aria-label="Aktuelle Spielaktionen"></div>
@@ -162,6 +181,7 @@
   <dialog id="cube-help" aria-labelledby="cube-help-title">
     <div class="dialog-head"><h2 id="cube-help-title">Hilfe</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
     <div class="dialog-body">
+      <p id="friend-cube-help">Aktiviere „Gemeinsam spielen“ und teile zuerst den Partielink. Danach könnt ihr Zugcodes austauschen. Wähle zum Beispiel A1, wirf die Kugel ein und kopiere unten „Dein Zugcode“. Dein Gegenüber trägt ihn ein und tippt auf „Spielen“. Ein gesprochenes A1 funktioniert auch, prüft aber nicht, ob ihr denselben Stand habt. Kippen und Räumen erhalten eigene Codes.</p>
       <h3>So spielst du im Würfel</h3>
       <ol>
         <li>Wähle unter „Kantenlänge“, wie viele Plätze der Würfel pro Kante hat, und unter „Zum Sieg“ das Reihenziel.</li>

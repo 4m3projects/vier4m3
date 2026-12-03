@@ -139,6 +139,7 @@
     if(!humanClaimWindow())return;
     const won=VierRules.claimVictory(state,state.actor);
     if(won){
+      friends.note("W",state.actor);
       markClaim(won);
       $("reset").focus({preventScroll:true});
       return;
@@ -151,6 +152,7 @@
     if(!humanClaimWindow())return;
     claimFeedback="";
     if(state.draws && state.drawReason==="full"){
+      friends.note("X",state.actor);
       state={...state,actor:0};
       render();
       $("reset").focus({preventScroll:true});
@@ -163,6 +165,7 @@
   });
 
   function render() {
+    friends.render();
     ensureGrid();
     $("line-goal").textContent=manualVictory?t(`Sage den Sieg bei ${state.target} eigenen Steinen in einer Reihe an.`,`Claim a win with ${state.target} of your pieces in a row.`):t(`Bring ${state.target} Steine in eine Reihe.`,`Get ${state.target} pieces in a row.`);
     claimButton.hidden=!humanClaimWindow();
@@ -288,6 +291,7 @@
       movement={...movement,alternatives};
     }
     if (!movement) return;
+    friends.note(String(c+1),state.turn);
     globalThis.VierSound?.drop();
     if (mode==="local" || previous.turn===1) rememberTurn();
     cpuReleased=false;
@@ -308,6 +312,7 @@
 
   clearRowButton.addEventListener("click",()=>{
     if(!pendingClear||flipping)return;
+    friends.note("C",state.turn);
     const {movement,event,afterRotation}=pendingClear;
     const focus=document.activeElement===clearRowButton;
     claimFeedback="";
@@ -325,6 +330,7 @@
   });
 
   function beginRotation(movement) {
+    friends.note(movement.direction===-90?"L":movement.direction===90?"R":"U",state.turn);
     claimFeedback="";
     pending=null;
     activeRotation=movement;
@@ -452,6 +458,7 @@
     cpuReleased=false;
     claimFeedback="";
     state=newState();
+    friends.reset();
     render();
     openingTurn();
   }
@@ -494,6 +501,7 @@
   function changeMode(value) {
     if(mode===value) return;
     mode=value;
+    if(value==="cpu")friends.set(false);
     syncOptions();
     saveSettings("mode");
     reset();
@@ -656,12 +664,26 @@
     const button=$(back?"undo":"redo");
     const focus=document.activeElement===button;
     to.push(frame());
+    friends.reset();
     resumeFrame(from.pop(),back?()=>t("Zug zurück. ","Move undone. "):()=>t("Zug wiederhergestellt. ","Move redone. "));
     if(focus&&button.disabled)$(back?"redo":"undo").focus({preventScroll:true});
   }
   $("undo").addEventListener("click",()=>moveInHistory(true));
   $("redo").addEventListener("click",()=>moveInHistory(false));
 
+  const friends=VierFriendCodes.mount({
+    kind:"2d",t,current:()=>({state,phase:pendingClear?(pendingClear.afterRotation?"clear-after":"clear-before"):pending?"rotate":"",busy:flipping}),
+    onEnable:()=>changeMode("local"),
+    apply(action){
+      if(/^[1-7]$/.test(action)){
+        if(!flipping&&!pending&&!pendingClear&&mode==="local")makeTurn(Number(action)-1);
+      }else if(action==="C")clearRowButton.click();
+      else if(action==="W")claimButton.click();
+      else if(action==="X")claimContinue.click();
+      else rotateButtons.get({L:-90,R:90,U:180}[action])?.click();
+    }
+  });
+  if(imported&&new URLSearchParams(location.search).get("play")==="friend")friends.set(true);
   syncOptions();
   render();
   openingTurn();
@@ -673,7 +695,7 @@
     const locale=currentLanguage();
     if (target.dataset.ready===locale) return;
     target.textContent=t("Hilfe wird geladen …","Loading help…");
-    helpPending[locale] ||= (offline?Promise.resolve(locale==="en"?offline.helpEn:offline.help):fetch(`docs/help/${locale==="en"?"topics-en":"topics"}.json?v=18`).then(response=>{
+    helpPending[locale] ||= (offline?Promise.resolve(locale==="en"?offline.helpEn:offline.help):fetch(`docs/help/${locale==="en"?"topics-en":"topics"}.json?v=19`).then(response=>{
       if(!response.ok) throw new Error("Hilfe");
       return response.json();
     })).catch(error=>{ delete helpPending[locale]; throw error; });
@@ -778,6 +800,7 @@
       const position=state.manualVictory&&!state.winner?{...state,actor:0}:state;
       const hash=blocked?null:globalThis.VierShareState?.encode({kind:"2d",state:position,settings:{palette,starter:starter==="cpu"?2:1}});
       if(hash){
+        if(friends.isEnabled())url.searchParams.set("play","friend");
         url.hash=hash;
         note=t("Der Link enthält Brett, Punkte, Regeln und nächsten Zug. Wer ihn erhält, kann zu zweit weiterspielen und den nächsten Link zurückschicken. Die Geräte synchronisieren sich nicht.","The link includes the board, score, rules and next player. The recipient can make a move and send a new link back. The devices do not sync.");
       }else{

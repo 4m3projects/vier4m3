@@ -292,7 +292,8 @@
     const visual=window.visualViewport;
     const edge=visual?.offsetTop||0;
     const top=Math.max(edge,document.querySelector(".top").getBoundingClientRect().bottom)+8;
-    const bottom=Math.min(edge+(visual?.height??innerHeight),document.querySelector(".dock").getBoundingClientRect().top)-8;
+    const shelf=$("friend-panel");
+    const bottom=Math.min(edge+(visual?.height??innerHeight),(shelf.hidden?document.querySelector(".dock"):shelf).getBoundingClientRect().top)-8;
     const cube=stage.getBoundingClientRect();
     const button=$("cube-direct-confirm");
     const end=button.closest(".dock")?cube.bottom:Math.max(cube.bottom,button.getBoundingClientRect().bottom);
@@ -375,6 +376,7 @@
   }
   layer.addEventListener("change",()=>{camera.layer=layer.value==="all"?-1:Number(layer.value);render();});
   function render(){
+    friends.render();
     if($("cube-share").open)refreshShare();
     grid();
     const blocked=!available();
@@ -524,6 +526,7 @@
     if(computer?(!cpuTurn()||cpuWait||cpuPaused||turnWork):!available())return;
     const tx=rules.prepare(state,action);
     if(!tx)return;
+    friends.note(action.type==="drop"?String.fromCharCode(65+action.x)+(action.z+1):directionCode[action.direction],state.turn);
     if(action.type==="drop")globalThis.VierSound?.drop();
     const context={tx,original:state,action,computer};
     record();pendingTilt=null;cpuWait=false;
@@ -539,6 +542,7 @@
     if(!phasePlanes().length)return;
     const context=turnWork;
     const before=context.phase==="clear-before", tx=context.tx;
+    friends.note("C",context.tx.player);
     record();
     if(before&&tx.afterTilt)showPhase(context,"tilt",tx.beforeClear.cleared);
     else settle(tx);
@@ -550,6 +554,7 @@
     if(context.computer&&direction!==context.tx.direction)return;
     const tx=rules.prepare(context.original,{...context.action,direction});
     if(!tx?.afterTilt)return;
+    friends.note(directionCode[direction],context.tx.player);
     record();
     if(tx.afterClear)showPhase({...context,tx},"clear-after",tx.afterClear.state);
     else settle(tx);
@@ -563,12 +568,14 @@
       render();
       return;
     }
+    friends.note("W",state.actor);
     record();turnWork=null;pendingTilt=null;moveTo(next);cpuWait=false;
     render();schedule();
   });
   $("cube-pass-turn").addEventListener("click",()=>{
     if(!canClaim()||turnWork)return;
     if(fullBoard()){
+      friends.note("X",state.actor);
       record();moveTo(rules.finishBoard(state));
     }else if(!cpuWait)return;
     cpuWait=false;claimFeedback="";
@@ -588,8 +595,8 @@
     if(turnWork?.phase==="tilt"&&turnWork.computer)confirmTilt(turnWork.tx.direction);
     else if(pendingTilt&&cpuTurn())beginTurn(pendingTilt,true);
   });
-  $("cube-undo").addEventListener("click",()=>{if(history.length){future.push(snapshot());restore(history.pop());}});
-  $("cube-redo").addEventListener("click",()=>{if(future.length){history.push(snapshot());restore(future.pop());}});
+  $("cube-undo").addEventListener("click",()=>{if(history.length){friends.reset();future.push(snapshot());restore(history.pop());}});
+  $("cube-redo").addEventListener("click",()=>{if(future.length){friends.reset();history.push(snapshot());restore(future.pop());}});
   function syncOptions(){
     $("cube-size").value=String(size);$("cube-target").value=String(target);
     $("cube-manual-win").checked=manualWin;
@@ -601,7 +608,7 @@
   }
   function reset(){
     cancel();pendingTilt=null;turnWork=null;history=[];future=[];cpuWait=false;cpuPaused=false;claimFeedback="";
-    camera.selected=null;selectedDrop=null;resetView();state=newState();syncOptions();render();schedule();
+    camera.selected=null;selectedDrop=null;resetView();state=newState();friends.reset();syncOptions();render();schedule();
   }
   $("cube-reset").addEventListener("click",reset);
   $("cube-size").addEventListener("change",e=>{size=Number(e.target.value);if(target>size)target=size;saveOptions();reset();});
@@ -613,7 +620,7 @@
   $("cube-variant").addEventListener("change",e=>{variant=e.target.value;saveOptions();reset();});
   $("cube-starter").addEventListener("change",e=>{starter=Number(e.target.value);saveOptions();reset();});
   $("cube-level").addEventListener("change",e=>{level=Number(e.target.value);saveOptions();if(cpuTurn())schedule();});
-  for(const m of ["cpu","local"]) $("cube-mode-"+m).addEventListener("click",()=>{if(mode!==m){mode=m;saveOptions();reset();}});
+  for(const m of ["cpu","local"]) $("cube-mode-"+m).addEventListener("click",()=>{if(mode!==m){mode=m;if(m==="cpu")friends.set(false);saveOptions();reset();}});
   function bindModal(buttonId,dialogId,before){
     const button=$(buttonId),dialog=$(dialogId);
     button.addEventListener("click",()=>{
@@ -667,6 +674,7 @@
     ({size,target,variant,manualWin,clearPlanes,tiltAngle,tiltPolicy}=state);
     ({palette,starter}=shared.settings);
     mode="local";el.dataset.palette=palette;
+    friends.set(new URLSearchParams(location.search).get("play")==="friend");
     sharedNotice=true;showSharedNotice();
     syncOptions();render();
     return true;
@@ -677,7 +685,11 @@
     // The following recipient is the next player. They cannot announce the previous player's victory.
     const snapshot=manualWin&&!state.draw&&!state.winner?{...state,actor:0}:state;
     const hash=shareCodec.encode({kind:"cube",state:snapshot,settings:{palette,starter}});
-    return hash ? canonical()+hash : null;
+    if(!hash)return null;
+    const url=new URL(canonical());
+    if(friends.isEnabled())url.searchParams.set("play","friend");
+    url.hash=hash;
+    return url.href;
   }
   function refreshShare(){
     const useMatch=$("cube-share-match").checked;
@@ -732,6 +744,24 @@
     render();
     showSharedNotice();
     $("cube-share-status").textContent="";
+  });
+  const directionCode={left:"L",right:"R",over:"U",forward:"F",back:"B"};
+  const friends=VierFriendCodes.mount({
+    kind:"cube",t,current:()=>({state,phase:turnWork?.phase??""}),
+    onEnable:()=>$("cube-mode-local").click(),
+    apply(action){
+      if(/^[A-G][1-7]$/.test(action))human({type:"drop",x:action.charCodeAt(0)-65,z:Number(action[1])-1});
+      else if(action==="C")clearPhase();
+      else if(action==="W")$("cube-claim").click();
+      else if(action==="X")$("cube-pass-turn").click();
+      else {
+        const direction=Object.keys(directionCode).find(key=>directionCode[key]===action);
+        if(direction){
+          if(turnWork?.phase==="tilt")confirmTilt(direction);
+          else human({type:"tilt",direction});
+        }
+      }
+    }
   });
   if(!importMatch()){syncOptions();render();schedule();}
 })();
