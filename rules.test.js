@@ -203,3 +203,92 @@ test("bei erzwungenem Verlust wählt die Drehsuche die engere Verteidigung",()=>
   assert.equal(result.winningReplies,3);
   assert.ok(result.solved&&result.score<0);
 });
+
+function withRows(prefix,variant="classic",options={}){
+  return prefix.reduce((state,col)=>{
+    const next=game.play(state,col);assert.ok(next);return next;
+  },game.create(game.CLASSIC,variant,true,options));
+}
+test("Volle Reihe: Einzelsteine, Paare und Dreiergruppen werden je Farbe gewertet",()=>{
+  const state=withRows([0,3,1,4,2,6]);
+  const step=game.prepare(state,5);
+  assert.deepEqual(step.beforeClear,{count:1,points:[13,5]});
+  assert.deepEqual(step.settled.scores,[13,5]);
+  assert.equal(step.settled.stones,0);
+  assert.equal(step.settled.moves,7);
+  assert.equal(step.settled.winner,0);
+  assert.ok(step.settled.board.flat().every(cell=>cell===0));
+  assert.deepEqual(state.scores,[0,0]);
+});
+test("Reihen darüber rutschen genau um die Anzahl geräumter Reihen nach unten",()=>{
+  const state=game.create(game.CLASSIC,"classic",true);
+  state.board[5]=[1,1,1,2,2,0,2];
+  state.board[4]=[2,0,0,1,0,0,0];
+  state.stones=8;
+  const step=game.prepare(state,5);
+  assert.deepEqual(step.settled.board[5],[2,0,0,1,0,0,0]);
+  assert.deepEqual(step.settled.board[4],Array(7).fill(0));
+  assert.equal(step.settled.last,null);
+  assert.equal(step.settled.stones,2);
+});
+test("Viererreihe schlägt auch bei voller Reihe einen Punktsieg",()=>{
+  const state=withRows([0,4,1,5,2,6],"classic",{goal:1});
+  const step=game.prepare(state,3);
+  assert.equal(step.settled.winner,1);
+  assert.equal(step.settled.finishReason,"drop");
+  assert.equal(step.beforeClear,undefined);
+  assert.ok(step.settled.board[5].every(Boolean));
+  assert.deepEqual(step.settled.scores,[0,0]);
+});
+test("Wer das Ziel zuerst erreicht gewinnt, beide über Ziel: höhere Punktzahl oder weiterspielen",()=>{
+  const options={goal:13};
+  const start=[0,3,1,4,2,6];
+  const state=withRows(start,"classic",options);
+  const win=game.play(state,5);
+  assert.equal(win.winner,1);
+  assert.equal(win.finishReason,"points");
+  const tied=game.play({...state,scores:[0,8]},5);
+  assert.deepEqual(tied.scores,[13,13]);
+  assert.equal(tied.winner,0);
+  assert.equal(tied.draws,false);
+  const opponent=game.play({...state,scores:[0,9]},5);
+  assert.deepEqual(opponent.scores,[13,14]);
+  assert.equal(opponent.winner,2);
+});
+test("Reihenabräumen wirkt vor der manuellen Drehung, Punkte sind optional",()=>{
+  const prefix=[0,3,1,2,2,0];
+  const state=withRows(prefix,"rotate");
+  const step=game.prepare(state,5);
+  assert.equal(step.rotated,true);
+  assert.deepEqual(step.beforeClear.points,[13,5]);
+  assert.deepEqual(step.dropped.scores,[13,5]);
+  assert.equal(step.dropped.stones,0);
+  assert.equal(step.settled.orientation,180);
+  const early=game.prepare(withRows(prefix,"rotate",{goal:13}),5);
+  assert.equal(early.rotated,false);
+  assert.equal(early.settled.finishReason,"points");
+  const noPoints=game.prepare(withRows(prefix,"rotate",{points:false,goal:1}),5);
+  assert.equal(noPoints.rotated,true);
+  assert.deepEqual(noPoints.settled.scores,[0,0]);
+  assert.equal(noPoints.settled.pointLimit,null);
+});
+test("Abräum-KI nimmt den tatsächlichen Punktsieg klassisch und mit Drehung auch jenseits von 42 Zügen",()=>{
+  for(const [variant,prefix,goal,column] of [["classic",[0,3,1,4,2,6],13,5],["rotate",[0,5,6,4,5,5,1,2],3,3]]){
+    const state=withRows(prefix,variant,{goal});
+    state.moves=72;
+    const search=game.createClearSearch(state);
+    const result=search.at(3);
+    assert.equal(result.col,column);
+    assert.equal(result.solved,true);
+    assert.equal(game.play(state,result.col).finishReason,"points");
+    assert.equal(search.at(4,{maxNodes:0}),null);
+  }
+});
+test("Abräum-KI verschenkt keine sofortige Punktniederlage, wenn es eine Alternative gibt",()=>{
+  const state=game.create(game.CLASSIC,"classic",true,{goal:13});
+  state.board[5]=[2,2,2,1,0,1,2];state.stones=6;state.moves=6;
+  assert.equal(game.play(state,4).winner,2);
+  const choice=game.createClearSearch(state).at(2).col;
+  assert.notEqual(choice,4);
+  assert.ok(game.landing(state,choice)>=0);
+});

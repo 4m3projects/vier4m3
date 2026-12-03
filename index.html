@@ -7,10 +7,10 @@
   <meta name="theme-color" content="#172844">
   <title>Vier4M3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css?v=3">
-  <script defer src="rules.js?v=2"></script>
+  <link rel="stylesheet" href="style.css?v=4">
+  <script defer src="rules.js?v=3"></script>
   <script defer src="rotation.js?v=1"></script>
-  <script defer src="game.js?v=5"></script>
+  <script defer src="game.js?v=6"></script>
 </head>
 <body>
   <header class="top">
@@ -42,6 +42,26 @@
           <option value="rotate">Mit Drehung</option>
         </select>
       </label>
+      <label class="row-toggle"><input type="checkbox" id="clear-rows"> Volle Reihen räumen</label>
+      <details class="rows-options" id="rows-options" hidden>
+        <summary>Punkte und Ziel</summary>
+        <div class="rows-settings">
+          <label class="row-toggle"><input type="checkbox" id="score-enabled" checked> Punkte und Punktsieg</label>
+          <div id="goal-wrap">
+            <label for="score-goal">Zielpunkte</label>
+            <div class="goal-controls">
+              <button type="button" class="goal-step" id="goal-minus" aria-label="Ziel um zehn Punkte senken">−</button>
+              <input type="number" id="score-goal" min="1" max="9999" step="1" inputmode="numeric" value="300">
+              <button type="button" class="goal-step" id="goal-plus" aria-label="Ziel um zehn Punkte erhöhen">+</button>
+              <div id="goal-swipe" class="goal-swipe" aria-hidden="true" title="Nach oben oder unten ziehen">↕</div>
+            </div>
+            <div class="goal-presets" aria-label="Schnellauswahl" role="group">
+              <button type="button" data-goal="100">100</button><button type="button" data-goal="300">300</button>
+            </div>
+            <p class="hint">Änderungen an den Regeln starten eine neue Partie.</p>
+          </div>
+        </div>
+      </details>
       <label id="level-wrap" class="level" for="level">Schwierigkeit
         <select id="level">
           <option value="1">1 · Zufall</option>
@@ -51,6 +71,11 @@
           <option value="5">5 · Stärkster Zug</option>
         </select>
       </label>
+      <div id="scoreboard" class="scoreboard" aria-label="Spielpunkte" hidden>
+        <span><span class="marker p1" aria-hidden="true"></span><strong id="score-one">Türkis: 0</strong></span>
+        <span><span class="marker p2" aria-hidden="true"></span><strong id="score-two">Violett: 0</strong></span>
+        <span id="score-target-view">Ziel: 300</span>
+      </div>
       <div class="turn-info">
         <span class="marker p1" id="turn-token" aria-hidden="true"></span>
         <p id="status" role="status" aria-live="polite" aria-atomic="true">Du bist dran.</p>
