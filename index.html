@@ -7,14 +7,15 @@
   <meta name="theme-color" content="#172844">
   <title>Vier4M3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="style.css?v=17">
   <script defer src="rules.js?v=8"></script>
   <script defer src="rotation.js?v=1"></script>
   <script defer src="share-state.js?v=2"></script>
   <script defer src="focus-actions.js?v=2"></script>
   <script defer src="language.js?v=2"></script>
   <script defer src="sound.js?v=3"></script>
-  <script defer src="game.js?v=20"></script>
+  <script defer src="friend-codes.js?v=1"></script>
+  <script defer src="game.js?v=21"></script>
 </head>
 <body>
   <header class="top">
@@ -42,6 +43,7 @@
         <div class="modes" role="group" aria-label="Spielmodus">
           <button type="button" id="mode-cpu" aria-pressed="true">Gegen Computer</button>
           <button type="button" id="mode-local" aria-pressed="false">Zu zweit</button>
+          <button type="button" id="friend-toggle" aria-pressed="false" aria-controls="friend-panel">Gemeinsam spielen</button>
         </div>
         <div class="game-actions"><button type="button" class="reset" id="reset">Neues Spiel</button></div>
       </div>
@@ -130,6 +132,23 @@
     </section>
     <noscript><p>Zum Spielen muss JavaScript im Browser aktiviert sein.</p></noscript>
   </main>
+  <section class="friend-panel" id="friend-panel" aria-label="Zugcodes" hidden>
+    <div class="friend-inner">
+      <div class="friend-field">
+        <label id="friend-out-label" for="friend-out">Dein Zugcode</label>
+        <input id="friend-out" readonly>
+        <button id="friend-copy" type="button" disabled>Kopieren</button>
+      </div>
+      <form class="friend-field" id="friend-form">
+        <label id="friend-in-label" for="friend-in">Code eintragen</label>
+        <input id="friend-in" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button id="friend-submit" type="submit">Spielen</button>
+      </form>
+      <p class="friend-message" id="friend-move" hidden></p>
+      <details class="friend-message" id="friend-history" hidden><summary id="friend-history-label">Vorherige Zugcodes</summary><ol id="friend-history-list"></ol></details>
+      <p class="friend-message" id="friend-status" role="status"></p>
+    </div>
+  </section>
   <nav class="dock" aria-label="Werkzeuge und Spielaktionen">
     <div class="dock-inner">
       <div id="focus-actions" class="focus-actions" role="group" aria-label="Aktuelle Spielaktionen"></div>

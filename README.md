@@ -30,3 +30,7 @@ Die Würfelregeln und Computersuche werden mit `node --test cube-rules.test.js` 
 Die Sprachauswahl steht neben der Hilfe und ändert keinen Spielstand. Englisch kann direkt über `?lang=en` aufgerufen werden, auch im Würfelmodus und in Partielinks. Deutsch bleibt die Standardansicht. Die Ein-Datei-Downloads enthalten beide Sprachen und funktionieren ohne Netzverbindung.
 
 In den Einstellungen findet sich der Spielton-Schalter mit stets sichtbarem Lautstärkeregler. Ton und Lautstärke bleiben lokal gespeichert.
+
+### Gemeinsam spielen mit Zugcodes
+
+„Gemeinsam spielen“ blendet in 2D und 3D unter dem Spiel eine feste Codeleiste ein. Start und erneuter Abgleich laufen über den Partielink. Danach reicht für normale Würfe eine einzelne Spalte (z. B. `4` oder `A1`). Kopierte Zugcodes enthalten zusätzlich eine Prüfkennung für die Ausgangsposition; einfache Koordinaten haben diese Sicherung nicht. Bei mehrteiligen Zügen erzeugen Drehen/Kippen und Räumen je einen eigenen Code. Nach Rücknahme, Neustart oder einer Regeländerung wieder per Partielink abgleichen. Alles läuft im Browser, auch in den Ein-Datei-Downloads.
