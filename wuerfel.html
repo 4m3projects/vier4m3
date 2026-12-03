@@ -130,8 +130,13 @@
         </div>
         <div class="cube-panel">
           <h2>Kugel einwerfen</h2>
-          <p id="cube-grid-hint">Raster als Alternative: Tippe auf A1, B1 usw., um direkt in diese Spalte einzuwerfen.</p>
+          <label class="cube-manual-toggle"><input id="cube-grid-instant" type="checkbox" checked aria-describedby="cube-grid-hint"> <span>Sofort einwerfen</span></label>
+          <p id="cube-grid-hint">Tippe z. B. auf A1, um direkt einzuwerfen.</p>
           <div id="cube-drop-grid" role="group" aria-label="Wurfspalten" aria-describedby="cube-grid-hint"></div>
+          <div class="cube-grid-throw cube-direct-throw" id="cube-grid-throw" hidden>
+            <p id="cube-grid-status"></p>
+            <button type="button" class="reset" id="cube-grid-confirm" disabled>Kugel einwerfen</button>
+          </div>
           <label for="cube-layer" class="cube-layer">Ebene ansehen
             <select id="cube-layer"><option value="all">Alle Ebenen</option></select>
           </label>
@@ -160,7 +165,7 @@
       <h3>So spielst du im Würfel</h3>
       <ol>
         <li>Wähle unter „Kantenlänge“, wie viele Plätze der Würfel pro Kante hat, und unter „Zum Sieg“ das Reihenziel.</li>
-        <li>Tippe oben auf die Spalte im Würfel. Du siehst vor dem Einwurf die Fallbahn und den Landeplatz. Bestätige mit „Kugel einwerfen“. Alternativ kannst du im Raster direkt einwerfen. Die Kugel landet auf dem tiefsten freien Platz der Spalte.</li>
+        <li>Tippe oben auf die Spalte im Würfel. Du siehst die Fallbahn und den Landeplatz. Bestätige mit „Kugel einwerfen“. Im Raster kannst du z. B. A1 direkt spielen. Nimm den Haken bei „Sofort einwerfen“ weg, wenn A1 nur die Spalte markieren soll. Bestätige dann mit „Kugel einwerfen“.</li>
         <li>Bring deine Kugeln aneinander angrenzend in eine gerade Reihe. Waagerechte, senkrechte, Ebenen- und Raumdiagonalen zählen.</li>
       </ol>
       <h3>Ansicht und Kippen</h3>
