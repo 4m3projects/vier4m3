@@ -4,7 +4,7 @@ const VierRules = (() => {
   const CLASSIC = Object.freeze({ rows: 6, columns: 7, target: 4 });
   const vectors = [[0, 1], [1, 0], [1, 1], [1, -1]];
 
-  function create(config = CLASSIC, variant = "classic") {
+  function create(config = CLASSIC, variant = "classic", clearRows = false, options={}) {
     const { rows, columns, target } = config;
     if (![rows, columns, target].every(Number.isInteger) || rows < 1 || columns < 1 || target < 2 || target > Math.max(rows, columns)) {
       throw new RangeError("Ungültige Spielfeldgröße");
@@ -12,6 +12,8 @@ const VierRules = (() => {
     return {
       rows, columns, target,
       variant: variant === "rotate" ? "rotate" : "classic", orientation: 0,
+      clearRows:clearRows===true, scores:[0,0], stones:0, finishReason:null,
+      pointLimit:clearRows===true && options.points!==false ? (Number.isInteger(options.goal) && options.goal>=1 && options.goal<=9999 ? options.goal : 300) : null,
       board: Array.from({ length: rows }, () => Array(columns).fill(0)),
       turn: 1, winner: 0, winning: [], draws: false, drawReason: null, moves: 0, last: null
     };
@@ -73,6 +75,56 @@ const VierRules = (() => {
     return { ...state, board, last, orientation:(state.orientation+180)%360 };
   }
 
+  function clearFullRows(state) {
+    const indices=[];
+    const points=[0,0];
+    for(let i=0;i<state.rows;i++){
+      const row=state.board[i];
+      if(!row.every(Boolean))continue;
+      indices.push(i);
+      for(let start=0;start<row.length;){
+        let end=start+1;
+        while(end<row.length && row[end]===row[start])end++;
+        const length=end-start;
+        if(state.pointLimit!==null)points[row[start]-1]+=length*2**(length-1);
+        start=end;
+      }
+    }
+    if(!indices.length)return {state,event:null};
+    const remaining=state.board.filter((_,row)=>!indices.includes(row));
+    let last=state.last;
+    if(last) {
+      const row=last[0];
+      last=indices.includes(row)?null:[row+indices.filter(i=>i>row).length,last[1]];
+    }
+    return {
+      state:{
+        ...state, board:Array.from({length:indices.length},()=>Array(state.columns).fill(0)).concat(remaining),
+        scores:state.scores.map((value,i)=>value+points[i]),
+        stones:state.stones-indices.length*state.columns,last
+      },
+      event:{count:indices.length,points}
+    };
+  }
+
+  function terminalLines(state,reason) {
+    const one=winningCells(state,1),two=winningCells(state,2);
+    const both=Boolean(one.length&&two.length);
+    const winner=one.length&&!two.length?1:two.length&&!one.length?2:0;
+    if(!both&&!winner)return null;
+    return {
+      ...state, winner, draws:both, drawReason:both?"both":null, finishReason:reason,
+      winning:both?[...one,...two]:winner===1?one:two
+    };
+  }
+
+  function terminalPoints(state) {
+    if(state.pointLimit===null)return null;
+    const [one,two]=state.scores;
+    if(Math.max(one,two)<state.pointLimit || one===two)return null;
+    return {...state,winner:one>two?1:2,finishReason:"points"};
+  }
+
   function prepare(state, col) {
     if (state.winner || state.draws) return null;
     const row = landing(state, col);
@@ -80,29 +132,42 @@ const VierRules = (() => {
     const board = state.board.slice();
     board[row] = board[row].slice();
     board[row][col] = state.turn;
-    const dropped = { ...state, board, moves: state.moves + 1, last: [row,col] };
+    let dropped = { ...state, board, moves: state.moves + 1, stones:(state.clearRows?state.stones:state.moves)+1, last:[row,col] };
+    const nextTurn=3-state.turn;
     const immediate=lineAt(dropped,row,col,state.turn);
-    if (immediate.length) {
-      const settled={ ...dropped, winner:state.turn, winning:immediate, turn:3-state.turn };
+    if(immediate.length){
+      const settled={ ...dropped, winner:state.turn, winning:immediate, turn:nextTurn, finishReason:"drop" };
       return { dropped:settled, settled, rotated:false };
     }
-    const full=dropped.moves===state.rows*state.columns;
-    if (state.variant !== "rotate") {
-      const settled={ ...dropped, draws:full, drawReason:full?"full":null, turn:3-state.turn };
-      return { dropped:settled, settled, rotated:false };
+    let beforeClear=null, afterClear=null;
+    if(state.clearRows) {
+      const clear=clearFullRows(dropped);
+      dropped=clear.state;beforeClear=clear.event;
+      const winner=beforeClear&&(terminalLines(dropped,"clear")||terminalPoints(dropped));
+      if(winner) {
+        const settled={...winner,turn:nextTurn};
+        return { dropped:settled, settled, rotated:false, beforeClear };
+      }
     }
-    const rotated=rotateAndSettle(dropped);
-    const one=winningCells(rotated,1);
-    const two=winningCells(rotated,2);
-    const winner=one.length && !two.length ? 1 : two.length && !one.length ? 2 : 0;
-    const both=Boolean(one.length && two.length);
-    const draws=both || (full && !winner);
-    const settled={
-      ...rotated, turn:3-state.turn, winner, draws,
-      drawReason:both?"both":draws?"full":null,
-      winning:both ? [...one,...two] : winner===1 ? one : winner===2 ? two : []
-    };
-    return { dropped, settled, rotated:true };
+    if(state.variant!=="rotate"){
+      const full=dropped.stones===state.rows*state.columns;
+      const settled={ ...dropped, draws:full, drawReason:full?"full":null, turn:nextTurn };
+      return { dropped:settled, settled, rotated:false, beforeClear };
+    }
+    let rotated=rotateAndSettle(dropped);
+    const afterRotation=terminalLines(rotated,"rotate");
+    if(afterRotation){
+      return { dropped, settled:{...afterRotation,turn:nextTurn}, rotated:true, beforeClear };
+    }
+    if(state.clearRows){
+      const clear=clearFullRows(rotated);
+      rotated=clear.state;afterClear=clear.event;
+      const winner=afterClear&&(terminalLines(rotated,"rotate-clear")||terminalPoints(rotated));
+      if(winner)return { dropped,settled:{...winner,turn:nextTurn},rotated:true,beforeClear,afterClear };
+    }
+    const full=rotated.stones===state.rows*state.columns;
+    const settled={ ...rotated,draws:full,drawReason:full?"full":null,turn:nextTurn };
+    return { dropped, settled, rotated:true, beforeClear, afterClear };
   }
 
   function play(state, col) {
@@ -116,7 +181,7 @@ const VierRules = (() => {
   }
 
   function evaluate(state, player) {
-    let n = 0;
+    let n = state.pointLimit!==null ? 8*Math.max(-400,Math.min(400,state.scores[player-1]-state.scores[2-player])) : 0;
     for (let r=0; r<state.rows; r++) for (let c=0; c<state.columns; c++) {
       if (state.board[r][c]) {
         const centrality = state.columns - Math.abs(2*c - state.columns + 1);
@@ -170,6 +235,101 @@ const VierRules = (() => {
     return choice;
   }
 
+  // Row-clearing positions cannot use a normal Connect Four bitboard:
+  // whole rows may disappear and points can end the game before turn 42.
+  function createClearSearch(root) {
+    if(!root.clearRows)throw new RangeError("Reihensuche erwartet aktiviertes Abräumen");
+    const WIN=100000;
+    const ABORT={};
+    const cache=new Map();
+    let nodes=0,deadline=Infinity,maxNodes=Infinity,rootChoice=null;
+
+    function budget() {
+      nodes++;
+      if(nodes>maxNodes || ((nodes&15)===1 && performance.now()>=deadline))throw ABORT;
+    }
+    function positionKey(state) {
+      return state.moves+"_"+state.turn+"_"+state.scores[0]+","+state.scores[1]+"_"+state.board.map(row=>row.join("")).join("");
+    }
+    function heuristic(state,safe,gifts) {
+      const me=state.turn,them=3-me;
+      let value=evaluate(state,me)+3*safe-12*gifts;
+      if(state.variant==="rotate"){
+        const again=rotateAndSettle(state);
+        value=(value+evaluate(again,me))/2;
+      }
+      if(state.pointLimit!==null) {
+        const [own,opponent]=[state.scores[me-1],state.scores[them-1]];
+        const progress=x=>Math.min(x/state.pointLimit,2);
+        value+=Math.round(140*(progress(own)**2-progress(opponent)**2));
+      }
+      return value;
+    }
+    function negamax(state,depth,alpha,beta,ply,atRoot=false) {
+      budget();
+      const key=positionKey(state),entry=cache.get(key);
+      if(!atRoot&&entry&&entry.depth>=depth&&
+        (entry.bound===0||(entry.bound<0&&entry.value<=alpha)||(entry.bound>0&&entry.value>=beta)))return entry.value;
+
+      const order=orderedMoves(state);
+      if(entry){
+        const index=order.indexOf(entry.col);
+        if(index>0)order.unshift(...order.splice(index,1));
+      }
+      const choices=[];
+      let best=-Infinity,choice=null,gifts=0;
+      for(const col of order){
+        const next=play(state,col);
+        if(!next)continue;
+        if(next.winner===state.turn){
+          if(atRoot)rootChoice=col;
+          return WIN-ply-1;
+        }
+        if(next.winner)gifts++;
+        if(next.winner||next.draws) {
+          const value=next.draws?0:-WIN+ply+1;
+          if(value>best){best=value;choice=col;}
+        } else choices.push({col,next});
+      }
+      if(!choices.length){if(atRoot)rootChoice=choice;return best===-Infinity?0:best;}
+      if(!depth)return Math.max(best,heuristic(state,choices.length,gifts));
+
+      // Keep PV first; on the remaining moves prefer points that are already
+      // banked over speculative material, with all further replies examined.
+      if(state.pointLimit!==null&&choices.length>1){
+        const mover=state.turn,other=3-mover;
+        const value=c=>c.next.scores[mover-1]-c.next.scores[other-1];
+        choices.sort((a,b)=>(b.col===entry?.col)-(a.col===entry?.col)||value(b)-value(a));
+      }
+      const original=alpha;
+      alpha=Math.max(alpha,best);
+      if(alpha<beta)for(const {col,next} of choices){
+        const value=-negamax(next,depth-1,-beta,-alpha,ply+1);
+        if(value>best){best=value;choice=col;}
+        alpha=Math.max(alpha,best);
+        if(alpha>=beta)break;
+      }
+      if(atRoot)rootChoice=choice;
+      if(cache.size<40000||entry){
+        cache.set(key,{depth,col:choice,value:best,bound:best<=original?-1:best>=beta?1:0});
+      }
+      return best;
+    }
+    return {
+      at(depth,options={}){
+        if(root.winner||root.draws)return null;
+        nodes=0;rootChoice=null;
+        const d=Math.max(1,Math.trunc(depth)||1);
+        deadline=options.deadline??Infinity;
+        maxNodes=options.maxNodes??Infinity;
+        try {
+          const score=negamax(root,d,-Infinity,Infinity,0,true);
+          return {col:rootChoice,depth:d,nodes,score,solved:Math.abs(score)>=WIN-50};
+        }catch(error){if(error===ABORT)return null;throw error;}
+      }
+    };
+  }
+
   const strategy = Object.freeze([0, .25, .5, .75, 1]);
   function isStrategic(level, random = Math.random) {
     return random() < (strategy[level-1] ?? strategy[2]);
@@ -184,7 +344,7 @@ const VierRules = (() => {
   // Search deeper only off the main thread. The UI can keep the last finished result.
   function deepComputer(state, depth) {
     if (state.winner || state.draws) return null;
-    if (state.variant === "rotate" || state.rows!==6 || state.columns!==7 || state.target!==4) return computer(state,depth);
+    if (state.clearRows || state.variant === "rotate" || state.rows!==6 || state.columns!==7 || state.target!==4) return computer(state,depth);
     if (!state.moves) return 3;
     const order=[3,2,4,1,5,0,6];
     const bottom=order.reduce((a,c)=>a|(1n<<BigInt(c*7)),0n);
@@ -266,6 +426,6 @@ const VierRules = (() => {
     return choice;
   }
 
-  return { CLASSIC, create, landing, play, prepare, computer, deepComputer, isStrategic, randomMove };
+  return { CLASSIC, create, landing, play, prepare, computer, deepComputer, createClearSearch, isStrategic, randomMove };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = VierRules;

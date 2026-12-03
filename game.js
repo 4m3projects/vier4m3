@@ -14,7 +14,10 @@
   let mode=savedSettings?.mode==="local"?"local":"cpu";
   let variant=savedSettings?.variant==="rotate"?"rotate":"classic";
   let level=validLevel(savedSettings?.level)?savedSettings.level:3;
-  let state=VierRules.create(cfg,variant);
+  let clearRows=savedSettings?.clearRows===true;
+  let points=savedSettings?.points!==false;
+  let goal=validGoal(savedSettings?.goal)?savedSettings.goal:300;
+  let state=newState();
   let historyStack=[];
   let pending=null;
   let flipping=false;
@@ -74,6 +77,10 @@
     rotateButton.tabIndex=pending?0:-1;
     $("move-count").classList.toggle("rotate-count",hasRotate);
     $("hint").textContent=hasRotate?"Spalte antippen. Danach: „Brett drehen“.":"Tippe auf eine Spalte, um deinen Stein einzuwerfen.";
+    $("scoreboard").hidden=state.pointLimit===null;
+    $("score-one").textContent=palettes[palette][0]+": "+state.scores[0];
+    $("score-two").textContent=palettes[palette][1]+": "+state.scores[1];
+    $("score-target-view").textContent="Ziel: "+goal;
     const wins=new Set(state.winning.map(([r,c])=>r*cfg.columns+c));
     const last=state.last && state.last[0]*cfg.columns+state.last[1];
     cells.forEach((cell, index) => {
@@ -94,9 +101,13 @@
     });
     let text;
     if (flipping) text=stage;
-    else if (pending) text=mode==="cpu" && state.turn===2?"Computerzug. Jetzt drehen.":"Stein liegt. Jetzt drehen.";
-    else if (state.winner) text=mode==="cpu" ? state.winner===1?"Du gewinnst!":"Der Computer gewinnt." : palettes[palette][state.winner-1]+" gewinnt!";
-    else if (state.draws) text=state.drawReason==="both"?"Unentschieden. Nach der Drehung haben beide eine Reihe.":"Unentschieden. Das Feld ist voll.";
+    else if (pending) text=pending.beforeClear?clearMessage(pending.beforeClear)+"Jetzt drehen.":mode==="cpu" && state.turn===2?"Computerzug. Jetzt drehen.":"Stein liegt. Jetzt drehen.";
+    else if (state.winner) {
+      const byPoints=state.finishReason==="points";
+      if(mode==="cpu") text=state.winner===1?(byPoints?"Du gewinnst nach Punkten!":"Du gewinnst!"):(byPoints?"Der Computer gewinnt nach Punkten.":"Der Computer gewinnt.");
+      else text=palettes[palette][state.winner-1]+(byPoints?" gewinnt nach Punkten!":" gewinnt!");
+    }
+    else if (state.draws) text=state.drawReason==="both"?"Unentschieden. Beide haben eine Viererreihe.":"Unentschieden. Das Feld ist voll.";
     else if (mode==="cpu") text=state.turn===1?"Du bist dran.":"Der Computer ist dran …";
     else text=palettes[palette][state.turn-1]+" ist dran.";
     if (!flipping && !pending && prefix) text=prefix+text;
@@ -104,8 +115,15 @@
     $("undo").disabled=flipping || !historyStack.length;
     marker.hidden=state.draws;
     marker.className="marker p"+(state.winner||state.turn);
-    $("move-count").textContent=state.moves+" / "+(cfg.rows*cfg.columns);
+    $("move-count").textContent=(clearRows?state.stones:state.moves)+" / "+(cfg.rows*cfg.columns);
   }
+
+  function clearMessage(event) {
+    if(!event)return "";
+    return (event.count===1?"Reihe geräumt. ":event.count+" Reihen geräumt. ");
+  }
+
+  function newState() { return VierRules.create(cfg,variant,clearRows,{points,goal}); }
 
   function clearMotion() {
     turnEpoch++;
@@ -122,7 +140,7 @@
     if (!movement) return;
     if (mode==="local" || previous.turn===1) historyStack.push(previous);
     prefix="";
-    if (!movement.rotated) { finishTurn(movement.settled); return; }
+    if (!movement.rotated) { prefix=clearMessage(movement.beforeClear);finishTurn(movement.settled); return; }
     pending=movement;
     state=movement.dropped;
     render();
@@ -142,7 +160,7 @@
       if (token!==turnEpoch) return;
       board.classList.remove("rotating");
       flipping=false;
-      prefix="Gedreht. ";
+      prefix="Gedreht. "+clearMessage(movement.afterClear);
       finishTurn(movement.settled);
       if (document.activeElement===rotateButton) {
         controls[movement.settled.last?.[1]??Math.floor(cfg.columns/2)].focus({preventScroll:true});
@@ -179,14 +197,18 @@
       let candidate=null;
       function heuristic() {
         if(candidate!==null)return candidate;
-        if(position.variant==="rotate" && typeof VierRotation!=="undefined") {
+        if(position.clearRows) {
+          const result=VierRules.createClearSearch(position).at(1,{deadline:performance.now()+20,maxNodes:800});
+          if(result?.col!=null)return result.col;
+        }
+        if(!position.clearRows && position.variant==="rotate" && typeof VierRotation!=="undefined") {
           const result=VierRotation.createSearch(position).at(2,{deadline:performance.now()+20,maxNodes:800});
           if(result?.col!=null)return result.col;
         }
         return VierRules.computer(position,position.variant==="rotate"?2:3);
       }
       try {
-        cpuWork=new Worker("computer.js?v=3");
+        cpuWork=new Worker("computer.js?v=4");
         cpuWork.onmessage=event=>{
           if(epoch!==revision) return;
           const {col,done}=event.data;
@@ -206,14 +228,17 @@
     cancel();
     clearMotion();
     historyStack=[];
-    state=VierRules.create(cfg,variant);
+    state=newState();
     render();
   }
   function validLevel(value) {
     return Number.isInteger(value) && value>=1 && value<=5;
   }
+  function validGoal(value) {
+    return Number.isInteger(value) && value>=1 && value<=9999;
+  }
   function saveSettings() {
-    try { localStorage.setItem(settingsKey,JSON.stringify({mode,variant,level})); } catch {}
+    try { localStorage.setItem(settingsKey,JSON.stringify({mode,variant,level,clearRows,points,goal})); } catch {}
   }
   function syncOptions() {
     $("mode-cpu").setAttribute("aria-pressed",String(mode==="cpu"));
@@ -221,6 +246,11 @@
     $("level-wrap").hidden=mode!=="cpu";
     $("variant").value=variant;
     $("level").value=String(level);
+    $("clear-rows").checked=clearRows;
+    $("rows-options").hidden=!clearRows;
+    $("score-enabled").checked=points;
+    $("goal-wrap").hidden=!points;
+    $("score-goal").value=String(goal);
   }
   function changeMode(value) {
     if(mode===value) return;
@@ -247,6 +277,75 @@
     saveSettings();
     reset();
   });
+  $("clear-rows").addEventListener("change",()=>{
+    clearRows=$("clear-rows").checked;
+    syncOptions();saveSettings();reset();
+  });
+  $("score-enabled").addEventListener("change",()=>{
+    points=$("score-enabled").checked;
+    syncOptions();saveSettings();reset();
+  });
+
+  const goalInput=$("score-goal");
+  const bounded=value=>Math.max(1,Math.min(9999,value));
+  function commitGoal(value) {
+    const next=validGoal(value)?value:goal;
+    goalInput.value=String(next);
+    if(next===goal)return;
+    goal=next;saveSettings();reset();
+  }
+  function previewGoal(diff) {
+    const current=Number(goalInput.value);
+    goalInput.value=String(bounded((validGoal(current)?current:goal)+diff));
+  }
+  goalInput.addEventListener("change",()=>commitGoal(Number(goalInput.value)));
+  document.querySelectorAll("button[data-goal]").forEach(b=>b.addEventListener("click",()=>commitGoal(Number(b.dataset.goal))));
+  for(const [id,diff] of [["goal-minus",-10],["goal-plus",10]]) {
+    const step=$(id);
+    let hold=0,repeat=0,repeated=false,pointer=null;
+    function stop(complete) {
+      clearTimeout(hold);clearInterval(repeat);
+      if (repeated && complete)commitGoal(Number(goalInput.value));
+      if (repeated && !complete)goalInput.value=String(goal);
+      pointer=null;
+    }
+    step.addEventListener("pointerdown",e=>{
+      if(!e.isPrimary || e.button!==0)return;
+      repeated=false;pointer=e.pointerId;
+      step.setPointerCapture?.(pointer);
+      hold=setTimeout(()=>{
+        repeated=true;
+        previewGoal(diff);
+        repeat=setInterval(()=>previewGoal(diff),95);
+      },380);
+    });
+    step.addEventListener("pointerup",e=>{if(pointer===e.pointerId)stop(true);});
+    step.addEventListener("pointercancel",e=>{if(pointer===e.pointerId)stop(false);});
+    step.addEventListener("lostpointercapture",e=>{if(pointer===e.pointerId)stop(false);});
+    step.addEventListener("click",()=>{
+      if(repeated){repeated=false;return;}
+      previewGoal(diff);commitGoal(Number(goalInput.value));
+    });
+  }
+  const swipe=$("goal-swipe");
+  let drag=null;
+  swipe.addEventListener("pointerdown",e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    drag={id:e.pointerId,y:e.clientY,start:goal};
+    swipe.setPointerCapture?.(e.pointerId);
+  });
+  swipe.addEventListener("pointermove",e=>{
+    if(drag?.id!==e.pointerId)return;
+    goalInput.value=String(bounded(drag.start+Math.trunc((drag.y-e.clientY)/12)*10));
+  });
+  swipe.addEventListener("pointerup",e=>{
+    if(drag?.id!==e.pointerId)return;
+    drag=null;commitGoal(Number(goalInput.value));
+  });
+  function stopSwipe(e){ if(drag?.id===e.pointerId) {drag=null;goalInput.value=String(goal);} }
+  swipe.addEventListener("pointercancel",stopSwipe);
+  swipe.addEventListener("lostpointercapture",stopSwipe);
+
   $("undo").addEventListener("click",()=>{
     const trigger=$("undo");
     if (trigger.disabled) return;
@@ -275,7 +374,7 @@
     const target=$("help-content");
     if (target.dataset.ready) return;
     target.textContent="Hilfe wird geladen …";
-    helpPending ||= fetch("docs/help/topics.json?v=5").then(response=>{
+    helpPending ||= fetch("docs/help/topics.json?v=6").then(response=>{
       if(!response.ok) throw new Error("Hilfe");
       return response.json();
     }).catch(error=>{ helpPending=null; throw error; });

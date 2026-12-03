@@ -3,6 +3,7 @@
   "steps": [
     "Wähle „Gegen Computer“ oder „Zu zweit“. Zu zweit wechselt ihr euch am selben Gerät ab.",
     "Unter „Spielvariante“ wählst du „Klassisch“ oder „Mit Drehung“. Beim Wechsel beginnt eine neue Partie.",
+    "Optional räumt „Volle Reihen räumen“ komplett gefüllte waagerechte Reihen ab. Vier gleiche Steine haben immer Vorrang. Die Steine darüber sinken nach unten.",
     "Tippe auf eine Spalte. Der Stein fällt an die unterste freie Stelle. Eine volle Spalte nimmt keinen Stein mehr an.",
     "Vier eigene Steine waagerecht, senkrecht oder diagonal gewinnen. Ist das Feld voll und niemand hat gewonnen, endet die Runde unentschieden.",
     "„Neues Spiel“ leert das Brett und behält deine Einstellungen. Der Browser merkt sich Spielmodus, Spielvariante und Schwierigkeit auch nach dem Neuladen. Die Partie beginnt dann neu.",
@@ -10,9 +11,12 @@
   ],
   "notes": [
     "Mit Drehung: Gewinnt der neue Stein sofort, endet die Runde ohne Drehung. Sonst bleibt das Brett stehen, damit du dir die Position ansehen kannst. Tippe auf „Brett drehen“: Das Brett dreht sich um 180°, und alle Steine fallen nach unten. Das gilt auch für Würfe des Computers. Entsteht danach genau eine Gewinnerfarbe, gewinnt sie; haben beide eine Viererreihe, ist es unentschieden.",
-    "Die fünf Computerstufen suchen in 0, 25, 50, 75 oder 100 Prozent ihrer Züge nach einem starken Zug. Sonst wählen sie gleichmäßig aus den freien Spalten. Die Dreh-KI prüft auch Gewinnreihen nach dem Drehen und sucht mehrere Züge voraus. Sie ist nicht unbesiegbar: Im Drehmodus ist die startende Person im Vorteil.",
+    "Die fünf Computerstufen suchen in 0, 25, 50, 75 oder 100 Prozent ihrer Züge nach einem starken Zug. Sonst wählen sie gleichmäßig aus den freien Spalten. Die Dreh-KI prüft auch Gewinnreihen nach dem Drehen und sucht mehrere Züge voraus. Sie ist nicht unbesiegbar: Im Drehmodus ohne Abräumen ist die startende Person im Vorteil.",
     "Mit Tab erreichst du das Brett. Mit Links/Rechts wechselst du die Spalte, mit Eingabe oder Leertaste wirfst du einen Stein ein.",
     "Teilen verschickt nur den Link zum Spiel. Es werden keine Spielzüge übertragen.",
-    "Unter „Einstellungen“ kannst du die Spielfarben wechseln. Kreis und Raute unterscheiden die Steine auch ohne Farberkennung."
+    "Unter „Einstellungen“ kannst du die Spielfarben wechseln. Kreis und Raute unterscheiden die Steine auch ohne Farberkennung.",
+    "Punkte: Ein einzelner Stein zählt 1 Punkt, ein benachbartes Paar derselben Farbe 4 Punkte und ein Dreierblock 12 Punkte. Räumst du eine volle Reihe ab, bekommt jede Farbe Punkte für ihre eigenen Gruppen darin.",
+    "Mit „Punkte und Punktsieg“ gewinnt außerdem, wer beim Räumen das Ziel erreicht. Erreichen es beide gleichzeitig, gewinnt die höhere Punktzahl; bei Gleichstand geht es weiter. Ist die Option aus, wird trotzdem geräumt und nur eine Viererreihe beendet die Partie.",
+    "Unter „Punkte und Ziel“ kannst du 100 oder 300 wählen oder eine ganze Zahl von 1 bis 9999 eingeben. Plus und Minus ändern den Wert um zehn. Halten wiederholt den Schritt, am ↕-Griff kannst du hoch oder runter ziehen. Änderungen starten eine neue Partie."
   ]
 }
