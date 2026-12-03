@@ -286,6 +286,9 @@
     cancel();
     const epoch=revision;
     const position=state;
+    const advanced=VierRules.advancedRotation(position);
+    const possible=advanced?VierRules.actions(position):[];
+    const matchAction=action=>possible.find(a=>a.type===action?.type&&a.col===action.col&&a.direction===action.direction);
     delay=setTimeout(() => {
       if(epoch!==revision) return;
       function finish(choice) {
