@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const vm = require("node:vm");
 const path = require("node:path");
 const fs = require("node:fs");
-const { buildOffline, canonicalUrl } = require("./build-offline.cjs");
+const { buildOffline, canonicalUrl, buildCubeOffline, cubeCanonicalUrl } = require("./build-offline.cjs");
 const root = path.resolve(__dirname, "..");
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
 const rules = require("../rules.js");
@@ -46,5 +46,48 @@ test("eingebettete Hilfe und CPU arbeiten ohne importScripts oder Netzwerk", () 
     assert.ok(final?.done);
     if (final.action) assert.ok(rules.actions(state).some(action => JSON.stringify(action) === JSON.stringify(final.action)));
     else assert.ok(rules.landing(state, final.col) >= 0, "legaler CPU-Zug fehlt");
+  }
+});
+
+
+test("Würfel steckt samt beiden Styles, Hilfe und Navigation in einer Offline-Datei", () => {
+  const html = buildCubeOffline();
+  assert.match(html, /<!doctype html>/i);
+  assert.equal((html.match(/<style>/gi) || []).length, 2);
+  assert.doesNotMatch(html, /<script[^>]+src=|rel="stylesheet"/i);
+  assert.match(html, /<dialog\b[^>]*id="cube-help"/);
+  assert.match(html, /href="https:\/\/4m3projects\.github\.io\/vier4m3\/">2D-[^<]+/);
+  assert.match(html, /href="#" aria-current="page">3D-Würfel/);
+  assert.match(buildOffline(file => file === "index.html"
+    ? read(file).replace("</body>", '<a href="./wuerfel.html">3D-Würfel</a></body>')
+    : read(file)), /href="https:\/\/4m3projects\.github\.io\/vier4m3\/wuerfel\.html">3D-Würfel/);
+  const bootstrap = html.match(/<script>\n(globalThis\.VierOffline = .*?;)\n<\/script>/s);
+  assert.ok(bootstrap);
+  const { VierOffline: config } = vm.runInNewContext(bootstrap[1] + "\nglobalThis");
+  assert.equal(config.canonicalUrl, cubeCanonicalUrl);
+  assert.doesNotMatch(config.workerSource, /\bimportScripts\s*\(/);
+  // A new runtime import would be unavailable in the downloaded HTML.
+  assert.throws(() => buildCubeOffline(file => file === "cube-computer.js"
+    ? read(file) + "\nimportScripts('unbekannt.js');" : read(file)), /nicht eingebetteten Import/);
+});
+
+
+test("Würfel-CPU im eingebetteten Worker macht einen legalen Zug in beiden Varianten", () => {
+  const script = buildCubeOffline().match(/<script>\n(globalThis\.VierOffline = .*?;)\n<\/script>/s);
+  const { VierOffline: config } = vm.runInNewContext(script[1] + "\nglobalThis");
+  for (const variant of ["classic", "tilt"]) {
+    let ms = 0;
+    const replies = [];
+    const scope = {
+      WorkerGlobalScope: { [Symbol.hasInstance]: () => true },
+      performance: { now: () => { ms += 16; return ms; } },
+      postMessage: value => replies.push(value),
+    };
+    vm.runInNewContext(config.workerSource, scope);
+    assert.equal(typeof scope.onmessage, "function");
+    const state = scope.VierCube.create({ size: 4, target: 4, variant });
+    scope.onmessage({ data: { state, level: 5, id: "cube-test" } });
+    assert.equal(replies[0]?.id, "cube-test");
+    assert.ok(scope.VierCube.legalActions(state).some(action => JSON.stringify(action) === JSON.stringify(replies[0].action)));
   }
 });

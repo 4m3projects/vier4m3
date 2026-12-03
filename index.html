@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#172844">
   <title>Vier4M3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
   <script defer src="rules.js?v=7"></script>
   <script defer src="rotation.js?v=1"></script>
   <script defer src="game.js?v=12"></script>
@@ -28,6 +28,7 @@
       <h1>Vier<span>4M3</span></h1>
       <p id="line-goal">Bring 4 Steine in eine Reihe.</p>
     </div>
+    <nav class="game-view-switch" aria-label="Spielansicht"><a href="./" aria-current="page">2D-Spiel</a><a href="./wuerfel.html">3D-Würfel</a></nav>
     <section class="game" aria-label="Vier4M3 spielen">
       <div class="controls">
         <div class="modes" role="group" aria-label="Spielmodus">
@@ -121,8 +122,8 @@
       <a class="tool" href="../infos/projekte/spiele/" aria-label="4M3: Spiele" title="Zur Spieleübersicht"><strong>4M3</strong></a>
       <button class="tool" type="button" id="settings-open" aria-label="Einstellungen" title="Einstellungen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 3h4l.5 2.4 1.5.9 2.3-.8 2 3.5-1.8 1.6v1.8l1.8 1.6-2 3.5-2.3-.8-1.5.9-.5 2.4h-4l-.5-2.4-1.5-.9-2.3.8-2-3.5 1.8-1.6v-1.8L3.7 9l2-3.5 2.3.8 1.5-.9z"/><circle cx="12" cy="11.5" r="2.7"/></svg></button>
       <button class="tool history-button" type="button" id="undo" aria-label="Zug zurück" title="Zug zurück" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" d="M10 5 5 10l5 5M5 10h10a4 4 0 0 1 0 8h-2"/></svg></button>
-      <button class="tool history-button" type="button" id="redo" aria-label="Zug vor" title="Zug vor" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" d="m14 5 5 5-5 5m5-5H9a4 4 0 0 0 0 8h2"/></svg></button>
       <button class="tool" type="button" id="download-open" aria-label="Offline-Datei herunterladen" title="Offline-Datei herunterladen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" d="M12 4v11m-4-4 4 4 4-4M5 16v4h14v-4"/></svg></button>
+      <button class="tool history-button" type="button" id="redo" aria-label="Zug vor" title="Zug vor" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" d="m14 5 5 5-5 5m5-5H9a4 4 0 0 0 0 8h2"/></svg></button>
       <button class="tool to-right" type="button" id="focus-open" aria-label="Vollbild" title="Vollbild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
       <button class="tool" type="button" id="share-open" aria-label="Teilen" title="Teilen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.7 7.6-4.4m-7.6 7 7.6 4.4"/></svg></button>
     </div>
@@ -169,3 +170,4 @@
   </dialog>
 </body>
 </html>
+

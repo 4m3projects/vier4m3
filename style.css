@@ -98,3 +98,11 @@ fieldset{display:grid;gap:.45rem;background:var(--soft);border:1px solid var(--l
 @media(max-width:25rem){
   .dock-inner{gap:1px;overflow-x:auto;padding-inline:max(2px,env(safe-area-inset-left)) max(2px,env(safe-area-inset-right))}
 }
+
+.game-view-switch{display:flex;flex-wrap:wrap;gap:.45rem;margin:.75rem 0}
+.game-view-switch a{display:inline-flex;align-items:center;min-height:44px;padding:.3rem .85rem;border:1px solid var(--line);border-radius:.55rem;background:var(--surface);color:var(--ink);font-weight:650;text-decoration:none}
+.game-view-switch a[aria-current=page]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.game-view-switch a:hover{text-decoration:underline}
+
+.dock-inner>:is(#undo,#cube-undo){margin-inline-start:auto}
+
