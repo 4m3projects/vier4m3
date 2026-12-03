@@ -7,12 +7,13 @@
   <meta name="theme-color" content="#172844">
   <title>Vier4M3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
   <script defer src="rules.js?v=8"></script>
   <script defer src="rotation.js?v=1"></script>
   <script defer src="share-state.js?v=2"></script>
   <script defer src="focus-actions.js?v=1"></script>
-  <script defer src="game.js?v=17"></script>
+  <script defer src="sound.js?v=1"></script>
+  <script defer src="game.js?v=18"></script>
 </head>
 <body>
   <header class="top">
@@ -21,6 +22,15 @@
         <a href="../" aria-label="4M3-Startseite">4M3</a><span aria-hidden="true">›</span><a href="../infos/projekte/spiele/">Spiele</a><span aria-hidden="true">›</span><span aria-current="page">Vier4M3</span>
       </nav>
       <button class="tool help-open" type="button" aria-label="Hilfe öffnen" title="Hilfe öffnen" aria-haspopup="dialog" id="help-open">?</button>
+      <div id="sound-control" class="sound-control">
+        <button id="sound-toggle" class="tool sound-toggle" type="button" aria-label="Spielton" aria-pressed="true" aria-expanded="false" aria-controls="sound-panel" aria-keyshortcuts="ArrowDown" title="Spielton an/aus · Lautstärke: lange drücken oder Pfeil nach unten">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="sound-speaker" d="M4 10h4l4-4v12l-4-4H4z"/><path class="sound-waves" d="M15 9a4 4 0 0 1 0 6m2.5-8a7 7 0 0 1 0 10"/><path class="sound-mute" d="m15.5 10 5 5m0-5-5 5"/></svg>
+        </button>
+        <div id="sound-panel" class="sound-panel" hidden>
+          <label for="sound-volume">Lautstärke <output id="sound-value" for="sound-volume">45 %</output></label>
+          <input id="sound-volume" type="range" min="0" max="100" step="1" value="45">
+        </div>
+      </div>
       <button class="tool exit focus-only" type="button" id="focus-exit" aria-label="Vollbild beenden" title="Vollbild beenden">×</button>
     </div>
   </header>

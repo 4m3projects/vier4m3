@@ -450,6 +450,7 @@
     if(computer?(!cpuTurn()||cpuWait||cpuPaused||turnWork):!available())return;
     const tx=rules.prepare(state,action);
     if(!tx)return;
+    if(action.type==="drop")globalThis.VierSound?.drop();
     const context={tx,original:state,action,computer};
     record();pendingTilt=null;cpuWait=false;
     // Keep an explicit confirmation for every board-changing phase, regardless of controller.

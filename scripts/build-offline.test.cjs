@@ -91,3 +91,12 @@ test("Würfel-CPU im eingebetteten Worker macht einen legalen Zug in beiden Vari
     assert.ok(scope.VierCube.legalActions(state).some(action => JSON.stringify(action) === JSON.stringify(replies[0].action)));
   }
 });
+
+test("Spielton und Lautstärkeregler sind in beide Offline-Versionen eingebaut", () => {
+  for (const html of [buildOffline(), buildCubeOffline()]) {
+    assert.match(html, /id="sound-toggle"/);
+    assert.match(html, /id="sound-volume" type="range"/);
+    assert.ok(html.includes('globalThis.VierSound = {drop}'));
+    assert.ok(html.indexOf('globalThis.VierSound = {drop}') < html.indexOf('globalThis.VierSound?.drop()'));
+  }
+});
