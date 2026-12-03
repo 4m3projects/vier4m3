@@ -6,14 +6,14 @@
   <title>Vier4m3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css?v=24">
-  <link rel="stylesheet" href="three.css?v=20-neighbors">
+  <link rel="stylesheet" href="three.css?v=21-last-ball">
   <script defer src="rules.js?v=9"></script>
   <script defer src="cube-rules.js?v=4"></script>
   <script defer src="language.js?v=6"></script>
   <script defer src="sound.js?v=3"></script>
   <script defer src="round-view.js?v=4"></script>
   <script defer src="fourme-rules.js?v=2"></script>
-  <script defer src="fourme.js?v=22-neighbors"></script>
+  <script defer src="fourme.js?v=23-last-ball"></script>
 </head>
 <body class="three-page">
   <header class="top">
@@ -153,7 +153,8 @@
               <select id="three-ball-filter" aria-label="Sichtbare Kugeln" data-aria-en="Visible balls">
                 <option value="all" data-en="All balls">Alle Kugeln</option>
                 <option value="layers" data-en="Layers only">Nur Ebenen</option>
-                <option value="neighbors" data-en="Neighbors">Nachbarn</option>
+                <option value="neighbors" data-en="Landing neighbors">Am Landeplatz</option>
+                <option value="last" data-en="Last ball">Letzte Kugel</option>
               </select>
             </div>
           </div>
@@ -236,7 +237,8 @@
     <div class="dialog-body">
       <p data-en="In 2D, tap anywhere on a slot in the column or use its number above the board. On a keyboard, press the corresponding number key. The piece falls to the lowest empty slot.">Tippe in 2D direkt auf ein Feld der gewünschten Spalte oder auf die Zahl darüber. An der Tastatur geht auch die entsprechende Zahlentaste. Der Stein fällt an die unterste freie Stelle.</p>
       <p data-en="Choose a height (1 is the bottom) or a vertical slice (A, B, C …) on the cube or in the lists above it. Use + or − to step through either axis. — turns off the corresponding highlight. Next to zoom, switch from “All balls” to “Layers only” to show just the balls on the highlighted planes. If no plane is highlighted, all balls stay visible.">Wähle die Höhe (1 ist unten) oder einen senkrechten Schnitt (A, B, C …) direkt am Würfel oder über die Listen. Mit + und − wechselst du den jeweiligen Schnitt, mit „—“ blendest du ihn aus. Schalte neben dem Zoom von „Alle Kugeln“ auf „Nur Ebenen“, um nur die Kugeln auf den markierten Ebenen zu sehen. Ohne markierte Ebene bleiben alle Kugeln sichtbar.</p>
-      <p data-en="Choose “Neighbors” next to zoom, then select a column on top of the cube or in the grid. The preview shows the landing spot, its immediate neighbors, and any unbroken same-color lines continuing from those neighbors in that direction, including 3D diagonals. With no landing spot selected, all balls stay visible.">Wähle neben dem Zoom „Nachbarn“ und tippe oben am Würfel oder im Raster auf eine Spalte. Du siehst den Landeplatz, seine direkten Nachbarn und gleichfarbige Reihen, die von diesen Nachbarn in derselben Richtung ohne Lücke weiterlaufen, auch diagonal im Raum. Ohne ausgewählten Landeplatz bleiben alle Kugeln sichtbar.</p>
+      <p data-en="Choose “Landing neighbors” next to zoom, then select a column on top of the cube or in the grid. The preview shows the landing spot, its immediate neighbors, and any unbroken same-color lines continuing from those neighbors in that direction, including 3D diagonals. With no landing spot selected, all balls stay visible.">Wähle neben dem Zoom „Am Landeplatz“ und tippe oben am Würfel oder im Raster auf eine Spalte. Du siehst den Landeplatz, seine direkten Nachbarn und gleichfarbige Reihen, die von diesen Nachbarn in derselben Richtung ohne Lücke weiterlaufen, auch diagonal im Raum. Ohne ausgewählten Landeplatz bleiben alle Kugeln sichtbar.</p>
+      <p data-en="Choose “Last ball” to see the last ball played, its neighbors, and unbroken same-color lines continuing from those neighbors. Selecting your next drop does not move this view. If the last ball was removed, all balls are shown.">Mit „Letzte Kugel“ siehst du die zuletzt gelegte Kugel, ihre Nachbarn und gleichfarbige Reihen, die von den Nachbarn ohne Lücke weiterlaufen. Die Auswahl für deinen nächsten Wurf ändert diesen Ausschnitt nicht. Wurde die letzte Kugel abgeräumt, sind wieder alle Kugeln sichtbar.</p>
       <p data-en="Use the Height and Slice switches in the fixed bar to hide either plane and its markers. The top bar shows who moves. Drop and rotation controls stay just below it when relevant.">Mit den Schaltern „Höhe“ und „Schnitt“ oben blendest du beide Ebenen und ihre Markierungen unabhängig ein oder aus. Oben siehst du, wer dran ist. Direkt darunter stehen Einwerfen und Drehen bereit, wenn sie im Zug gebraucht werden.</p>
       <p data-en="When previewing a drop, the two guides meet at the ball’s landing height and column. The translucent ball shows the exact spot. Moving the guides does not change the move. In full screen, help and the exit button are in the top-right corner.">Bei der Wurfvorschau markieren beide Schnitte die Höhe und Spalte. Die durchsichtige Kugel zeigt die genaue Stelle. Du kannst die Schnitte verschieben, ohne den Zug zu ändern. Im Vollbild stehen Hilfe und Beenden oben rechts.</p>
       <p data-en="Drag the cube or use the arrows to turn it. The home button between the arrows restores the original angle and zoom and scrolls to the top of the cube. To zoom, use + and − below the cube or spread or pinch two fingers. Hold + or − to keep zooming.">Ziehe den Würfel oder nutze die Pfeile zum Drehen. Das Haus zwischen den Pfeilen setzt Blickwinkel und Zoom zurück und scrollt zur Oberkante des Würfels. Zoome mit + und − unter dem Würfel oder mit zwei Fingern. Halte + oder − gedrückt, um weiterzuzoomen.</p>
