@@ -6,14 +6,14 @@
   <title>Vier4m3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css?v=24">
-  <link rel="stylesheet" href="three.css?v=12-dock">
+  <link rel="stylesheet" href="three.css?v=13-axis">
   <script defer src="rules.js?v=9"></script>
   <script defer src="cube-rules.js?v=4"></script>
   <script defer src="language.js?v=6"></script>
   <script defer src="sound.js?v=3"></script>
   <script defer src="round-view.js?v=4"></script>
   <script defer src="fourme-rules.js?v=2"></script>
-  <script defer src="fourme.js?v=14-dock"></script>
+  <script defer src="fourme.js?v=15-axis"></script>
 </head>
 <body class="three-page">
   <header class="top">
@@ -26,6 +26,10 @@
       <button class="tool" data-open="three-help" type="button" aria-label="Hilfe öffnen" title="Hilfe öffnen">?</button>
     </div>
   </header>
+  <div id="fourme-focus-head" class="fourme-focus-head" role="group" aria-label="Vollbild" data-aria-en="Full screen" hidden>
+    <button class="tool help-open" type="button" data-open="three-help" aria-label="Hilfe öffnen" data-aria-en="Open help" title="Hilfe öffnen">?</button>
+    <button class="tool" type="button" id="fourme-fullscreen-exit" aria-label="Vollbild beenden" data-aria-en="Exit full screen" title="Vollbild beenden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"/></svg></button>
+  </div>
   <main>
     <div class="intro"><p class="eyebrow">4M3 SPIELE</p><h1 id="fourme-title"><span id="fourme-title-prefix">Vier</span><span id="fourme-title-accent">4m3</span></h1><p data-en="Four in a row or a faster three. For two to four players.">Vier in einer Reihe oder schnelle Dreier. Für zwei bis vier Spieler.</p></div>
     <nav class="game-view-switch" aria-label="Spielansicht">
@@ -94,16 +98,23 @@
         <div id="three-board" class="three-board" hidden></div>
         <div id="three-space" hidden>
           <div class="three-layer-picker">
-            <label for="three-layer" data-en="Layer">Ebene</label>
-            <button type="button" class="tool" id="three-layer-prev" aria-label="Eine Ebene tiefer" data-aria-en="Previous layer" title="Eine Ebene tiefer">−</button>
-            <select id="three-layer" aria-describedby="three-layer-total">
-              <option value="" data-aria-en="Whole cube" aria-label="Ganzer Würfel">—</option>
-            </select>
-            <button type="button" class="tool" id="three-layer-next" aria-label="Eine Ebene höher" data-aria-en="Next layer" title="Eine Ebene höher">+</button>
-            <span id="three-layer-total" class="hint"></span>
+            <div class="three-layer-control height">
+              <label for="three-layer" data-en="Height">Höhe</label>
+              <button type="button" class="tool" id="three-layer-prev" aria-label="Eine Ebene tiefer" data-aria-en="Lower layer" title="Eine Ebene tiefer">−</button>
+              <select id="three-layer"><option value="" data-aria-en="No horizontal highlight" aria-label="Keine waagerechte Hervorhebung">—</option></select>
+              <button type="button" class="tool" id="three-layer-next" aria-label="Eine Ebene höher" data-aria-en="Higher layer" title="Eine Ebene höher">+</button>
+              <span class="three-layer-swatch" aria-hidden="true"></span>
+            </div>
+            <div class="three-layer-control vertical">
+              <label for="three-column-layer" data-en="Slice">Schnitt</label>
+              <button type="button" class="tool" id="three-column-prev" aria-label="Vorheriger Buchstabe" data-aria-en="Previous letter" title="Vorheriger Buchstabe">−</button>
+              <select id="three-column-layer"><option value="" data-aria-en="No vertical highlight" aria-label="Keine senkrechte Hervorhebung">—</option></select>
+              <button type="button" class="tool" id="three-column-next" aria-label="Nächster Buchstabe" data-aria-en="Next letter" title="Nächster Buchstabe">+</button>
+              <span class="three-layer-swatch" aria-hidden="true"></span>
+            </div>
           </div>
           <div class="three-cube-frame">
-            <svg id="three-cube" viewBox="0 0 640 440" role="img" aria-label="Drehbare Würfelansicht"></svg>
+            <svg id="three-cube" viewBox="0 -28 640 496" role="img" aria-label="Drehbare Würfelansicht"></svg>
           </div>
           <div class="three-actions controls three-camera" aria-label="Würfelansicht drehen und zoomen" data-aria-en="Rotate and zoom the cube view">
             <button type="button" data-view="L" aria-label="Ansicht links" data-aria-en="View left">↶</button>
@@ -161,7 +172,7 @@
         <button class="tool fourme-global" type="button" data-open="three-download" aria-haspopup="dialog" aria-label="Offline speichern" data-aria-en="Save offline" title="Offline speichern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button>
         <button id="three-redo" class="tool fourme-history" hidden type="button" aria-label="Zug vor" data-aria-en="Redo move" title="Zug vor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m0 0-7-7m7 7-7 7"/></svg></button>
       </div>
-      <button class="tool" id="fourme-fullscreen" type="button" aria-pressed="false" aria-label="Vollbild öffnen" title="Vollbild öffnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path class="fourme-expand" d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/><path class="fourme-contract" d="M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"/></svg></button>
+      <button class="tool" id="fourme-fullscreen" type="button" aria-pressed="false" aria-label="Vollbild öffnen" data-aria-en="Enter full screen" title="Vollbild öffnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
       <button class="tool" type="button" id="fourme-share-page" data-open="fourme-share-dialog" aria-haspopup="dialog" aria-label="Teilen" data-aria-en="Share" title="Teilen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg></button>
     </div>
     <div id="fourme-focus-actions"></div>
@@ -206,7 +217,8 @@
     <div class="dialog-head"><h2 id="three-help-title" data-en="Help">Hilfe</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
     <div class="dialog-body">
       <p data-en="In 2D, tap anywhere on a slot in the column or use its number above the board. On a keyboard, press the corresponding number key. The piece falls to the lowest empty slot.">Tippe in 2D direkt auf ein Feld der gewünschten Spalte oder auf die Zahl darüber. An der Tastatur geht auch die entsprechende Zahlentaste. Der Stein fällt an die unterste freie Stelle.</p>
-      <p data-en="In 3D, use + or − above the cube to step through the layers. You can also choose a layer in the list or tap a numbered marker or a ball. Layer 1 is at the bottom. After either end of the list, — shows the full cube with no highlight. The other balls stay visible.">Mit + oder − über dem Würfel wechselst du die Ebene. Du kannst sie auch in der Liste auswählen oder am Würfel auf eine Ebenenzahl oder Kugel tippen. Ebene 1 ist unten. Hinter beiden Enden steht „—“ für den Würfel ohne Hervorhebung. Die übrigen Kugeln bleiben sichtbar.</p>
+      <p data-en="Choose a height (1 is the bottom) or a vertical slice (A, B, C …) on the cube or in the lists above it. Use + or − to step through either axis. — turns off the corresponding highlight. All balls stay visible.">Wähle die Höhe (1 ist unten) oder einen senkrechten Schnitt (A, B, C …) direkt am Würfel oder über die Listen. Mit + und − wechselst du den jeweiligen Schnitt, mit „—“ blendest du ihn aus. Alle Kugeln bleiben sichtbar.</p>
+      <p data-en="When previewing a drop, the two guides meet at the ball’s landing height and column. The translucent ball shows the exact spot. Moving the guides does not change the move. In full screen, help and the exit button are in the top-right corner.">Bei der Wurfvorschau markieren beide Schnitte die Höhe und Spalte. Die durchsichtige Kugel zeigt die genaue Stelle. Du kannst die Schnitte verschieben, ohne den Zug zu ändern. Im Vollbild stehen Hilfe und Beenden oben rechts.</p>
       <p data-en="Drag the cube or use the arrows to turn it. The home button between the arrows restores the original angle and zoom. To zoom, use + and − below the cube or spread or pinch two fingers.">Ziehe den Würfel oder nutze die Pfeile zum Drehen. Das Haus zwischen den Pfeilen setzt Blickwinkel und Zoom zurück. Zoome mit + und − unter dem Würfel oder mit zwei Fingern.</p>
       <p data-en="Tapping a column directly on the cube always shows a preview. Then select ‘Drop ball’. With quick drop enabled, only the grid buttons such as A1 drop the ball immediately.">Wenn du direkt am Würfel auf eine Wurfposition tippst, siehst du immer erst eine Vorschau. Danach tippst du auf „Kugel einwerfen“. Mit aktivem Soforteinwurf werfen nur die Rastertasten wie A1 direkt ein.</p>
       <p data-en="A turn begins with a drop or a rotation instead. If the rules require a rotation after each drop, confirm it before passing the device or sending the next move code.">Ein Zug beginnt mit einem Einwurf oder einer Drehung statt Einwurf. Ist Drehen nach jedem Einwurf eingestellt, bestätige die Drehung noch in deinem Zug.</p>

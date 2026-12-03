@@ -84,7 +84,10 @@ html.three-remote{scroll-padding-bottom:calc(var(--three-code-height,9rem) + .5r
 }
 #fourme-title-prefix{color:inherit}
 
-.three-layer-picker{display:flex;align-items:center;justify-content:center;gap:.45rem;margin-block:.1rem .42rem}
+.three-layer-picker{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem .75rem;margin-block:.1rem .42rem}
+.three-layer-control{display:flex;gap:.25rem;align-items:center}
+.three-layer-swatch{display:block;width:.5rem;height:.85rem;border-radius:.2rem;background:#649bc5}
+.three-layer-control.vertical .three-layer-swatch{background:#bd854c}
 .three-layer-picker label{font-weight:700}
 .three-layer-picker select{min-height:44px;min-width:3.3rem}
 .three-layer-picker .hint{margin:0}
@@ -93,6 +96,10 @@ html.three-remote{scroll-padding-bottom:calc(var(--three-code-height,9rem) + .5r
 #three-cube .three-layer-leader{stroke:#9dbbe9;opacity:.85}
 #three-cube .three-layer-mark{fill:#1e4270;stroke:#a8d7f4;stroke-width:1.75;cursor:pointer}
 #three-cube .three-layer-mark.current{fill:#ffe47c;stroke:#fff1b1;stroke-width:2.5}
+#three-cube .three-column-plane{fill:#ffd089;fill-opacity:.16;stroke:#ffd09b;stroke-width:2}
+#three-cube .three-column-grid{fill:none;stroke:#ffd09b;stroke-opacity:.55}
+#three-cube .three-column-mark{fill:#68421e;stroke:#ffcf91}
+#three-cube .three-column-mark.current{fill:#ffe47c;stroke:#fff1b1}
 #three-cube .three-layer-number{fill:#fff6dd;font-size:17px}
 #three-cube .three-layer-mark.current+.three-layer-number{fill:#17233a}
 #three-cube .three-ball[data-layer]{cursor:pointer}
@@ -111,8 +118,10 @@ html.three-remote{scroll-padding-bottom:calc(var(--three-code-height,9rem) + .5r
 .three-active:not(.three-remote) body{padding-bottom:var(--fourme-dock-space,calc(64px + env(safe-area-inset-bottom)))}
 html.three-active:not(.three-remote){scroll-padding-bottom:var(--fourme-dock-space,64px)}
 .fourme-full :is(.top,.intro){display:none}
-#fourme-fullscreen .fourme-contract,.fourme-full #fourme-fullscreen .fourme-expand{display:none}
-.fourme-full #fourme-fullscreen .fourme-contract{display:inline}
+.fourme-full #fourme-fullscreen{display:none}
+.fourme-focus-head{position:fixed;z-index:4;display:flex;gap:.35rem;inset-block-start:calc(.38rem + env(safe-area-inset-top));inset-inline-end:max(.7rem,env(safe-area-inset-right))}
+.fourme-full .three-page main{padding-block-start:calc(58px + env(safe-area-inset-top))}
+#fourme-fullscreen-exit svg{fill:none}
 #fourme-focus-actions:not(:has(#three-moves > button:not([hidden]))){display:none}
 #fourme-focus-actions #three-moves{width:min(100%,52rem);margin-inline:auto;padding:.22rem .5rem .42rem;justify-content:center}
 #fourme-share-link{width:100%;margin-block:.2rem .55rem}
