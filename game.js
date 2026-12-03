@@ -666,7 +666,7 @@
     const target=$("help-content");
     if (target.dataset.ready) return;
     target.textContent="Hilfe wird geladen …";
-    helpPending ||= (offline?Promise.resolve(offline.help):fetch("docs/help/topics.json?v=14").then(response=>{
+    helpPending ||= (offline?Promise.resolve(offline.help):fetch("docs/help/topics.json?v=15").then(response=>{
       if(!response.ok) throw new Error("Hilfe");
       return response.json();
     })).catch(error=>{ helpPending=null; throw error; });
@@ -726,13 +726,13 @@
   const focusButton=$("focus-open");
   const exit=$("focus-exit");
   focusButton.addEventListener("click",()=>{
-    root.classList.add("focus-mode");
+    VierFocusActions(true);
     exit.focus({preventScroll:true});
     try { root.requestFullscreen?.().catch(()=>{}); } catch {}
   });
   function exitFocus() {
     if(!root.classList.contains("focus-mode")) return;
-    root.classList.remove("focus-mode");
+    VierFocusActions(false);
     if(document.fullscreenElement) document.exitFullscreen?.().catch(()=>{});
     focusButton.focus({preventScroll:true});
   }

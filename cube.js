@@ -628,18 +628,18 @@
     try{await navigator.share({title,url});}catch(error){if(error.name!=="AbortError")$("cube-share-status").textContent="Teilen ging nicht. Kopiere stattdessen den Link.";}
   });
   $("cube-focus-open").addEventListener("click",()=>{
-    el.classList.add("focus-mode");
-    const result=el.requestFullscreen?.();
-    result?.catch(()=>{});
-    $("cube-focus-exit").focus();
+    VierFocusActions(true);
+    $("cube-focus-exit").focus({preventScroll:true});
+    try { el.requestFullscreen?.()?.catch(()=>{}); } catch {}
   });
   function exitFocus(){
-    el.classList.remove("focus-mode");
+    if(!el.classList.contains("focus-mode"))return;
+    VierFocusActions(false);
     if(document.fullscreenElement)document.exitFullscreen?.()?.catch(()=>{});
-    $("cube-focus-open").focus();
+    $("cube-focus-open").focus({preventScroll:true});
   }
   $("cube-focus-exit").addEventListener("click",exitFocus);
-  document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement)el.classList.remove("focus-mode");});
+  document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement)exitFocus();});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!document.querySelector("dialog[open]")&&el.classList.contains("focus-mode"))exitFocus();});
   if(!importMatch()){syncOptions();render();schedule();}
 })();
