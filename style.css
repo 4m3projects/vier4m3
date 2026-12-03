@@ -43,7 +43,7 @@ main{width:min(calc(100% - 1.35rem),37.5rem);margin-inline:auto;padding-top:clam
 .dock{position:fixed;z-index:3;left:0;right:0;bottom:0;padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--line)}
 .tool{display:inline-grid;place-items:center;width:44px;height:44px;min-width:44px;padding:0;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:.6rem;text-decoration:none}
 .tool:hover{background:var(--accent-soft);color:var(--accent)}.tool strong{font-size:.78rem}.tool svg{width:21px;height:21px;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}.tool:not(#settings-open) svg{fill:var(--soft);stroke-width:1.75}.tool.help-open{font-weight:800;font-size:1.12rem}.to-right{margin-inline-start:auto}
-.focus-only{display:none}.focus-mode .dock .dock-inner>:not(.history-button){display:none}.focus-mode .dock-inner{justify-content:center;gap:.45rem}.focus-mode .dock-inner>.history-button{margin-inline:0}.focus-mode .focus-only{display:inline-grid}.focus-mode body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}.focus-mode .intro{display:none}.focus-mode main{width:min(calc(100% - 1rem),42rem)}
+.focus-only{display:none}.focus-mode .dock .dock-inner>:not(.history-button){display:none}.focus-mode .dock-inner{justify-content:center;gap:.45rem}.focus-mode .dock-inner>.history-button{margin-inline:0}.focus-mode .focus-only{display:inline-grid}.focus-mode body{padding-bottom:var(--focus-dock-space,calc(64px + env(safe-area-inset-bottom)))}.focus-mode .intro{display:none}.focus-mode main{width:min(calc(100% - 1rem),42rem)}
 dialog[open]{display:flex;flex-direction:column;width:min(40rem,calc(100% - 2rem));max-height:90vh;max-height:90dvh;margin:min(5vh,2rem) auto auto;padding:0;overflow:hidden;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:.9rem;box-shadow:var(--shadow)}
 dialog::backdrop{background:#091122aa}body:has(dialog[open]){overflow:hidden}
 .dialog-head{display:flex;align-items:center;justify-content:space-between;flex:none;gap:.5rem;padding:.6rem 1rem;border-bottom:1px solid var(--line)}
@@ -106,3 +106,16 @@ fieldset{display:grid;gap:.45rem;background:var(--soft);border:1px solid var(--l
 
 .dock-inner>:is(#undo,#cube-undo){margin-inline-start:auto}
 
+
+
+/* Keep the original action controls, including focus and gameplay handlers. */
+.focus-actions{display:none}
+.focus-mode{scroll-padding-bottom:var(--focus-dock-space,64px)}
+.focus-mode .focus-actions:has(>:not([hidden],:disabled,[aria-disabled=true])){
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.3rem .45rem;
+  width:min(100%,52rem);max-height:38vh;max-height:38dvh;overflow-y:auto;margin-inline:auto;
+  padding:.38rem max(.7rem,env(safe-area-inset-right)) 0 max(.7rem,env(safe-area-inset-left))
+}
+.focus-mode .focus-actions > :is(:disabled,[aria-disabled=true]){display:none}
+.focus-mode .focus-actions > :is(.rotate-button,.claim-actions,.cube-tilts,.cube-claim-actions){margin:0}
+.focus-mode .focus-actions > :is(.claim-actions,.cube-claim-actions,.cube-tilts){justify-content:center}

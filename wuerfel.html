@@ -7,12 +7,13 @@
   <meta name="theme-color" content="#172844">
   <title>Vier4M3 · Würfel</title>
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
   <link rel="stylesheet" href="cube.css?v=7">
   <script defer src="cube-rules.js?v=3"></script>
   <script defer src="cube-computer.js?v=3"></script>
   <script defer src="share-state.js?v=2"></script>
-  <script defer src="cube.js?v=7"></script>
+  <script defer src="focus-actions.js?v=1"></script>
+  <script defer src="cube.js?v=8"></script>
 </head>
 <body class="cube-page">
   <header class="top">
@@ -79,21 +80,21 @@
         <p id="cube-status" role="status" aria-live="polite" aria-atomic="true">Du bist dran.</p>
         <span id="cube-count" aria-hidden="true">0 / 64</span>
       </div>
-      <div class="cube-claim-actions" id="cube-claim-actions" hidden>
+      <div class="cube-claim-actions" id="cube-claim-actions" data-focus-action hidden>
         <button type="button" id="cube-claim">Sieg ansagen</button>
         <button type="button" id="cube-pass-turn" hidden>Computer spielen lassen</button>
         <span id="cube-claim-feedback" role="status"></span>
       </div>
-      <div class="cube-claim-actions" id="cube-computer-resume" hidden>
+      <div class="cube-claim-actions" id="cube-computer-resume" data-focus-action hidden>
         <button type="button" id="cube-resume">Computer weiterspielen lassen</button>
       </div>
       <div class="cube-layout">
         <div class="cube-visual">
-          <div id="cube-clear-prompt" class="cube-phase cube-tilts" role="group" aria-label="Volle waagerechte Ebenen räumen" hidden>
+          <div id="cube-clear-prompt" data-focus-action class="cube-phase cube-tilts" role="group" aria-label="Volle waagerechte Ebenen räumen" hidden>
             <strong id="cube-clear-label"></strong>
             <button type="button" id="cube-clear-confirm">Ebene räumen</button>
           </div>
-          <div id="cube-tilts" class="cube-tilts" role="group" aria-label="Würfel kippen" hidden>
+          <div id="cube-tilts" data-focus-action class="cube-tilts" role="group" aria-label="Würfel kippen" hidden>
             <strong id="cube-tilt-label">Statt einzuwerfen: Würfel kippen</strong><button type="button" id="cube-tilt-confirm" hidden>Kippen bestätigen</button>
             <div id="cube-tilt-choices">
               <button type="button" data-tilt="left" aria-label="Würfel nach links kippen">← links</button>
@@ -117,7 +118,7 @@
           </div>
           <div class="cube-direct-throw">
             <p id="cube-direct-status" role="status">Tippe eine Spalte auf der Oberseite des Würfels an.</p>
-            <button type="button" class="reset" id="cube-direct-confirm" disabled>Kugel einwerfen</button>
+            <button type="button" class="reset" id="cube-direct-confirm" data-focus-action disabled>Kugel einwerfen</button>
           </div>
         </div>
         <div class="cube-panel">
@@ -132,7 +133,8 @@
       </div>
     </section>
   </main>
-  <nav class="dock" aria-label="Werkzeuge">
+  <nav class="dock" aria-label="Werkzeuge und Spielaktionen">
+    <div id="focus-actions" class="focus-actions" role="group" aria-label="Aktuelle Spielaktionen"></div>
     <div class="dock-inner">
       <a class="tool" href="../infos/projekte/spiele/" aria-label="4M3: Spiele" title="Zur Spieleübersicht"><strong>4M3</strong></a>
       <button class="tool" type="button" id="settings-open" aria-label="Einstellungen" title="Einstellungen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 3h4l.5 2.4 1.5.9 2.3-.8 2 3.5-1.8 1.6v1.8l1.8 1.6-2 3.5-2.3-.8-1.5.9-.5 2.4h-4l-.5-2.4-1.5-.9-2.3.8-2-3.5 1.8-1.6v-1.8L3.7 9l2-3.5 2.3.8 1.5-.9z"/><circle cx="12" cy="11.5" r="2.7"/></svg></button>
@@ -161,6 +163,7 @@
       <h3>Sieg selbst ansagen</h3>
       <p>Ist die Option eingeschaltet, zeigt das Spiel keine fertige Reihe an. Sobald du geworfen oder gekippt hast, kannst du mit „Sieg ansagen“ prüfen, ob du eine eigene passende Reihe hast. Sobald jemand den nächsten gültigen Zug macht, ist diese Gelegenheit vorbei. Während des Räumens oder des Pflichtkippens gehört der Zug noch derselben Person. Gegen den Computer gibst du den Zug mit „Computer spielen lassen“ frei. Der Computer kann seinen eigenen Sieg ebenfalls ansagen.</p>
       <h3>Partie über einen Link weiterspielen</h3>
+      <p>Im Vollbild findest du unten Vor und Zurück sowie die gerade verfügbaren Aktionen zum Kippen, Räumen, Einwerfen und Sieg ansagen. Die Pfeile zum Ändern der Ansicht bleiben beim Würfel.</p>
       <p>Wähle unten „Teilen“ und kopiere den Link zur aktuellen Partie. Die andere Person öffnet den Link, spielt ihren Zug und sendet dir ihren neuen Partielink zurück. Das ist kein Live-Mehrspielermodus. Die aktuelle Partie ist vorausgewählt. Der Partielink enthält Spielstand und Spielregeln, keinen Zugverlauf. Mit „Nur das Spiel teilen“ verschickst du den allgemeinen Link.</p>
       <h3>Computer und Verlauf</h3>
       <p>Gegen den Computer gibt es fünf Schwierigkeitsstufen. Das Spiel läuft ohne Anmeldung im Browser. Unter der Partie kannst du Züge zurücknehmen und wieder vorholen.</p>
