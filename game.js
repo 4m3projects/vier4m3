@@ -404,6 +404,7 @@
     if (choice!=="classic" && choice!=="rotate") { syncOptions(); return; }
     if (choice===variant) return;
     variant=choice;
+    syncOptions();
     saveSettings();
     reset();
   });
