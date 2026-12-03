@@ -4,6 +4,7 @@
   const $=id=>document.getElementById(id);
   const el=document.documentElement;
   const offline=globalThis.VierOffline;
+  const shareCodec=globalThis.VierShareState;
   const optionsKey="vier4m3.cube-settings.v1";
   const paletteKey="vier4m3.palette.v1";
   const palettes={mint:["Türkis","Violett"],sun:["Blau","Orange"],mono:["Weiß","Schwarz"]};
@@ -22,12 +23,13 @@
   let manualWin=src.manualWin===true;
   let palette=Object.hasOwn(palettes,read(paletteKey))?read(paletteKey):"mint";
   el.dataset.palette=palette;
-  function saveOptions(){save(optionsKey,JSON.stringify({size,target,mode,level,starter,variant,manualWin}));}
+  let importedMatch=false;
+  function saveOptions(){if(!importedMatch)save(optionsKey,JSON.stringify({size,target,mode,level,starter,variant,manualWin}));}
   function newState(){return rules.create({size,target,variant,manualWin,starter:mode==="cpu"?starter:1});}
   const startView={yaw:-0.58,pitch:Math.PI/6};
   const camera={...startView,layer:-1,selected:null,animation:0,drag:null};
   let state=newState(), history=[], future=[], worker=null, clock=0, deadline=0, serial=0, pendingTilt=null;
-  let cpuWait=false, claimFeedback="";
+  let cpuWait=false, claimFeedback="", selectedDrop=null;
   const tiltNames={left:"links",right:"rechts",forward:"vorn",back:"hinten"};
   const chooseGrid=$("cube-drop-grid");
   const layer=$("cube-layer");
@@ -105,9 +107,18 @@
       const isWin=win.has(pointKey({x,y,z}));
       objects.push({...map({x,y,z}),p,isWin,dim:sheet>=0&&sheet!==y&&!isWin});
     }
-    const show=camera.selected;
+    const selected=selectedDrop;
+    const show=selected||camera.selected;
+    if(selected&&available()){
+      const {x,z}=selected,y=spot(x,z),corners=[[-.42,-.42],[.42,-.42],[.42,.42],[-.42,.42]];
+      const ring=height=>corners.map(([dx,dz])=>coordinate(x+dx,height,z+dz));
+      const top=ring(high), landing=ring(y);
+      network.push(`<polygon points="${top.map(map).map(xy).join(" ")}" class="cube-drop-mouth"/>`);
+      for(let i=0;i<corners.length;i++) network.push(line(top[i],landing[i],"cube-drop-rail"));
+      network.push(line(coordinate(x,high,z),coordinate(x,y,z),"cube-drop-axis"));
+    }
     let ghost;
-    if(show&&show.x<n&&show.z<n&&!cpuTurn()&&!state.winner&&!state.draw){
+    if(show&&show.x<n&&show.z<n&&available()){
       const y=spot(show.x,show.z);
       if(y<n)ghost={...map({x:show.x,y,z:show.z}),ghost:true};
     }
@@ -116,7 +127,7 @@
     const r=101/n;
     const stones=objects.map(o=>{
       const x=rounded(o.x),y=rounded(o.y);
-      if(o.ghost)return `<circle cx="${x}" cy="${y}" r="${r}" class="drop-ghost"/>`;
+      if(o.ghost)return `<circle cx="${x}" cy="${y}" r="${r}" class="drop-ghost${selected?" confirmed-target":""}"/>`;
       const p=String(o.p);
       const mark=o.p===1
         ?`<circle cx="${x}" cy="${y}" r="${rounded(r*.36)}" class="stone-mark p1"/>`
@@ -175,6 +186,37 @@
     }
     setView(d.yaw+dx*.012,d.pitch+dy*.013);
   });
+  function selectSurface(clientX,clientY){
+    if(!available())return;
+    const sine=Math.sin(camera.pitch);
+    // The top face has zero projected area edge-on.
+    if(Math.abs(sine)<.10)return;
+    const transform=svg.getScreenCTM();
+    if(!transform)return;
+    const point=svg.createSVGPoint();
+    point.x=clientX;point.y=clientY;
+    const view=point.matrixTransform(transform.inverse());
+    const n=state.size, scale=241/n, center=(n-1)/2;
+    const a=(view.x-320)/scale;
+    const depth=((view.y-215)/scale+((n-.5)-center)*Math.cos(camera.pitch))/sine;
+    const c=Math.cos(camera.yaw),s=Math.sin(camera.yaw);
+    const x=Math.floor(a*c+depth*s+center+.5),z=Math.floor(-a*s+depth*c+center+.5);
+    if(x<0||x>=n||z<0||z>=n)return;
+    if(spot(x,z)>=n){
+      selectedDrop=null;render();
+      $("cube-direct-status").textContent=spaceName(x,z)+" ist voll. Wähle eine andere Spalte.";
+      return;
+    }
+    selectedDrop={x,z};render();
+  }
+  $("cube-direct-confirm").addEventListener("click",()=>{
+    if(!selectedDrop||!available()||spot(selectedDrop.x,selectedDrop.z)>=size)return;
+    human({type:"drop",...selectedDrop});
+  });
+  svg.addEventListener("pointerup",e=>{
+    const d=camera.drag;
+    if(d?.id===e.pointerId&&!d.moves&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)selectSurface(e.clientX,e.clientY);
+  });
   function dragEnd(e){if(camera.drag?.id===e.pointerId){camera.drag=null;stage.classList.remove("dragging");}}
   for(const name of ["pointerup","pointercancel","lostpointercapture","pointerleave"]) svg.addEventListener(name,e=>{
     if(name==="pointerleave"&&svg.hasPointerCapture(e.pointerId))return;
@@ -212,6 +254,12 @@
   function render(){
     grid();
     const blocked=cpuTurn()||!!state.winner||state.draw||fullBoard();
+    if(blocked)selectedDrop=null;
+    $("cube-direct-confirm").disabled=!selectedDrop;
+    const directStatus=$("cube-direct-status");
+    const directMessage=selectedDrop?`Spalte ${spaceName(selectedDrop.x,selectedDrop.z)} · landet auf Ebene ${spot(selectedDrop.x,selectedDrop.z)+1}.`:
+      "Tippe eine Spalte auf der Oberseite des Würfels an.";
+    if(directStatus.textContent!==directMessage)directStatus.textContent=directMessage;
     const count=state.board.reduce((n,p)=>p?n+1:n,0);
     const last=state.last;
     let message;
@@ -242,6 +290,7 @@
       const here=camera.layer>=0?cellAt(state,XX,camera.layer,ZZ):0;
       const selectText=camera.layer<0?"":` Ebene ${camera.layer+1}: ${here?palettes[palette][here-1]:"frei"}.`;
       b.dataset.levelPlayer=String(here);
+      b.dataset.directSelected=String(selectedDrop?.x===XX&&selectedDrop?.z===ZZ);
       b.setAttribute("aria-label",y<size?`${name}, Einwurf landet auf Ebene ${y+1}.${selectText}`:`${name}, voll.${selectText}`);
       b.disabled=blocked||y>=size;
     }
@@ -298,7 +347,7 @@
   function available(){return !cpuTurn()&&!state.winner&&!state.draw&&!fullBoard();}
   function snapshot(){return {state,pendingTilt,cpuWait,claimFeedback};}
   function restore(frame){
-    cancel();
+    cancel();selectedDrop=null;
     if(state.turn!==frame.state.turn || state.turns!==frame.state.turns)resetView();
     state=frame.state;pendingTilt=frame.pendingTilt;cpuWait=frame.cpuWait;claimFeedback=frame.claimFeedback;
     render();schedule();
@@ -306,7 +355,7 @@
   function commit(action){
     const next=rules.play(state,action);
     if(!next||next===state)return false;
-    resetView();
+    selectedDrop=null;resetView();
     state=manualWin ? rules.finishBoard(rules.claim(next,2)) : next;
     pendingTilt=null;claimFeedback="";
     render();schedule();
@@ -316,7 +365,7 @@
     if(!available())return;
     const before=snapshot(), next=rules.play(state,action);
     if(!next||next===state)return;
-    resetView();
+    selectedDrop=null;resetView();
     history.push(before);future=[];state=next;claimFeedback="";
     cpuWait=manualWin&&mode==="cpu";
     render();schedule();
@@ -351,7 +400,7 @@
   }
   function reset(){
     cancel();pendingTilt=null;history=[];future=[];cpuWait=false;claimFeedback="";
-    camera.selected=null;resetView();state=newState();syncOptions();render();schedule();
+    camera.selected=null;selectedDrop=null;resetView();state=newState();syncOptions();render();schedule();
   }
   $("cube-reset").addEventListener("click",reset);
   $("cube-size").addEventListener("change",e=>{size=Number(e.target.value);if(target>size)target=size;saveOptions();reset();});
@@ -378,25 +427,68 @@
     const {name,value}=e.target;
     if(name==="theme")VierTheme.set(value);
     if(name==="palette"&&Object.hasOwn(palettes,value)){
-      palette=value;el.dataset.palette=value;save(paletteKey,value);render();
+      palette=value;el.dataset.palette=value;if(!importedMatch)save(paletteKey,value);render();
     }
   });
   window.addEventListener("storage",e=>{
-    if(e.key!==paletteKey)return;
+    if(e.key!==paletteKey||importedMatch)return;
     const value=read(paletteKey);
     palette=Object.hasOwn(palettes,value)?value:"mint";
     el.dataset.palette=palette;render();
   });
   function canonical(){return offline?.canonicalUrl||new URL("./wuerfel.html",location.href).href;}
+  function importMatch(){
+    if(!location.hash.startsWith("#partie="))return false;
+    const shared=shareCodec?.decode(location.hash);
+    const notice=$("cube-shared-note");
+    notice.hidden=false;
+    if(shared?.kind!=="cube"){
+      notice.textContent="Dieser Partielink ist ungültig oder stammt aus einer anderen Spielversion.";
+      return false;
+    }
+    cancel();importedMatch=true;pendingTilt=null;history=[];future=[];cpuWait=false;claimFeedback="";
+    camera.selected=null;selectedDrop=null;resetView();
+    state=shared.state.manualWin&&!shared.state.winner&&!shared.state.draw?{...shared.state,last:null}:shared.state;
+    ({size,target,variant,manualWin}=state);
+    ({palette,starter}=shared.settings);
+    mode="local";el.dataset.palette=palette;
+    notice.textContent="Geteilte Partie. Mach deinen Zug und schick einen neuen Partielink zurück.";
+    syncOptions();render();
+    return true;
+  }
+  window.addEventListener("hashchange",importMatch);
+  function matchLink(){
+    if(!shareCodec || pendingTilt || fullBoard() || !state.turns)return null;
+    // The following recipient is the next player. They cannot announce the previous player's victory.
+    const snapshot=manualWin&&!state.draw&&!state.winner?{...state,last:null}:state;
+    const hash=shareCodec.encode({kind:"cube",state:snapshot,settings:{palette,starter}});
+    return hash ? canonical()+hash : null;
+  }
+  let matchUrl=null;
+  function refreshShare(){
+    const useMatch=$("cube-share-match").checked&&matchUrl;
+    $("cube-share-url").value=useMatch||canonical();
+    $("cube-share-status").textContent="";
+  }
   bindModal("cube-share-open","cube-share",()=>{
-    $("cube-share-url").value=canonical();$("cube-share-status").textContent="";
+    matchUrl=matchLink();
+    $("cube-share-match").disabled=!matchUrl;
+    $("cube-share-match").checked=!!matchUrl;
+    $("cube-share-page").checked=!matchUrl;
+    const hint=$("cube-share-hint");
+    hint.textContent=matchUrl?"Der Link enthält den aktuellen Spielstand, aber keinen Zugverlauf.":
+      pendingTilt||fullBoard()?"Beende zuerst den laufenden Zug, um die Partie zu teilen.":
+      !state.turns?"Wirf zuerst eine Kugel ein oder kippe den Würfel, um eine Partie zu teilen.":
+      "Der aktuelle Spielstand kann nicht als Link geteilt werden.";
     $("cube-native-share").hidden=typeof navigator.share!=="function";
+    refreshShare();
   });
+  $("cube-share-choice").addEventListener("change",refreshShare);
   $("cube-share-copy").addEventListener("click",async()=>{
-    try {await navigator.clipboard.writeText(canonical());$("cube-share-status").textContent="Link kopiert.";}
+    try {await navigator.clipboard.writeText($("cube-share-url").value);$("cube-share-status").textContent="Link kopiert.";}
     catch {$("cube-share-url").select();$("cube-share-status").textContent="Der Link ist zum Kopieren markiert.";}
   });
-  $("cube-native-share").addEventListener("click",async()=>{try{await navigator.share({title:"Vier4M3 · Würfel",url:canonical()});}catch{}});
+  $("cube-native-share").addEventListener("click",async()=>{try{await navigator.share({title:"Vier4M3 · Würfel",url:$("cube-share-url").value});}catch{}});
   $("cube-focus-open").addEventListener("click",()=>{
     el.classList.add("focus-mode");
     const result=el.requestFullscreen?.();
@@ -411,6 +503,6 @@
   $("cube-focus-exit").addEventListener("click",exitFocus);
   document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement)el.classList.remove("focus-mode");});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!document.querySelector("dialog[open]")&&el.classList.contains("focus-mode"))exitFocus();});
-  syncOptions();render();schedule();
+  if(!importMatch()){syncOptions();render();schedule();}
 })();
 

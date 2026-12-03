@@ -10,7 +10,8 @@
   <link rel="stylesheet" href="style.css?v=9">
   <script defer src="rules.js?v=8"></script>
   <script defer src="rotation.js?v=1"></script>
-  <script defer src="game.js?v=13"></script>
+  <script defer src="share-state.js?v=1"></script>
+  <script defer src="game.js?v=15"></script>
 </head>
 <body>
   <header class="top">
@@ -167,7 +168,11 @@
   <dialog id="share-dialog" aria-labelledby="share-title">
     <div class="dialog-head"><h2 id="share-title">Spiel teilen</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
     <div class="dialog-body">
-      <p>Teile einen Link zur Spielseite. Deine laufende Partie bleibt auf diesem Gerät.</p>
+      <div class="share-actions modes" role="group" aria-label="Was möchtest du teilen?">
+        <button type="button" id="share-page-choice" aria-pressed="true">Spielseite</button>
+        <button type="button" id="share-state-choice" aria-pressed="false">Aktuelle Partie</button>
+      </div>
+      <p id="share-explanation">Ein Link zur Spielseite ohne deinen Spielstand.</p>
       <label for="share-url">Link</label><input id="share-url" type="url" readonly>
       <div class="share-actions"><button type="button" id="copy">Link kopieren</button><button type="button" id="native-share" hidden>Weitergeben …</button></div>
       <p id="share-status" role="status"></p>

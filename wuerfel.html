@@ -8,10 +8,11 @@
   <title>Vier4M3 · Würfel</title>
   <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css?v=9">
-  <link rel="stylesheet" href="cube.css?v=2">
+  <link rel="stylesheet" href="cube.css?v=4">
   <script defer src="cube-rules.js?v=2"></script>
   <script defer src="cube-computer.js?v=2"></script>
-  <script defer src="cube.js?v=2"></script>
+  <script defer src="share-state.js?v=1"></script>
+  <script defer src="cube.js?v=4"></script>
 </head>
 <body class="cube-page">
   <header class="top">
@@ -32,6 +33,7 @@
     <nav class="game-view-switch cube-tabs" aria-label="Spielform">
       <a href="./">2D-Spiel</a><a href="./wuerfel.html" aria-current="page">3D-Würfel</a>
     </nav>
+    <p id="cube-shared-note" class="cube-shared-note" role="status" hidden></p>
     <noscript><p>Zum Spielen muss JavaScript im Browser aktiviert sein.</p></noscript>
     <section class="game" aria-label="Vier4M3 im Würfel spielen">
       <div class="controls cube-controls">
@@ -81,7 +83,11 @@
               <button type="button" id="cube-view-down" aria-label="Würfel von weiter unten ansehen" title="Würfel von weiter unten ansehen">↓</button>
               <button type="button" id="cube-view-right" aria-label="Ansicht nach rechts drehen" title="Ansicht nach rechts drehen">↷</button>
             </div>
-            <span class="cube-view-note">Ziehen · nur die Ansicht</span>
+            <span class="cube-view-note">Oben antippen: auswählen · ziehen: drehen</span>
+          </div>
+          <div class="cube-direct-throw">
+            <p id="cube-direct-status" role="status">Tippe eine Spalte auf der Oberseite des Würfels an.</p>
+            <button type="button" class="reset" id="cube-direct-confirm" disabled>Kugel einwerfen</button>
           </div>
           <div id="cube-tilts" class="cube-tilts" role="group" aria-label="Würfel kippen" hidden>
             <strong id="cube-tilt-label">Statt einzuwerfen: Würfel kippen</strong><button type="button" id="cube-tilt-confirm" hidden>Kippen bestätigen</button>
@@ -95,7 +101,7 @@
         </div>
         <div class="cube-panel">
           <h2>Kugel einwerfen</h2>
-          <p id="cube-grid-hint">Draufsicht: Tippe auf eine Spalte von A1 bis zur letzten Ecke. Die Kugel fällt nach unten.</p>
+          <p id="cube-grid-hint">Raster als Alternative: Tippe auf A1, B1 usw., um direkt in diese Spalte einzuwerfen.</p>
           <div id="cube-drop-grid" role="group" aria-label="Wurfspalten" aria-describedby="cube-grid-hint"></div>
           <label for="cube-layer" class="cube-layer">Ebene ansehen
             <select id="cube-layer"><option value="all">Alle Ebenen</option></select>
@@ -123,7 +129,7 @@
       <h3>So spielst du im Würfel</h3>
       <ol>
         <li>Wähle unter „Kantenlänge“, wie viele Plätze der Würfel pro Kante hat, und unter „Zum Sieg“ das Reihenziel.</li>
-        <li>Wähle im Raster eine Wurfspalte. Die Kugel landet auf dem tiefsten freien Platz der Spalte.</li>
+        <li>Tippe oben auf die Spalte im Würfel. Du siehst vor dem Einwurf die Fallbahn und den Landeplatz. Bestätige mit „Kugel einwerfen“. Alternativ kannst du im Raster direkt einwerfen. Die Kugel landet auf dem tiefsten freien Platz der Spalte.</li>
         <li>Bring deine Kugeln aneinander angrenzend in eine gerade Reihe. Waagerechte, senkrechte, Ebenen- und Raumdiagonalen zählen.</li>
       </ol>
       <h3>Ansicht und Kippen</h3>
@@ -131,6 +137,8 @@
       <p>In der Kippvariante kannst du anstelle eines Wurfs den Würfel um 90° kippen. Danach fallen die Kugeln neu. Bei automatischer Siegprüfung kann auch die andere Farbe dadurch gewinnen. Entstehen für beide Farben Reihen, ist es dann unentschieden.</p>
       <h3>Sieg selbst ansagen</h3>
       <p>Ist die Option eingeschaltet, zeigt das Spiel keine fertige Reihe an. Sobald du geworfen oder gekippt hast, kannst du mit „Sieg ansagen“ prüfen, ob du eine eigene passende Reihe hast. Sobald jemand den nächsten gültigen Zug macht, ist diese Gelegenheit vorbei. Gegen den Computer gibst du den Zug mit „Computer spielen lassen“ frei. Der Computer kann seinen eigenen Sieg ebenfalls ansagen.</p>
+      <h3>Partie über einen Link weiterspielen</h3>
+      <p>Wähle unten „Teilen“ und kopiere den Link zur aktuellen Partie. Die andere Person öffnet den Link, spielt ihren Zug und sendet dir ihren neuen Partielink zurück. Das ist kein Live-Mehrspielermodus. Der Link enthält nur den aktuellen Spielstand und die Spielregeln, keinen Zugverlauf.</p>
       <h3>Computer und Verlauf</h3>
       <p>Gegen den Computer gibt es fünf Schwierigkeitsstufen. Das Spiel läuft ohne Anmeldung im Browser. Unter der Partie kannst du Züge zurücknehmen und wieder vorholen.</p>
     </div>
@@ -161,7 +169,13 @@
   <dialog id="cube-share" aria-labelledby="cube-share-title">
     <div class="dialog-head"><h2 id="cube-share-title">Würfel teilen</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
     <div class="dialog-body">
-      <p>Teile einen Link zur Spielseite. Deine laufende Partie bleibt auf diesem Gerät.</p>
+      <p>Per Nachricht weiterspielen: Schick den Partielink nach deinem Zug. Die andere Person spielt ihren Zug und schickt dir einen neuen Link zurück.</p>
+      <fieldset id="cube-share-choice">
+        <legend>Was möchtest du teilen?</legend>
+        <label><input type="radio" name="cube-share-kind" value="match" id="cube-share-match"> Aktuelle Partie</label>
+        <label><input type="radio" name="cube-share-kind" value="page" id="cube-share-page"> Nur die Spielseite</label>
+      </fieldset>
+      <p id="cube-share-hint"></p>
       <label for="cube-share-url">Link</label><input id="cube-share-url" type="url" readonly>
       <div class="share-actions"><button type="button" id="cube-share-copy">Link kopieren</button><button type="button" id="cube-native-share" hidden>Weitergeben …</button></div>
       <p id="cube-share-status" role="status"></p>
