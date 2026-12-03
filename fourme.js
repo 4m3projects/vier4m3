@@ -12,7 +12,8 @@
   const partButtons=[...document.querySelectorAll("[data-action]")];
   const yawStart=.55, pitchStart=.48, minZoom=.65, maxZoom=2.2, zoomStep=.15;
   const cubePointers=new Map();
-  const layerSelect=$("three-layer"),columnSelect=$("three-column-layer");
+  const layerSelect=$("three-layer"),columnSelect=$("three-column-layer"),layerSwitch=$("three-layers-visible");
+  const layerSwitchKey="vier4m3.fourme.layers.v1";
   let zoom=1, pinch=null, multiTouch=false, activeLayer=null, columnLayer=null, layerSize=0;
   let frame=null,state=null,seat=0,host=0,hash=0,notice=null,feedback=null;
   let burst=[],offered=[],lastSent=[],showingSent=false,cpuTimer=0,cpuWorker=null,selection=null, yaw=yawStart, pitch=pitchStart, dragging=null, drawRequest=0;
@@ -285,12 +286,18 @@
   pageShare.addEventListener("close",()=>{shareField.value="";scheduleComputer();});
 
   const dock=$("fourme-dock"),fullButton=$("fourme-fullscreen"),focusActions=$("fourme-focus-actions");
+  const focusHead=$("fourme-focus-head"),exit=$("fourme-fullscreen-exit"),turnChip=$("fourme-turn-chip");
+  function syncGamebar(on=el.classList.contains("fourme-full")){
+    focusHead.hidden=!state&&!on;
+    $("three-end").hidden=!state;
+    turnChip.hidden=!state;
+    exit.hidden=!on;
+  }
   function setFullView(on){
-    const focusHead=$("fourme-focus-head"),exit=$("fourme-fullscreen-exit");
-    const focusExit=on&&focusHead.hidden&&document.activeElement===fullButton;
-    const focusStart=!on&&focusHead.contains(document.activeElement);
+    const focusExit=on&&exit.hidden&&document.activeElement===fullButton;
+    const focusStart=!on&&document.activeElement===exit;
     el.classList.toggle("fourme-full",on);
-    focusHead.hidden=!on;
+    syncGamebar(on);
     if(focusExit)exit.focus({preventScroll:true});
     if(focusStart)fullButton.focus({preventScroll:true});
     if(on&&state&&!seat)focusActions.append($("three-moves"));
@@ -314,6 +321,9 @@
   new ResizeObserver(()=>{
     el.style.setProperty("--fourme-dock-space",Math.ceil(dock.getBoundingClientRect().height+10)+"px");
   }).observe(dock);
+  new ResizeObserver(()=>{
+    el.style.setProperty("--fourme-head-space",Math.ceil(focusHead.getBoundingClientRect().height+8)+"px");
+  }).observe(focusHead);
   function showLinks(){
     const target=$("three-invite-links"), status=$("three-invite-notice");
     target.replaceChildren();status.textContent="";
@@ -346,7 +356,7 @@
   });
   $("three-end").addEventListener("click",()=>{
     cancelComputer();
-    applySetup(frame[3],frame[4]);state=null;seat=host=0;forgetMatch();stripInvite();render();
+    applySetup(frame[3],frame[4]);state=null;seat=host=0;forgetMatch();stripInvite();if(el.classList.contains("fourme-full"))leaveFullView();render();
     window.scrollTo({top:0,behavior:"instant"});$("fourme-count").focus({preventScroll:true});
   });
   $("three-next").addEventListener("click",()=>{
@@ -621,6 +631,16 @@
     const depth=xx*Math.sin(yaw)+zz*Math.cos(yaw);
     return [320+scale*a,220-scale*(yy*Math.cos(pitch)+depth*Math.sin(pitch)),depth*Math.cos(pitch)-yy*Math.sin(pitch)];
   }
+  try{layerSwitch.checked=localStorage.getItem(layerSwitchKey)!=="off";}catch{}
+  function syncLayerSwitch(){
+    $("three-slice-pickers").hidden=!layerSwitch.checked;
+  }
+  syncLayerSwitch();
+  layerSwitch.addEventListener("change",()=>{
+    try{localStorage.setItem(layerSwitchKey,layerSwitch.checked?"on":"off");}catch{}
+    syncLayerSwitch();
+    scheduleDraw();
+  });
   const letter=x=>String.fromCharCode(65+x);
   function selectLayer(level,vertical=false){
     if(!state||state.c.kind!=="cube")return;
@@ -665,11 +685,11 @@
     svg.replaceChildren();
     const scene=shape("g",{transform:`translate(320 220) scale(${zoom}) translate(-320 -220)`},svg);
     const add=(tag,attrs)=>shape(tag,attrs,scene);
-    const bothOff=activeLayer===null&&columnLayer===null,net=bothOff?1:.45;
+    const guides=layerSwitch.checked,bothOff=!guides||(activeLayer===null&&columnLayer===null),net=bothOff?1:.45;
     for(const y of [-.5,s])add("polygon",{points:plane(y),class:"three-net",opacity:net});
     for(const [x,z] of corners)add("polyline",{points:poly([[x,-.5,z],[x,s,z]]),class:"three-net",opacity:net});
     for(const x of idx)for(const z of idx)add("polyline",{points:poly([[x,-.5,z],[x,s,z]]),class:"three-net",opacity:.32*net});
-    if(activeLayer!==null){
+    if(guides&&activeLayer!==null){
       const y=activeLayer;
       add("polygon",{points:plane(y),class:"three-layer-plane"});
       for(let line=0;line<n-1;line++){
@@ -678,7 +698,7 @@
         add("polyline",{points:poly([[-.5,y,at],[s,y,at]]),class:"three-layer-grid"});
       }
     }
-    if(columnLayer!==null){
+    if(guides&&columnLayer!==null){
       const x=columnLayer;
       add("polygon",{points:poly([[x,-.5,-.5],[x,s,-.5],[x,s,s],[x,-.5,s]]),class:"three-column-plane"});
       for(let line=0;line<n-1;line++){
@@ -701,7 +721,7 @@
     balls.sort((a,b)=>a.tile[2]-b.tile[2]);
     const radius=82/n;
     for(const {tile:[x,y],p,layer,column,win,ghost} of balls){
-      const hit=ghost?{"pointer-events":"none"}:{"data-layer":layer,"data-stone":""};
+      const hit=ghost?{"pointer-events":"none"}:guides?{"data-layer":layer,"data-stone":""}:{"data-stone":""};
       const focused=!ghost&&!bothOff&&(layer===activeLayer||column===columnLayer);
       const dimmed=!ghost&&!bothOff&&!focused;
       add("circle",{cx:x,cy:y,r:radius,class:"three-ball three-p"+p+(win?" three-hot":"")+
@@ -719,7 +739,7 @@
       }
     }
     // Near the top/bottom view the level markers would overlap; the select still works.
-    if(Math.abs(Math.cos(pitch))>.42){
+    if(guides&&Math.abs(Math.cos(pitch))>.42){
       const [edgeX,edgeZ]=corners.reduce((best,p)=>project(p[0],0,p[1])[0]>project(best[0],0,best[1])[0]?p:best);
       for(const y of idx){
         const [x,h]=project(edgeX,y,edgeZ),marked=y===activeLayer;
@@ -732,7 +752,7 @@
     const [edgeY,edgeZ]=corners.reduce((lowest,p)=>project(0,p[0],p[1])[1]>project(0,lowest[0],lowest[1])[1]?p:lowest);
     const [ax,ay]=project(-.5,edgeY,edgeZ),[bx,by]=project(s,edgeY,edgeZ);
     const length=Math.hypot(bx-ax,by-ay);
-    if(length/n>=21){
+    if(guides&&length/n>=21){
       let dx=-(by-ay)/length,dy=(bx-ax)/length;
       if(dx*((ax+bx)/2-320)+dy*((ay+by)/2-220)<0){dx=-dx;dy=-dy;}
       for(const col of idx){
@@ -904,12 +924,24 @@
     }
     $("three-status").textContent=(feedback?t(...feedback)+" ":"")+message;
   }
+  function renderTurnChip(done){
+    const player=done?state.winner:state.turn;
+    const name=done?(player?t(label(player)+" gewinnt",label(player)+" wins"):t("Unentschieden","Draw")):label(player);
+    const prefix=done?"":t("Am Zug: ","To move: ");
+    const visible=document.createElement("span");visible.className="turn-name";
+    visible.textContent=prefix+name;
+    turnChip.title=prefix+name;
+    const mark=player?stone(player,false,false):null;
+    if(mark){mark.setAttribute("aria-hidden","true");turnChip.replaceChildren(mark,visible);}
+    else turnChip.replaceChildren(visible);
+  }
   function render(){
     setup.hidden=!!state;match.hidden=!state;
     el.classList.toggle("three-active",!!state);
     el.classList.toggle("three-remote",!!state&&!!seat);
     el.classList.toggle("three-complete",state?.phase==="done");
     renderCodes();
+    syncGamebar();
     $("three-undo").hidden=$("three-redo").hidden=!state||!!seat;
     if(el.classList.contains("fourme-full")){
       if(seat)leaveFullView();else setFullView(true);
@@ -936,6 +968,7 @@
         state.phase==="rotate"?t("Drehen bestätigen","Confirm the rotation"):
         state.phase==="final-claim"?t("Sieg ansagen oder beenden","Claim a win or end"):t("ist am Zug","to move"));
     renderTurn(message,done);
+    renderTurnChip(done);
     $("three-players").replaceChildren(...seats().map(p=>{
       const row=document.createElement("li");
       if(!done&&state.turn===p)row.setAttribute("aria-current","true");
