@@ -83,3 +83,16 @@ html.three-remote{scroll-padding-bottom:calc(var(--three-code-height,9rem) + .5r
   .three-page .game-view-switch:has(#fourme-2d) a{font-size:.84rem;padding-inline:.46rem}
 }
 #fourme-title-prefix{color:inherit}
+
+.three-layer-picker{display:flex;align-items:center;justify-content:center;gap:.45rem;margin-block:.1rem .42rem}
+.three-layer-picker label{font-weight:700}
+.three-layer-picker select{min-height:44px;min-width:3.3rem}
+.three-layer-picker .hint{margin:0}
+#three-cube .three-layer-plane{fill:#63b7f4;fill-opacity:.22;stroke:#9ddaff;stroke-width:2}
+#three-cube .three-layer-grid{fill:none;stroke:#a8d7f4;stroke-opacity:.55}
+#three-cube .three-layer-leader{stroke:#9dbbe9;opacity:.85}
+#three-cube .three-layer-mark{fill:#1e4270;stroke:#a8d7f4;stroke-width:1.75;cursor:pointer}
+#three-cube .three-layer-mark.current{fill:#ffe47c;stroke:#fff1b1;stroke-width:2.5}
+#three-cube .three-layer-number{fill:#fff6dd;font-size:17px}
+#three-cube .three-layer-mark.current+.three-layer-number{fill:#17233a}
+#three-cube .three-ball[data-layer]{cursor:pointer}
