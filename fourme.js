@@ -685,9 +685,9 @@
     layerSelect.value=activeLayer===null?"":String(activeLayer+1);
     columnSelect.value=columnLayer===null?"":letter(columnLayer);
   }
-  function neighboringBalls(landing){
-    const visible=new Set();
-    const [x,y,z]=landing,n=state.size;
+  function neighboringBalls(center){
+    const visible=new Set([center.join(",")]);
+    const [x,y,z]=center,n=state.size;
     for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){
       if(!dx&&!dy&&!dz)continue;
       let a=x+dx,b=y+dy,c=z+dz,color=null;
@@ -741,7 +741,11 @@
     const balls=[];
     const wins=new Set(state.wins.map(v=>v.join(",")));
     const landing=selection?R.landing(state,selection):null;
-    const neighbors=ballFilter.value==="neighbors"&&landing?neighboringBalls(landing):null;
+    const last=ballFilter.value==="last"&&state.last?.type==="drop"
+      ?[state.last.x,state.last.y,state.last.z]:null;
+    const center=last??(ballFilter.value==="neighbors"?landing:null);
+    const neighbors=center?neighboringBalls(center):null;
+    const lastKey=last?.join(",");
     const onlySlices=ballFilter.value==="layers"&&!bothOff;
     for(const x of idx)for(const y of idx)for(const z of idx){
       const p=Cube.at(state,x,y,z);
@@ -749,17 +753,18 @@
       if(onlySlices&&y!==height&&x!==vertical)continue;
       const key=[x,y,z].join(",");
       if(neighbors&&!neighbors.has(key))continue;
-      balls.push({tile:project(x,y,z),p,layer:y,column:x,win:wins.has(key)});
+      balls.push({tile:project(x,y,z),p,layer:y,column:x,win:wins.has(key),lastBall:key===lastKey});
     }
     if(landing)balls.push({tile:project(...landing),p:state.turn,ghost:true});
     balls.sort((a,b)=>a.tile[2]-b.tile[2]);
     const radius=82/n;
-    for(const {tile:[x,y],p,layer,column,win,ghost} of balls){
+    for(const {tile:[x,y],p,layer,column,win,ghost,lastBall} of balls){
       const hit=ghost?{"pointer-events":"none"}:heightGuide?{"data-layer":layer,"data-stone":""}:{"data-stone":""};
       const focused=!ghost&&!bothOff&&(layer===height||column===vertical);
       const dimmed=!neighbors&&!ghost&&!bothOff&&!focused;
       add("circle",{cx:x,cy:y,r:radius,class:"three-ball three-p"+p+(win?" three-hot":"")+
         (focused?" three-on-layer":dimmed?" three-off-layer":""),opacity:ghost?.44:dimmed?.55:1,...hit});
+      if(lastBall)add("circle",{cx:x,cy:y,r:radius+5,class:"three-last-ball","pointer-events":"none"});
       add("text",{x,y,"font-size":Math.max(10,65/n),opacity:dimmed?.64:1}).textContent=p;
     }
     // Mark the far side too, but do not expose hidden drop targets.

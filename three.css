@@ -40,6 +40,7 @@
 #three-cube .three-net{fill:none;stroke:#9dbbe9;stroke-width:1.8}
 #three-cube .three-ball{fill:var(--three-color);stroke:#17233a;stroke-width:1.5}
 #three-cube .three-clear{fill:#fff0a7;fill-opacity:.16;stroke:#fff0a7;stroke-dasharray:5 3}
+#three-cube .three-last-ball{fill:none;stroke:#fff4b6;stroke-width:3;stroke-dasharray:4 2;vector-effect:non-scaling-stroke}
 #three-cube .three-hot{stroke:#fff5a8;stroke-width:4}
 #three-cube .three-mouth{cursor:pointer;fill:#abc4ee;fill-opacity:.12;stroke:#a8c6f3}
 #three-cube .three-mouth.current{fill:#ffe47c;fill-opacity:.48;stroke:#fff1b1;stroke-width:3}
