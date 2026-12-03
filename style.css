@@ -121,16 +121,15 @@ fieldset{display:grid;gap:.45rem;background:var(--soft);border:1px solid var(--l
 .focus-mode .focus-actions > :is(.rotate-button,.claim-actions,.cube-tilts,.cube-claim-actions){margin:0}
 .focus-mode .focus-actions > :is(.claim-actions,.cube-claim-actions,.cube-tilts){justify-content:center}
 
-.sound-control{position:relative;flex:none}
-.sound-toggle{touch-action:manipulation;user-select:none;-webkit-touch-callout:none}
+.sound-control{min-width:0;margin-block-end:.8rem}
+.sound-toggle{justify-self:start;display:inline-flex;gap:.45rem;min-width:5rem;font:inherit;font-weight:650}
 .sound-toggle svg{fill:none;stroke-width:1.75}
 .sound-toggle[aria-pressed=true] .sound-mute,.sound-toggle[aria-pressed=false] .sound-waves{display:none}
-.sound-panel{position:absolute;inset-block-start:calc(100% + .4rem);inset-inline-end:0;width:clamp(10rem,55vw,14rem);padding:.6rem .75rem;background:var(--surface);border:1px solid var(--line);border-radius:.65rem;box-shadow:var(--shadow)}
-.sound-panel label{display:flex;justify-content:space-between;gap:.45rem;font-weight:650;font-size:.88rem}
-.sound-panel input{display:block;width:100%;margin:.2rem 0 0;min-height:36px;accent-color:var(--accent)}
-.top:has(.sound-panel:not([hidden])){z-index:4}
+.sound-level{min-width:0}
+.sound-level-heading{display:flex;justify-content:space-between;gap:.5rem;font-weight:650;font-size:.88rem}
+.sound-level input{display:block;width:100%;margin:.2rem 0 0;min-height:44px;accent-color:var(--accent)}
 
-/* Page language sits alongside sound and help without changing the dock. */
+/* Page language sits alongside help without changing the dock. */
 .language-control{position:relative;flex:none}
 .language-trigger{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;gap:.2rem;font-size:.68rem;font-weight:750;cursor:pointer;list-style:none}
 .language-trigger::-webkit-details-marker{display:none}

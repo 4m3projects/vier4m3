@@ -95,7 +95,8 @@ test("Würfel-CPU im eingebetteten Worker macht einen legalen Zug in beiden Vari
 
 test("Spielton und Lautstärkeregler sind in beide Offline-Versionen eingebaut", () => {
   for (const html of [buildOffline(), buildCubeOffline()]) {
-    assert.match(html, /id="sound-toggle"/);
+    assert.doesNotMatch(html.match(/<header[\s\S]*?<\/header>/)[0], /id="sound-toggle"/);
+    assert.match(html, /<dialog id="(?:settings-dialog|cube-settings)"[\s\S]*?<fieldset id="sound-control"[\s\S]*?id="sound-toggle"/);
     assert.match(html, /id="sound-volume" type="range"/);
     assert.ok(html.includes('globalThis.VierSound = {drop}'));
     assert.ok(html.indexOf('globalThis.VierSound = {drop}') < html.indexOf('globalThis.VierSound?.drop()'));
