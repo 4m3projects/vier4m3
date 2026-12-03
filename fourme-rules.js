@@ -281,7 +281,7 @@
     });
   }
 
-  function computerSearch(s,choices,random){
+  function computerSearch(s,choices){
     const isFlat=s.c.kind==="2d",expensive=!isFlat&&s.c.size>=6;
     const chained=s.c.rotation==="required";
     const cache=new WeakMap();
@@ -336,7 +336,7 @@
     for(const option of ordered.slice(0,width)){
       const future=search(option.after,depth,isFlat?3:2)[actor];
       const shortTerm=option.scores[actor];
-      const score=future+(Math.abs(future)<WIN?.09*shortTerm:0)+random()*.01;
+      const score=future+(Math.abs(future)<WIN?.09*shortTerm:0);
       if(!best||score>best.score)best={a:option.a,score};
     }
     return best.a;
@@ -359,7 +359,7 @@
     // Away from the classic two-player solver, difficulty is the chance
     // of choosing the strongest available strategy instead of a random move.
     if(level<5&&random()>=(level-1)/4)return choices[Math.floor(random()*choices.length)];
-    return computerSearch(s,choices,random);
+    return computerSearch(s,choices);
   }
   const api={seats,next,targets,humans,computers,isComputer,controller,actions,chooseComputer,defaultArgs,create,step,owner,mayClaim,parse,checksum,short,key,replayId,restore,landing,directions,fullSlices,cube};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;

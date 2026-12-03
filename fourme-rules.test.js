@@ -139,3 +139,15 @@ test("Klassisches 2D-Vier-gewinnt mit zwei Spielern verwendet weiter den ursprü
   const p=R.step(s,"2");
   assert.equal(R.chooseComputer(p,()=>.999),String(flat.deepComputer({...p,moves:p.actions,variant:"classic"},9)+1));
 });
+
+test("Zwei Computer auf Stufe 5 lassen den ersten Spieler nicht ungestört am Rand stapeln",()=>{
+  for(const kind of ["2d","cube"]){
+    let s=R.create(args({kind,count:3,cpu:2,target:3,level:5}));
+    for(let i=0;i<30&&s.phase!=="done";i++){
+      const move=s.turn===1?R.actions(s)[0]:R.chooseComputer(s,()=>{throw new Error("Stufe 5 ist nicht zufällig");});
+      s=play(s,move);
+    }
+    assert.equal(s.phase,"done",kind);
+    assert.ok(s.winner===2||s.winner===3,kind);
+  }
+});
