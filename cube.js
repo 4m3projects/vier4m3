@@ -554,7 +554,13 @@
   for(const m of ["cpu","local"]) $("cube-mode-"+m).addEventListener("click",()=>{if(mode!==m){mode=m;saveOptions();reset();}});
   function bindModal(buttonId,dialogId,before){
     const button=$(buttonId),dialog=$(dialogId);
-    button.addEventListener("click",()=>{before?.();dialog.showModal();});
+    button.addEventListener("click",()=>{
+      if(dialog.open)return;
+      before?.();
+      dialog.querySelector(".dialog-body").scrollTop=0;
+      dialog.showModal();
+      dialog.querySelector(".close").focus({preventScroll:true});
+    });
     dialog.addEventListener("close",()=>{if(!button.hidden)button.focus({preventScroll:true});});
   }
   bindModal("cube-help-open","cube-help");
