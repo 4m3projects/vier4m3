@@ -630,14 +630,8 @@
     return [320+scale*a,220-scale*(yy*Math.cos(pitch)+depth*Math.sin(pitch)),depth*Math.cos(pitch)-yy*Math.sin(pitch)];
   }
   const shownSlices={height:true,vertical:true};
-  let onlySliceBalls=false;
-  $("three-ball-filter").addEventListener("click",()=>{
-    onlySliceBalls=!onlySliceBalls;
-    $("three-ball-filter").setAttribute("aria-checked",String(onlySliceBalls));
-    $("three-ball-all").hidden=onlySliceBalls;
-    $("three-ball-layers").hidden=!onlySliceBalls;
-    scheduleDraw();
-  });
+  const ballFilter=$("three-ball-filter");
+  ballFilter.addEventListener("change",scheduleDraw);
   function renderSliceSwitches(){
     const isCube=state?.c.kind==="cube";
     $("three-slice-switches").hidden=!isCube;
@@ -691,6 +685,22 @@
     layerSelect.value=activeLayer===null?"":String(activeLayer+1);
     columnSelect.value=columnLayer===null?"":letter(columnLayer);
   }
+  function neighboringBalls(landing){
+    const visible=new Set();
+    const [x,y,z]=landing,n=state.size;
+    for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){
+      if(!dx&&!dy&&!dz)continue;
+      let a=x+dx,b=y+dy,c=z+dz,color=null;
+      while(a>=0&&a<n&&b>=0&&b<n&&c>=0&&c<n){
+        const piece=Cube.at(state,a,b,c);
+        if(!piece||(color!==null&&piece!==color))break;
+        visible.add([a,b,c].join(","));
+        color=piece;
+        a+=dx;b+=dy;c+=dz;
+      }
+    }
+    return visible;
+  }
   function drawCube(){
     if(!state||state.c.kind!=="cube")return;
     const n=state.size,s=n-.5;
@@ -730,20 +740,24 @@
     if(state.phase==="clear")for(const y of R.fullSlices(state))add("polygon",{points:plane(y),class:"three-clear"});
     const balls=[];
     const wins=new Set(state.wins.map(v=>v.join(",")));
+    const landing=selection?R.landing(state,selection):null;
+    const neighbors=ballFilter.value==="neighbors"&&landing?neighboringBalls(landing):null;
+    const onlySlices=ballFilter.value==="layers"&&!bothOff;
     for(const x of idx)for(const y of idx)for(const z of idx){
       const p=Cube.at(state,x,y,z);
-      if(p&&(!onlySliceBalls||bothOff||y===height||x===vertical))balls.push({tile:project(x,y,z),p,layer:y,column:x,win:wins.has([x,y,z].join(","))});
+      if(!p)continue;
+      if(onlySlices&&y!==height&&x!==vertical)continue;
+      const key=[x,y,z].join(",");
+      if(neighbors&&!neighbors.has(key))continue;
+      balls.push({tile:project(x,y,z),p,layer:y,column:x,win:wins.has(key)});
     }
-    if(selection){
-      const point=R.landing(state,selection);
-      if(point)balls.push({tile:project(...point),p:state.turn,ghost:true});
-    }
+    if(landing)balls.push({tile:project(...landing),p:state.turn,ghost:true});
     balls.sort((a,b)=>a.tile[2]-b.tile[2]);
     const radius=82/n;
     for(const {tile:[x,y],p,layer,column,win,ghost} of balls){
       const hit=ghost?{"pointer-events":"none"}:heightGuide?{"data-layer":layer,"data-stone":""}:{"data-stone":""};
       const focused=!ghost&&!bothOff&&(layer===height||column===vertical);
-      const dimmed=!ghost&&!bothOff&&!focused;
+      const dimmed=!neighbors&&!ghost&&!bothOff&&!focused;
       add("circle",{cx:x,cy:y,r:radius,class:"three-ball three-p"+p+(win?" three-hot":"")+
         (focused?" three-on-layer":dimmed?" three-off-layer":""),opacity:ghost?.44:dimmed?.55:1,...hit});
       add("text",{x,y,"font-size":Math.max(10,65/n),opacity:dimmed?.64:1}).textContent=p;
