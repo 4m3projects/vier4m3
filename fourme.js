@@ -11,7 +11,7 @@
   const partButtons=[...document.querySelectorAll("[data-action]")];
   const yawStart=.55, pitchStart=.48;
   let frame=null,state=null,seat=0,host=0,hash=0,notice=null,feedback=null;
-  let previous=[],burst=[],cpuTimer=0,cpuWorker=null,selection=null, yaw=yawStart, pitch=pitchStart, dragging=null, drawRequest=0;
+  let burst=[],offered=[],lastSent=[],showingSent=false,cpuTimer=0,cpuWorker=null,selection=null, yaw=yawStart, pitch=pitchStart, dragging=null, drawRequest=0;
   let lastStarter=0, setupError=false, moveHistory=[], redoHistory=[];
   const file=globalThis.VierOffline;
   const setupSeats=()=>R.seats(Number($("fourme-count").value));
@@ -134,8 +134,7 @@
     if(mySeat&&!R.humans(c).includes(mySeat))return false;
     cancelComputer();
     frame=data;state=rebuilt.state;hash=rebuilt.hash;seat=mySeat;host=data[6]??0;lastStarter=data[2];
-    previous=[];burst=[];moveHistory=[];redoHistory=[];notice=null;feedback=null;input.value="";selection=null;yaw=yawStart;pitch=pitchStart;
-    $("three-past").open=false;
+    burst=[];offered=[];lastSent=[];showingSent=false;moveHistory=[];redoHistory=[];notice=null;feedback=null;input.value="";selection=null;yaw=yawStart;pitch=pitchStart;
     render();
     window.scrollTo({top:0,behavior:"instant"});
     $("three-status").focus({preventScroll:true});
@@ -291,9 +290,8 @@
     const before=state,next=R.step(state,action);
     if(!next)return false;
     if(!seat){moveHistory.push({state,hash,computer});redoHistory.length=0;}
-    const actor=R.owner(state,action),code=action+"-"+R.key(hash,state,action);
-    if(seat&&!incoming){const move={action,code,actor};previous.push(move);burst.push(move);burst=burst.slice(-16);previous=previous.slice(-16);}
-    else if(incoming)burst=[];
+    const code=action+"-"+R.key(hash,state,action);
+    if(seat&&!incoming){burst.push({code});showingSent=false;}
     state=next;frame[5].push(action);hash=R.checksum(action+";",hash);selection=null;notice=null;feedback=null;
     if(before.turn!==state.turn){yaw=yawStart;pitch=pitchStart;}
     if(/^[A-G]?[1-8]$/.test(action))VierSound.drop();
@@ -324,7 +322,7 @@
   }
   $("three-receive").addEventListener("submit",e=>{
     e.preventDefault();
-    if(!seat)return;
+    if(!seat||codePhase()!=="receive")return;
     const raw=input.value.trim().split(/[\s,;]+/).filter(Boolean);
     const codes=raw.map(R.parse);
     const messages={
@@ -347,39 +345,84 @@
     }
     if(!notice){
       for(const code of codes)apply(code.action,true);
-      input.value="";input.blur();scrollPlay();
+      input.value="";input.blur();
+      if(state.turn===seat&&state.phase!=="done"){
+        window.scrollTo({top:0,behavior:"instant"});
+        $("three-status").focus({preventScroll:true});
+      }else scrollPlay();
       const shown=[...new Set(owners)].map(label).join(", ");
       notice=[shown+": "+codes.length+" übernommen.",shown+": "+codes.length+" applied."];
     }
     renderCodes();
   });
-  $("fourme-copy-group").addEventListener("click",async()=>{
-    const field=document.createElement("input");field.setAttribute("aria-label",t("Zugcodes zum Kopieren","Move codes to copy"));field.value=burst.map(move=>move.code).join(" ");
-    field.readOnly=true;
-    const holder=$("fourme-copy-group");
-    holder.after(field);
-    await copy(field,$("three-notice"));
-    if(document.activeElement!==field)field.remove();
-    else field.addEventListener("blur",()=>field.remove(),{once:true});
+  function codePhase(){
+    if(!state||!seat)return "idle";
+    if(burst.length||showingSent)return "send";
+    if(state.phase==="done")return "idle";
+    if(state.turn!==seat)return R.isComputer(state.c,state.turn)&&seat===host?"idle":"receive";
+    // In a manual-claim game the previous player can still send a claim.
+    if(R.mayClaim(state)&&controlOf(state,"W")!==seat)return "receive";
+    return "idle";
+  }
+  const displayedMoves=()=>burst.length?burst.slice(0,16):showingSent?lastSent:[];
+  $("three-copy").addEventListener("click",()=>{
+    if(codePhase()!=="send")return;
+    offered=displayedMoves();
+    copy(out,$("three-notice"));
   });
-  $("three-copy").addEventListener("click",()=>copy(out,$("three-notice")));
+  $("fourme-share-code").addEventListener("click",async()=>{
+    if(codePhase()!=="send"||typeof navigator.share!=="function")return;
+    const moves=displayedMoves();
+    offered=moves;
+    try{await navigator.share({text:moves.map(m=>m.code).join(" ")});}
+    catch(error){if(error.name!=="AbortError"&&codePhase()==="send")copy(out,$("three-notice"));}
+  });
+  $("fourme-sent").addEventListener("click",()=>{
+    if(codePhase()!=="send")return;
+    if(burst.length){
+      // A CPU can append another code while the share sheet or messenger is open.
+      // Only confirm the snapshot actually offered for copying or sharing.
+      const sent=offered.length?offered:displayedMoves();
+      const confirmed=new Set(sent);
+      burst=burst.filter(m=>!confirmed.has(m));
+      lastSent=sent;
+    }
+    offered=[];showingSent=false;
+    notice=["Als gesendet markiert.","Marked as sent."];
+    render();
+    if(codePhase()==="send")$("three-copy").focus({preventScroll:true});
+    else if(codePhase()==="receive"){
+      window.scrollTo({top:0,behavior:"instant"});
+      $("three-status").focus({preventScroll:true});
+    }
+  });
+  $("fourme-resend").addEventListener("click",()=>{
+    if(!lastSent.length||codePhase()==="send")return;
+    showingSent=true;offered=[];notice=null;render();
+    $("three-copy").focus({preventScroll:true});
+  });
   function renderCodes(){
     $("three-code").hidden=!state||!seat;
     if(!state||!seat)return;
-    $("three-seat").textContent=t("Du: ","You: ")+label(seat)+(frame[4][seat-1]?t(" · Spieler "," · Player ")+seat:"")+(seat===host?t(" · Spielleiter"," · Host"):"");
+    const mode=codePhase(),sending=mode==="send",receiving=mode==="receive";
+    $("fourme-send").hidden=!sending;
+    $("three-receive").hidden=!receiving;
+    $("fourme-code-idle").hidden=mode!=="idle"||state.phase==="done";
+    $("fourme-resend").hidden=sending||!lastSent.length;
+    $("fourme-share-code").hidden=!sending||typeof navigator.share!=="function";
     input.placeholder=t("Zugcode einfügen","Paste move code");
-    $("three-in-label").textContent=state.turn!==seat&&state.phase!=="done"?
-      t("Code von ","Code from ")+label(state.turn)+(R.isComputer(state.c,state.turn)&&host?t(" über "," via ")+label(host):""):t("Code eintragen","Enter move code");
-    const last=previous.at(-1);
-    out.value=last?.code??"";
-    out.placeholder=t("Noch kein Zug","No move yet");
-    $("three-copy").disabled=!last;
-    $("fourme-copy-group").hidden=burst.length<2;
-    $("three-past").hidden=previous.length<2;
-    const list=previous.slice(0,-1).reverse().map(({code,actor})=>label(actor)+" · "+code);
-    if($("three-past-list").textContent!==list.join(""))$("three-past-list").replaceChildren(...list.map(code=>{
-      const row=document.createElement("li");row.textContent=code;return row;
-    }));
+    const peer=state.turn===seat&&receiving?state.actor:state.turn;
+    $("three-in-label").textContent=R.isComputer(state.c,peer)&&host?
+      t("Code für ","Code for ")+label(peer)+t(" von "," from ")+label(host):
+      t("Code von ","Code from ")+label(peer);
+    if(mode==="idle")$("fourme-code-idle").textContent=state.turn===seat?
+      t("Nach deinem Zug erscheint hier dein Zugcode.","Your move code appears here after you play."):
+      t("Der Computer spielt auf diesem Gerät.","The computer plays on this device.");
+    const moves=displayedMoves(),plural=moves.length>1;
+    $("fourme-out-label").textContent=showingSent?
+      (plural?t("Zuletzt gesendete Zugcodes","Last sent move codes"):t("Zuletzt gesendeter Zugcode","Last sent move code")):
+      (plural?t("Deine Zugcodes in Reihenfolge","Your move codes in order"):t("Dein Zugcode","Your move code"));
+    out.value=moves.map(m=>m.code).join(" ");
     $("three-notice").textContent=notice?t(...notice):"";
   }
   new ResizeObserver(()=>{
@@ -567,6 +610,42 @@
       feedback=["Noch keine eigene Gewinnreihe.","No winning line of your own yet."];render();
     }
   });
+  function renderTurn(message,done){
+    const header=$("fourme-match-state"), identity=$("three-seat"), hint=$("fourme-turn-hint");
+    const own=!done&&seat===state.turn;
+    const computer=!done&&R.isComputer(state.c,state.turn);
+    identity.hidden=!seat;
+    hint.hidden=true;
+    header.dataset.yourTurn=String(own);
+    if(seat){
+      if(match.firstElementChild!==header)match.prepend(header);
+      identity.textContent=t("Du: ","You: ")+label(seat)+(frame[4][seat-1]?t(" · Spieler "," · Player ")+seat:"")+
+        (seat===host?t(" · Spielleiter"," · Host"):"");
+      if(!done){
+        if(own){
+          message=state.phase==="clear"?t("Du bist am Zug: Räumen bestätigen.","Your turn: confirm clearing."):
+            state.phase==="rotate"?t("Du bist am Zug: Drehung bestätigen.","Your turn: confirm the rotation."):
+            state.phase==="final-claim"?t("Du bist am Zug: Sieg ansagen oder beenden.","Your turn: claim a win or end."):
+            t("Du bist am Zug.","Your turn.");
+        }else if(computer&&seat===host){
+          message=label(state.turn)+t(" berechnet den Zug."," is calculating its move.");
+        }else{
+          message=label(state.turn)+t(" ist am Zug."," to move.");
+          hint.textContent=t("Gib den Zugcode unten ein, sobald du ihn bekommst.","Enter the move code below once you receive it.");
+          hint.hidden=false;
+        }
+      }
+      if(codePhase()==="send"){
+        if(!own&&!done)message=showingSent?t("Dein letzter Zugcode","Your last move code"):t("Zugcode verschicken","Send your move code");
+        hint.textContent=showingSent?t("Kopiere den zuletzt gesendeten Code unten erneut.","Copy the last sent code below again."):
+          t("Schick den Code im Chat und tippe unten auf „Gesendet“.","Send the code in your chat, then tap ‘Sent’ below.");
+        hint.hidden=false;
+      }
+    }else if(header.nextElementSibling!==$("three-players")){
+      $("three-players").before(header);
+    }
+    $("three-status").textContent=(feedback?t(...feedback)+" ":"")+message;
+  }
   function render(){
     setup.hidden=!!state;match.hidden=!state;
     el.classList.toggle("three-active",!!state);
@@ -585,6 +664,7 @@
       points:state.c.clear&&state.c.goal?state.scores.map((points,i)=>({player:i+1,name:label(i+1),points})):null
     }:null,t);
     $("three-next").hidden=!done;
+    $("three-next").disabled=!!seat&&burst.length>0;
     $("three-replay-hint").hidden=!done||!seat;
     $("three-replay-hint").textContent=t("Für die Revanche tippt ihr auf allen Geräten auf „Nochmal“.","To replay, select ‘Play again’ on every device.");
     board.hidden=cube;$("three-space").hidden=!cube;
@@ -593,9 +673,8 @@
       state.wonBy==="simultaneous"?t("Unentschieden. Mehrere haben eine Gewinnreihe.","Draw. More than one player made a winning line."):t("Unentschieden. Das Spielfeld ist voll.","Draw. The board is full."):
       label(state.turn)+" · "+(state.phase==="clear"?t("Räumen bestätigen","Confirm clearing"):
         state.phase==="rotate"?t("Drehen bestätigen","Confirm the rotation"):
-        state.phase==="final-claim"?t("Sieg ansagen oder beenden","Claim a win or end"):
-        seat&&seat!==state.turn?t("Bitte den Zugcode eintragen","Enter their move code"):t("ist am Zug","to move"));
-    $("three-status").textContent=(feedback?t(...feedback)+" ":"")+message;
+        state.phase==="final-claim"?t("Sieg ansagen oder beenden","Claim a win or end"):t("ist am Zug","to move"));
+    renderTurn(message,done);
     $("three-players").replaceChildren(...seats().map(p=>{
       const row=document.createElement("li");
       if(!done&&state.turn===p)row.setAttribute("aria-current","true");
@@ -622,7 +701,11 @@
   }
   function translate(){
     for(const [n,german] of de)n.textContent=t(german,n.dataset.en);
-    for(const [n,german] of deAria)n.setAttribute("aria-label",t(german,n.dataset.ariaEn));
+    for(const [n,german] of deAria){
+      const label=t(german,n.dataset.ariaEn);
+      n.setAttribute("aria-label",label);
+      if(n.hasAttribute("title"))n.title=label;
+    }
     if(setupError)$("three-error").textContent=t("Dieser Partielink konnte nicht geöffnet werden.","This match link could not be opened.");
   }
   document.addEventListener("vier-language-change",()=>{translate();if(!state)syncSetup();render();if($("three-invite").open)showLinks();});

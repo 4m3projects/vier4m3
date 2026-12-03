@@ -27,6 +27,12 @@
 .three-stone.three-hot{box-shadow:inset 0 0 0 3px #fff3a7}
 .three-stone.three-clear{outline:2px dashed #fff3a7;outline-offset:-3px}
 #three-status{display:block;font-weight:700;margin:.48rem 0 .1rem;overflow-wrap:anywhere}
+.three-remote #fourme-match-state{border:1px solid var(--line);border-radius:.65rem;background:var(--soft);padding:.55rem .7rem;margin-block-end:.55rem}
+.three-remote #fourme-match-state[data-your-turn="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.fourme-seat{font-size:clamp(1.02rem,4vw,1.2rem);line-height:1.25;font-weight:800;margin:0;overflow-wrap:anywhere}
+.three-remote #three-status{font-size:1rem;margin:.3rem 0 0}
+.fourme-turn-hint{margin:.16rem 0 0;color:var(--muted);font-size:.875rem;line-height:1.35;overflow-wrap:anywhere}
+
 #three-moves{margin-block:.45rem .1rem}
 .three-cube-frame{background:var(--frame);border:1px solid var(--rim);border-radius:.65rem}
 #three-cube{display:block;width:100%;max-height:min(62vh,450px);touch-action:none;user-select:none;cursor:grab}
@@ -58,6 +64,14 @@ html.three-remote{scroll-padding-bottom:calc(var(--three-code-height,9rem) + .5r
 :root[data-three-palette=sun] .three-page{--three-p4:#f79cce}
 :root[data-three-palette=mono] .three-page{--three-p4:#8fddc5}
 #fourme-copy-group{justify-self:start;min-height:44px;background:var(--soft);border:1px solid var(--line);border-radius:.4rem;padding:.2rem .45rem;font-weight:700;color:var(--ink)}
+#three-code:has(#fourme-send) .friend-inner{grid-template-columns:minmax(0,1fr)}
+#fourme-send{display:grid;gap:.22rem}
+#fourme-send .friend-field{grid-template-columns:minmax(0,1fr) repeat(2,auto)}
+.fourme-code-action{justify-self:start;min-height:44px;padding:.2rem .55rem;border:1px solid var(--line);border-radius:.45rem;background:var(--soft);font-size:.84rem;font-weight:700;color:var(--ink)}
+#fourme-sent{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+#three-undo:has(svg),#three-redo:has(svg){display:grid;place-items:center;min-width:44px;padding:.3rem}
+#three-undo svg,#three-redo svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+
 .three-page .game-view-switch:has(#fourme-2d){display:flex;flex-wrap:wrap}
 .three-page .game-view-switch:has(#fourme-2d) a{min-height:44px;display:inline-flex;align-items:center}
 .three-active .three-page .game-view-switch:has(#fourme-2d){display:none}

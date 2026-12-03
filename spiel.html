@@ -6,14 +6,14 @@
   <title>Vier4m3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css?v=24">
-  <link rel="stylesheet" href="three.css?v=6">
+  <link rel="stylesheet" href="three.css?v=7">
   <script defer src="rules.js?v=9"></script>
   <script defer src="cube-rules.js?v=4"></script>
   <script defer src="language.js?v=6"></script>
   <script defer src="sound.js?v=3"></script>
   <script defer src="round-view.js?v=4"></script>
   <script defer src="fourme-rules.js?v=2"></script>
-  <script defer src="fourme.js?v=8"></script>
+  <script defer src="fourme.js?v=9"></script>
 </head>
 <body class="three-page">
   <header class="top">
@@ -80,14 +80,18 @@
         <h2 class="round-outcome" id="three-result-title" hidden></h2>
         <ul class="round-points" id="three-result-points" aria-label="Punktestand" hidden></ul>
         <div class="three-actions controls">
-          <button id="three-undo" type="button" aria-label="Zug zurück" title="Zug zurück">‹</button>
-          <button id="three-redo" type="button" aria-label="Zug vor" title="Zug vor">›</button>
+          <button id="three-undo" type="button" aria-label="Zug zurück" data-aria-en="Undo move" title="Zug zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m0 0 7 7m-7-7 7-7"/></svg></button>
+          <button id="three-redo" type="button" aria-label="Zug vor" data-aria-en="Redo move" title="Zug vor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m0 0-7-7m7 7-7 7"/></svg></button>
           <button id="three-end" type="button" data-en="End match">Partie beenden</button>
           <button data-open="three-invite" id="three-share" type="button" data-en="Share match links" hidden>Partielinks teilen</button>
           <button id="three-next" type="button" data-en="Play again" hidden>Nochmal</button>
         </div>
         <p id="three-replay-hint" class="hint" hidden></p>
-        <p id="three-status" class="turn-info" role="status" tabindex="-1"></p>
+        <div id="fourme-match-state">
+          <p id="three-seat" class="fourme-seat" hidden></p>
+          <p id="three-status" class="turn-info" role="status" tabindex="-1"></p>
+          <p id="fourme-turn-hint" class="fourme-turn-hint" hidden></p>
+        </div>
         <ul class="three-players" id="three-players" aria-label="Spieler und Punktestand"></ul>
         <div id="three-board" class="three-board" hidden></div>
         <div id="three-space" hidden>
@@ -120,11 +124,18 @@
 
   <section class="friend-panel three-code" id="three-code" aria-label="Zugcodes" hidden>
     <div class="friend-inner">
-      <p class="friend-message friend-role" id="three-seat"></p>
-      <div class="friend-field"><label for="three-out" data-en="Your move code">Dein Zugcode</label><input id="three-out" readonly><button type="button" id="three-copy" data-en="Copy">Kopieren</button></div>
-      <form class="friend-field" id="three-receive"><label for="three-in" id="three-in-label">Code eintragen</label><input id="three-in" maxlength="192" spellcheck="false" autocapitalize="characters" autocomplete="off"><button type="submit" data-en="Apply">Übernehmen</button></form>
-      <button class="friend-message" type="button" id="fourme-copy-group" data-en="Copy consecutive codes" hidden>Zugcodes in Folge kopieren</button>
-      <details class="friend-message" id="three-past" hidden><summary data-en="Earlier codes from you">Deine früheren Codes</summary><ol id="three-past-list"></ol></details>
+      <div id="fourme-send" hidden>
+        <div class="friend-field">
+          <label for="three-out" id="fourme-out-label" data-en="Your move code">Dein Zugcode</label>
+          <input id="three-out" readonly>
+          <button type="button" id="three-copy" data-en="Copy">Kopieren</button>
+          <button type="button" id="fourme-share-code" data-en="Share" hidden>Teilen</button>
+        </div>
+        <button type="button" id="fourme-sent" class="fourme-code-action" data-en="✓ Sent" aria-label="Ich habe den Zugcode gesendet" data-aria-en="I sent the move code">✓ Gesendet</button>
+      </div>
+      <form class="friend-field" id="three-receive" hidden><label for="three-in" id="three-in-label">Zugcode eintragen</label><input id="three-in" maxlength="192" spellcheck="false" autocapitalize="characters" autocomplete="off"><button type="submit" data-en="Apply">Übernehmen</button></form>
+      <p id="fourme-code-idle" class="friend-message" hidden></p>
+      <button type="button" id="fourme-resend" class="fourme-code-action" data-en="Show last sent code again" hidden>Zuletzt gesendeten Code erneut zeigen</button>
       <p class="friend-message" id="three-notice" role="status"></p>
     </div>
   </section>
@@ -158,6 +169,7 @@
       <p data-en="A turn begins with a drop or a rotation instead. If the rules require a rotation after each drop, confirm it before passing the device or sending the next move code.">Ein Zug beginnt mit einem Einwurf oder einer Drehung statt Einwurf. Ist Drehen nach jedem Einwurf eingestellt, bestätige die Drehung noch in deinem Zug.</p>
       <p data-en="Clearing is always confirmed. With scoring, each piece in a cleared row or layer is worth 1, 2, 4 or more points, depending on its longest horizontal run of the same colour. A unique leader at or above the target wins. Simultaneous lines for different players are a draw.">Räumen wird immer bestätigt. Mit Punkten zählt jeder Stein in einer geräumten Reihe oder Ebene 1, 2, 4 oder mehr Punkte, je nach längster waagerechter Gruppe derselben Farbe. Wer das Ziel erreicht und allein führt, gewinnt. Treffen mehrere gleichzeitig eine Gewinnreihe, ist es unentschieden.</p>
       <p data-en="In variants outside the classic two-player 2D game, levels 1 to 5 use the strategic move in 0%, 25%, 50%, 75% or 100% of turns. Otherwise, the computer chooses a legal move at random. Level 5 looks ahead but is not unbeatable.">Außer im klassischen 2D-Duell wählt der Computer auf Stufe 1 bis 5 in 0, 25, 50, 75 oder 100 Prozent der Fälle den strategisch besten gefundenen Zug. Sonst zieht er zufällig. Stufe 5 rechnet voraus, ist aber nicht unbesiegbar.</p>
+      <p data-en="After your move, copy or share the code. Tap ‘Sent’ only after sending it in your chat. The other player enters it once they receive it. ‘Sent’ is a reminder on this device, not a delivery confirmation.">Kopiere oder teile nach deinem Zug den Code. Tippe erst auf „Gesendet“, wenn du ihn im Chat verschickt hast. Die andere Person trägt ihn auf ihrem Gerät ein. Das Häkchen ist eine Merkhilfe, keine Empfangsbestätigung.</p>
       <p data-en="When playing via messenger, the host configures the match and sends each person a separate link. The host’s device calculates the computer moves; share those codes with everyone too. Every action can be replayed via a code. Always paste the full copied code; it checks the move and previous position. No account or automatic sync.">Beim Spielen per Messenger richtet eine Person die Partie ein und schickt jedem Mitspieler seinen Link. Das Gerät des Spielleiters berechnet die Computerzüge; auch diese Codes gehen an alle. Alle Aktionen gibt es als Code. Tragt immer den vollständigen kopierten Code ein; er prüft den Zug und den vorherigen Spielstand. Kein Konto und keine automatische Synchronisierung.</p>
     </div>
   </dialog>
