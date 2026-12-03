@@ -6,14 +6,14 @@
   <title>Vier4m3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css?v=24">
-  <link rel="stylesheet" href="three.css?v=18-slices">
+  <link rel="stylesheet" href="three.css?v=19-balls">
   <script defer src="rules.js?v=9"></script>
   <script defer src="cube-rules.js?v=4"></script>
   <script defer src="language.js?v=6"></script>
   <script defer src="sound.js?v=3"></script>
   <script defer src="round-view.js?v=4"></script>
   <script defer src="fourme-rules.js?v=2"></script>
-  <script defer src="fourme.js?v=20-slices"></script>
+  <script defer src="fourme.js?v=21-balls"></script>
 </head>
 <body class="three-page">
   <header class="top">
@@ -144,10 +144,13 @@
             <button type="button" id="three-home-view" aria-label="Würfelansicht zurücksetzen" data-aria-en="Reset cube view" title="Würfelansicht zurücksetzen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-7 9 7M5 10v10h14V10m-9 10v-6h4v6"/></svg></button>
             <button type="button" data-view="B" aria-label="Ansicht tiefer" data-aria-en="View from below">↓</button>
             <button type="button" data-view="R" aria-label="Ansicht rechts" data-aria-en="View right">↷</button>
+            <div class="three-camera-tools">
             <div class="three-zoom" role="group" aria-label="Würfelzoom" data-aria-en="Cube zoom">
               <button type="button" id="three-zoom-out" aria-label="Verkleinern" data-aria-en="Zoom out">−</button>
               <button type="button" id="three-zoom-reset" aria-label="Zoom auf 100 Prozent zurücksetzen" data-aria-en="Reset zoom to 100 percent">100%</button>
               <button type="button" id="three-zoom-in" aria-label="Vergrößern" data-aria-en="Zoom in">+</button>
+            </div>
+            <button type="button" id="three-ball-filter" role="switch" aria-checked="false" aria-label="Alle Kugeln oder nur Ebenen anzeigen" data-aria-en="Show all balls or layers only"><span id="three-ball-all" data-en="All balls">Alle Kugeln</span><span id="three-ball-layers" data-en="Layers only" hidden>Nur Ebenen</span></button>
             </div>
           </div>
           <p id="three-preview" class="hint"></p>
@@ -228,7 +231,7 @@
     <div class="dialog-head"><h2 id="three-help-title" data-en="Help">Hilfe</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
     <div class="dialog-body">
       <p data-en="In 2D, tap anywhere on a slot in the column or use its number above the board. On a keyboard, press the corresponding number key. The piece falls to the lowest empty slot.">Tippe in 2D direkt auf ein Feld der gewünschten Spalte oder auf die Zahl darüber. An der Tastatur geht auch die entsprechende Zahlentaste. Der Stein fällt an die unterste freie Stelle.</p>
-      <p data-en="Choose a height (1 is the bottom) or a vertical slice (A, B, C …) on the cube or in the lists above it. Use + or − to step through either axis. — turns off the corresponding highlight. All balls stay visible.">Wähle die Höhe (1 ist unten) oder einen senkrechten Schnitt (A, B, C …) direkt am Würfel oder über die Listen. Mit + und − wechselst du den jeweiligen Schnitt, mit „—“ blendest du ihn aus. Alle Kugeln bleiben sichtbar.</p>
+      <p data-en="Choose a height (1 is the bottom) or a vertical slice (A, B, C …) on the cube or in the lists above it. Use + or − to step through either axis. — turns off the corresponding highlight. Next to zoom, switch from “All balls” to “Layers only” to show just the balls on the highlighted planes. If no plane is highlighted, all balls stay visible.">Wähle die Höhe (1 ist unten) oder einen senkrechten Schnitt (A, B, C …) direkt am Würfel oder über die Listen. Mit + und − wechselst du den jeweiligen Schnitt, mit „—“ blendest du ihn aus. Schalte neben dem Zoom von „Alle Kugeln“ auf „Nur Ebenen“, um nur die Kugeln auf den markierten Ebenen zu sehen. Ohne markierte Ebene bleiben alle Kugeln sichtbar.</p>
       <p data-en="Use the Height and Slice switches in the fixed bar to hide either plane and its markers. The top bar shows who moves. Drop and rotation controls stay just below it when relevant.">Mit den Schaltern „Höhe“ und „Schnitt“ oben blendest du beide Ebenen und ihre Markierungen unabhängig ein oder aus. Oben siehst du, wer dran ist. Direkt darunter stehen Einwerfen und Drehen bereit, wenn sie im Zug gebraucht werden.</p>
       <p data-en="When previewing a drop, the two guides meet at the ball’s landing height and column. The translucent ball shows the exact spot. Moving the guides does not change the move. In full screen, help and the exit button are in the top-right corner.">Bei der Wurfvorschau markieren beide Schnitte die Höhe und Spalte. Die durchsichtige Kugel zeigt die genaue Stelle. Du kannst die Schnitte verschieben, ohne den Zug zu ändern. Im Vollbild stehen Hilfe und Beenden oben rechts.</p>
       <p data-en="Drag the cube or use the arrows to turn it. The home button between the arrows restores the original angle and zoom and scrolls to the top of the cube. To zoom, use + and − below the cube or spread or pinch two fingers. Hold + or − to keep zooming.">Ziehe den Würfel oder nutze die Pfeile zum Drehen. Das Haus zwischen den Pfeilen setzt Blickwinkel und Zoom zurück und scrollt zur Oberkante des Würfels. Zoome mit + und − unter dem Würfel oder mit zwei Fingern. Halte + oder − gedrückt, um weiterzuzoomen.</p>

@@ -630,6 +630,14 @@
     return [320+scale*a,220-scale*(yy*Math.cos(pitch)+depth*Math.sin(pitch)),depth*Math.cos(pitch)-yy*Math.sin(pitch)];
   }
   const shownSlices={height:true,vertical:true};
+  let onlySliceBalls=false;
+  $("three-ball-filter").addEventListener("click",()=>{
+    onlySliceBalls=!onlySliceBalls;
+    $("three-ball-filter").setAttribute("aria-checked",String(onlySliceBalls));
+    $("three-ball-all").hidden=onlySliceBalls;
+    $("three-ball-layers").hidden=!onlySliceBalls;
+    scheduleDraw();
+  });
   function renderSliceSwitches(){
     const isCube=state?.c.kind==="cube";
     $("three-slice-switches").hidden=!isCube;
@@ -724,7 +732,7 @@
     const wins=new Set(state.wins.map(v=>v.join(",")));
     for(const x of idx)for(const y of idx)for(const z of idx){
       const p=Cube.at(state,x,y,z);
-      if(p)balls.push({tile:project(x,y,z),p,layer:y,column:x,win:wins.has([x,y,z].join(","))});
+      if(p&&(!onlySliceBalls||bothOff||y===height||x===vertical))balls.push({tile:project(x,y,z),p,layer:y,column:x,win:wins.has([x,y,z].join(","))});
     }
     if(selection){
       const point=R.landing(state,selection);
