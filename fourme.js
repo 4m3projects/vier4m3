@@ -322,6 +322,30 @@
   new ResizeObserver(()=>{
     el.style.setProperty("--fourme-head-space",Math.ceil(focusHead.getBoundingClientRect().height+8)+"px");
   }).observe(focusHead);
+  function qrGraphic(text,accessibleName){
+    const modules=VierQr.matrix(text);
+    if(!modules)return null;
+    const size=modules.length+8,ns="http://www.w3.org/2000/svg";
+    const image=document.createElementNS(ns,"svg");
+    image.setAttribute("viewBox",`0 0 ${size} ${size}`);
+    image.setAttribute("role","img");
+    image.setAttribute("aria-label",accessibleName);
+    image.setAttribute("class","fourme-qr-image");
+    const bg=document.createElementNS(ns,"rect");
+    bg.setAttribute("width",size);bg.setAttribute("height",size);bg.setAttribute("fill","#fff");
+    const path=document.createElementNS(ns,"path");
+    let d="";
+    modules.forEach((row,y)=>{
+      for(let x=0;x<row.length;){
+        if(!row[x]){x++;continue;}
+        let end=x+1;while(row[end])end++;
+        d+=`M${x+4} ${y+4}h${end-x}v1h${x-end}z`;x=end;
+      }
+    });
+    path.setAttribute("d",d);path.setAttribute("fill","#000");path.setAttribute("shape-rendering","crispEdges");
+    image.append(bg,path);
+    return image;
+  }
   function showLinks(){
     const target=$("three-invite-links"), status=$("three-invite-notice");
     target.replaceChildren();status.textContent="";
@@ -334,7 +358,25 @@
       field.readOnly=true;field.value=link;
       copyButton.type="button";copyButton.textContent=t("Kopieren","Copy");
       copyButton.addEventListener("click",()=>copy(field,status));
-      group.append(title,field,copyButton);target.append(group);
+      const qrButton=document.createElement("button"),qrPanel=document.createElement("div");
+      qrPanel.id="fourme-seat-qr-"+player;qrPanel.className="fourme-invite-qr-image";qrPanel.hidden=true;
+      qrButton.type="button";qrButton.className="fourme-invite-qr";qrButton.textContent="QR";
+      qrButton.setAttribute("aria-label",t("Einladungs-QR-Code für ","Invitation QR for ")+label(player));
+      qrButton.setAttribute("aria-controls",qrPanel.id);qrButton.setAttribute("aria-expanded","false");
+      qrButton.addEventListener("click",()=>{
+        const opening=qrPanel.hidden;
+        if(opening&&!qrPanel.hasChildNodes()){
+          const image=qrGraphic(link,t("Einladungs-QR-Code für ","Invitation QR for ")+label(player));
+          if(image)qrPanel.append(image);
+          else qrPanel.textContent=t("Der Link ist zu lang für einen QR-Code. Kopiere stattdessen den Link.","This link is too long for a QR code. Copy the link instead.");
+        }
+        for(const other of target.querySelectorAll(".fourme-invite-qr")){
+          const expanded=opening&&other===qrButton;
+          other.setAttribute("aria-expanded",String(expanded));
+          $(other.getAttribute("aria-controls")).hidden=!expanded;
+        }
+      });
+      group.append(title,field,copyButton,qrButton,qrPanel);target.append(group);
     }
   }
   setup.addEventListener("submit",e=>{e.preventDefault();start(0);});
@@ -454,10 +496,9 @@
     const aim=state?.c.kind==="cube"?$("three-space"):board;
     if(aim && !aim.hidden)aim.scrollIntoView({block:"nearest",behavior:"instant"});
   }
-  $("three-receive").addEventListener("submit",e=>{
-    e.preventDefault();
-    if(!seat||codePhase()!=="receive")return;
-    const raw=input.value.trim().split(/[\s,;]+/).filter(Boolean);
+  function receiveMoveCodes(text){
+    if(!seat||codePhase()!=="receive")return false;
+    const raw=text.trim().split(/[\s,;]+/).filter(Boolean);
     const codes=raw.map(R.parse);
     const messages={
       invalid:["Bitte trage die vollständigen kopierten Zugcodes ein.","Paste the full copied move codes."],
@@ -477,7 +518,8 @@
       owners.push(R.owner(checkState,code.action));
       checkState=nextState;checkHash=R.checksum(code.action+";",checkHash);
     }
-    if(!notice){
+    const accepted=!notice;
+    if(accepted){
       for(const code of codes)apply(code.action,true);
       input.value="";input.blur();
       if(state.turn===seat&&state.phase!=="done"){
@@ -488,6 +530,11 @@
       notice=[shown+": "+codes.length+" übernommen.",shown+": "+codes.length+" applied."];
     }
     renderCodes();
+    return accepted;
+  }
+  $("three-receive").addEventListener("submit",e=>{
+    e.preventDefault();
+    receiveMoveCodes(input.value);
   });
   function codePhase(){
     if(!state||!seat)return "idle";
@@ -534,6 +581,133 @@
     if(!lastSent.length||codePhase()==="send")return;
     showingSent=true;offered=[];notice=null;saveMatch();render();
     $("three-copy").focus({preventScroll:true});
+  });
+  const moveQrPrefix="VIER4M3:";
+  const qrShow=$("fourme-show-qr"),qrScan=$("fourme-scan-qr"),scanDialog=$("fourme-scan-dialog");
+  const scanVideo=$("fourme-scan-video"),scanStatus=$("fourme-scan-status"),scanFile=$("fourme-qr-file");
+  const scanCanvas=document.createElement("canvas"),scanContext=scanCanvas.getContext("2d",{willReadFrequently:true});
+  let scanEpoch=0,scanTimer=0,scanStream=null,readerPromise=null,lastScanned="";
+  qrShow.addEventListener("click",()=>{
+    if(codePhase()!=="send")return;
+    const moves=displayedMoves(),codes=moves.map(m=>m.code).join(" ");
+    if(!codes)return;
+    const image=qrGraphic(moveQrPrefix+codes,t("QR-Code für diese Züge","QR code for these moves"));
+    if(!image)return;
+    offered=moves;saveMatch();
+    $("fourme-move-qr-image").replaceChildren(image);
+    $("fourme-move-qr-code").textContent=codes;
+    modal("fourme-move-qr",qrShow);
+  });
+  $("fourme-qr-sent").addEventListener("click",()=>{
+    $("fourme-move-qr").close();
+    $("fourme-sent").click();
+  });
+  function qrReader(){
+    if(globalThis.jsQR)return Promise.resolve(globalThis.jsQR);
+    return readerPromise??=new Promise((resolve,reject)=>{
+      const script=document.createElement("script");
+      const bundled=file?.qrReaderSource?URL.createObjectURL(new Blob([file.qrReaderSource],{type:"text/javascript"})):null;
+      script.src=bundled??new URL("./qr-reader.js?v=1",location.href).href;
+      function done(){
+        if(bundled)URL.revokeObjectURL(bundled);
+        script.remove();
+        if(globalThis.jsQR)resolve(globalThis.jsQR);
+        else{readerPromise=null;reject(new Error("QR reader could not be loaded"));}
+      }
+      script.onload=script.onerror=done;
+      document.head.append(script);
+    });
+  }
+  function stopScan(){
+    scanEpoch++;
+    clearTimeout(scanTimer);
+    scanStream?.getTracks().forEach(track=>track.stop());
+    scanStream=null;scanVideo.srcObject=null;scanVideo.hidden=true;
+    $("fourme-scan-camera").disabled=false;
+  }
+  function decodeFrame(read,source,width,height){
+    if(!scanContext||!width||!height)return null;
+    const scale=Math.min(1,960/Math.max(width,height));
+    scanCanvas.width=Math.max(1,Math.round(width*scale));
+    scanCanvas.height=Math.max(1,Math.round(height*scale));
+    scanContext.drawImage(source,0,0,scanCanvas.width,scanCanvas.height);
+    return read(scanContext.getImageData(0,0,scanCanvas.width,scanCanvas.height).data,
+      scanCanvas.width,scanCanvas.height,{inversionAttempts:"dontInvert"})?.data??null;
+  }
+  function acceptScan(value){
+    if(!value||value===lastScanned)return false;
+    lastScanned=value;
+    if(!value.startsWith(moveQrPrefix)||value.length>192+moveQrPrefix.length){
+      scanStatus.textContent=t("Das ist kein Zug-QR-Code von Vier4m3.","This is not a Vier4m3 move QR.");
+      return false;
+    }
+    if(!receiveMoveCodes(value.slice(moveQrPrefix.length))){
+      scanStatus.textContent=notice?t(...notice):t("Gerade wird kein Zugcode erwartet.","No move code is expected right now.");
+      return false;
+    }
+    stopScan();scanDialog.close();
+    if(!qrScan.getClientRects().length)$("three-status").focus({preventScroll:true});
+    return true;
+  }
+  qrScan.addEventListener("click",()=>{
+    if(codePhase()!=="receive")return;
+    lastScanned="";scanStatus.textContent="";
+    modal("fourme-scan-dialog",qrScan);
+  });
+  scanDialog.addEventListener("close",stopScan);
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden&&scanDialog.open)stopScan();
+  });
+  window.addEventListener("pagehide",stopScan);
+  $("fourme-scan-camera").addEventListener("click",async()=>{
+    stopScan();lastScanned="";
+    const epoch=scanEpoch,current=()=>epoch===scanEpoch&&scanDialog.open;
+    $("fourme-scan-camera").disabled=true;
+    scanStatus.textContent=t("Kamera wird geöffnet …","Opening camera…");
+    try{
+      const read=await qrReader();
+      if(!current())return;
+      const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+      if(!current()){stream.getTracks().forEach(track=>track.stop());return;}
+      scanStream=stream;scanVideo.srcObject=stream;scanVideo.hidden=false;
+      await scanVideo.play();
+      if(!current())return;
+      scanStatus.textContent=t("Halte den Zug-QR-Code ins Bild.","Hold the move QR inside the camera view.");
+      const tick=()=>{
+        if(!current())return;
+        try{
+          if(scanVideo.readyState>=2&&acceptScan(decodeFrame(read,scanVideo,scanVideo.videoWidth,scanVideo.videoHeight)))return;
+        }catch{
+          stopScan();
+          scanStatus.textContent=t("Kamera konnte nicht gelesen werden. Wähle ein Foto oder gib den Zugcode ein.","The camera could not be read. Choose a photo or enter the move code.");
+          return;
+        }
+        scanTimer=setTimeout(tick,160);
+      };
+      tick();
+    }catch{
+      if(!current())return;
+      stopScan();
+      scanStatus.textContent=t("Kamera nicht verfügbar. Wähle ein Foto oder gib den Zugcode ein.","Camera unavailable. Choose a photo or enter the move code.");
+    }
+  });
+  $("fourme-scan-photo").addEventListener("click",()=>scanFile.click());
+  scanFile.addEventListener("change",async()=>{
+    const photo=scanFile.files[0];scanFile.value="";
+    if(!photo||!scanDialog.open)return;
+    stopScan();lastScanned="";
+    const epoch=scanEpoch,current=()=>epoch===scanEpoch&&scanDialog.open;
+    const src=URL.createObjectURL(photo);
+    try{
+      const read=await qrReader(),image=new Image();
+      image.src=src;await image.decode();
+      if(!current())return;
+      const value=decodeFrame(read,image,image.naturalWidth,image.naturalHeight);
+      if(value)acceptScan(value);
+      else scanStatus.textContent=t("Kein QR-Code im Bild gefunden.","No QR code found in the photo.");
+    }catch{
+      if(current())scanStatus.textContent=t("Foto konnte nicht gelesen werden. Gib den Zugcode manuell ein.","The photo could not be read. Enter the move code manually.");
+    }finally{URL.revokeObjectURL(src);}
   });
   function renderCodes(){
     $("three-code").hidden=!state||!seat;

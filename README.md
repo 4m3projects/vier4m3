@@ -54,3 +54,9 @@ Der Projektlink öffnet die gemeinsame Einrichtung (`spiel.html`) mit genau zwei
 2D: Mit zwei Personen sind 3/4/5 möglich; mit mehr Personen 3. 3D: zu zweit 3/4/5 je nach Würfelgröße; zu dritt 3 oder ab Würfelgröße 5 auch 4; zu viert 3. Drehen/Kippen und Räumen bleiben unabhängig von der Spielerzahl möglich. Bei fünf auf dem Brett und bei vier Spielern ist das 2D-Feld größer. Die Offline-Fassung ist `4-for-Me-offline.html`.
 
 Der Veröffentlichungsschritt erhält die bisherigen Zwei-Spieler-Partielinks über eigene Kompatibilitätsseiten. Alte Dreierlinks werden im neuen Einstieg gelesen. Die früheren Einzel-HTML-Dateien bleiben für schon geteilte Links verfügbar. Die neue KI für Mehrspieler ist taktisch und keine Zusage optimalen Spiels.
+
+### QR-Codes für Partien auf mehreren Geräten
+
+Im Einladungsdialog kann jede Person ihren persönlichen Link als QR-Code aufrufen. In der laufenden Partie lässt sich ein Zugcode auch als QR-Code zeigen und auf den anderen Geräten unter „QR scannen“ per Kamera oder aus einem Foto übernehmen. Die App überträgt keine Bilder; Codes werden wie bei der manuellen Eingabe gegen den aktuellen Spielstand geprüft. Kopieren und Messenger bleiben verfügbar.
+
+Die QR-Erzeugung (`qr-code.js`) ist eigener Browsercode ohne Bibliothek. Der erst beim Scannen geladene, lokal gebündelte QR-Leser ist [jsQR 1.4.0](https://github.com/cozmo/jsQR/tree/v1.4.0) unter [Apache 2.0](qr-reader-LICENSE.txt). Er wird nicht von einem externen Dienst geladen.

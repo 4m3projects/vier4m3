@@ -176,3 +176,11 @@ html.three-active,html.fourme-full{scroll-padding-top:var(--fourme-head-space,64
 #three-slice-pickers .three-layer-control.vertical{border-inline-start-color:#bd854c}
 #three-slice-pickers select{width:44px;min-width:44px;padding-inline:0;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:.5rem;text-align:center}
 .three-zoom button,.three-camera [data-view]{-webkit-touch-callout:none;user-select:none;touch-action:manipulation}
+
+.fourme-qr-actions{display:flex;flex-wrap:wrap;gap:.22rem}
+#three-receive{grid-template-columns:minmax(0,1fr) repeat(2,auto)}
+#three-invite-links .friend-field:has(.fourme-invite-qr){grid-template-columns:minmax(0,1fr) repeat(2,auto)}
+.fourme-invite-qr-image{grid-column:1/-1}
+.fourme-qr-image{display:block;width:min(100%,22rem);height:auto;margin:.45rem auto;background:#fff}
+#fourme-scan-video{display:block;width:min(100%,26rem);max-height:48dvh;margin:0 auto .45rem;border-radius:.5rem;background:#111}
+#fourme-move-qr-code{overflow-wrap:anywhere}

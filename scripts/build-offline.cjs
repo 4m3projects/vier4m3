@@ -143,8 +143,8 @@ function buildFourMeOffline(read=readAsset) {
   return buildPage(read,{
     html:"spiel.html",
     styles:["style.css","three.css"],
-    scripts:["theme.js","rules.js","cube-rules.js","language.js","sound.js","round-view.js","fourme-rules.js","fourme.js"],
-    config:{canonicalUrl:fourMeCanonicalUrl,fourMeWorkerSource:fourMeWorkerBody(read)},
+    scripts:["theme.js","rules.js","cube-rules.js","language.js","sound.js","round-view.js","fourme-rules.js","qr-code.js","fourme.js"],
+    config:{canonicalUrl:fourMeCanonicalUrl,fourMeWorkerSource:fourMeWorkerBody(read),qrReaderSource:read("qr-reader.js")},
   });
 }
 
