@@ -8,7 +8,7 @@
 
 - Bei der Drehvariante immer zuerst den gelegten Stein auf einen Sieg prüfen, dann nur nach ausdrücklichem Klick auf „Brett drehen“ um 180° drehen und Steine setzen lassen. Blockiere bis dahin weitere Würfe und Computerzüge, behalte aber die bestätigte Rücknahme und den Neustart bei. Nach der Drehung beide Farben prüfen. Der Computer muss dieselbe Transition auswerten. Rücknahme darf weder die Drehung noch einen noch wartenden Computerzug zurücklassen.
 
-- Spielmodus, Spielvariante und Schwierigkeit bleiben nach dem Neuladen lokal gespeichert. Defekte oder unzulässige gespeicherte Werte fallen auf sichere Standards zurück. Der laufende Spielstand und die Zugliste werden nicht gespeichert.
+- Spielmodus, Spielvariante und Schwierigkeit bleiben nach dem Neuladen lokal gespeichert. Defekte oder unzulässige gespeicherte Werte fallen auf sichere Standards zurück. In der aktuellen gemeinsamen Spielansicht dürfen sich Spielstand und Zugliste im selben Tab nach dem Neuladen wiederherstellen lassen; nicht dauerhaft und nicht auf anderen Geräten.
 
 - Die spezialisierte Suche der Drehvariante liegt in `rotation.js`. Die schnellen kompakten Brettdarstellungen müssen bei legalen Zügen dasselbe Ergebnis liefern wie die öffentliche Spiellogik aus `rules.js`. Deckungsgleiche Übergänge, Gewinn vor/nach Drehen, gegnerischer Gewinn und Remis durch beide Reihen testen. Klassische KI nicht ändern, wenn nur die Drehstrategie angepasst wird.
 
@@ -22,7 +22,7 @@
 
 - Ziel einer Partie sind genau die angebotenen 3, 4 oder 5 in einer Reihe, Standard 4; längere Reihen zählen mit. Das Brett startet unabhängig davon mit 7 × 6. Nur Ziel 4 nutzt die auf vier passende Bitboard-KI. Bei Ziel 5 dürfen volle Reihen Vierergruppen enthalten, die beim Räumen 32 Punkte geben.
 
-- Zurück/Vor arbeiten mit bereits erreichten Ständen einschließlich offener Bestätigung, Punktestand, Orientierung und Brettmaßen. Ein erneuter Zug verwirft den Vorwärtsverlauf. Beim Computer gehört die bereits gespielte Antwort zur gleichen Rücknahmeeinheit; weder Computer-Eröffnung noch Wiederherstellung dürfen heimlich neu ausgespielt werden. Keine dauerhafte Speicherung des Verlaufs.
+- Zurück/Vor arbeiten mit bereits erreichten Ständen einschließlich offener Bestätigung, Punktestand, Orientierung und Brettmaßen. Ein erneuter Zug verwirft den Vorwärtsverlauf. Beim Computer gehört die bereits gespielte Antwort zur gleichen Rücknahmeeinheit; weder Computer-Eröffnung noch Wiederherstellung dürfen heimlich neu ausgespielt werden. Keine dauerhafte Speicherung des Verlaufs; die vorübergehende Wiederherstellung im selben Tab ist zulässig.
 - Im eigenständigen Offline-Dokument Hilfe, Worker-Code und Ziel für Teilen über die eingebettete VierOffline-Schnittstelle verwenden. Offline keine zusätzliche Datei zum Start benötigen und den Download-Knopf dort ausblenden.
 
 ## Würfelmodus
@@ -57,3 +57,5 @@ Deutsch bleibt die Ausgangssprache; `?lang=en` öffnet 2D oder Würfel auf Engli
 
 - Öffentlich liegen die gemeinsamen 2D-/3D-Reiter und die Konfiguration (2–4 Sitze, davon höchstens alle bis auf einer mit Computer) in `spiel.html`. Öffentliche Einstiegsseiten werden mit `scripts/build-entry.cjs` gebaut. Zwei-Spieler-Links mit `#partie=` werden auf die passende Kompatibilitätsansicht umgeleitet. Alte Dreierlinks `#drei=` bleiben lesbar.
 - Regelgrenzen stehen in `fourme-rules.js`; die Oberfläche muss dieselben Grenzen anwenden. Im Gruppenspiel gehören CPU-Aktionen ausschließlich zum Gerät des Spielleiters. Empfänger führen die eingebetteten Codes nach vollständiger Prüfung aus, berechnen aber keine Computerzüge. Kein Internetserver für die Partie. 2D und 3D, lokale und geteilte Partien, alte Einstiege und Offline-Build abnehmen.
+
+- Neuladen in `spiel.html`: Partie, Rolle, ausstehende/zuletzt gesendete Codes und lokales Vor/Zurück nur im selben Tab und zum selben Navigationseintrag wiederherstellen. Eine neue Einladung hat Vorrang. „Partie beenden“ löscht die Wiederherstellung. Keine Spielstände in LocalStorage und keine Übertragung an einen Server.
