@@ -62,3 +62,5 @@ Im Einladungsdialog kann jede Person ihren persönlichen Link als QR-Code aufruf
 Die QR-Erzeugung (`qr-code.js`) ist eigener Browsercode ohne Bibliothek. Der erst beim Scannen geladene, lokal gebündelte QR-Leser ist [jsQR 1.4.0](https://github.com/cozmo/jsQR/tree/v1.4.0) unter [Apache 2.0](qr-reader-LICENSE.txt). Er wird nicht von einem externen Dienst geladen.
 
 „QR automatisch verwenden“ öffnet den Zug-QR nach dem Zug und den Scanner beim Warten auf andere Geräte. Nach dem ersten aktiven Kamerastart öffnet der Scanner die Kamera in diesem Tab direkt; eine Fotoauswahl wechselt zurück zum Fotomodus. Die Automatik ist standardmäßig aus und kann in der Zugleiste und in beiden QR-Dialogen ausgeschaltet werden.
+
+Auf der Spiel-Startseite öffnet „QR-Code“ neben 2D und 3D den Scanner für eine Einladung. Ein gültiger persönlicher Einladungslink öffnet die Partie im selben Tab. Die normale Handykamera kann denselben Link weiterhin öffnen.
