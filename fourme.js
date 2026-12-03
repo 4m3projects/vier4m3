@@ -50,6 +50,13 @@
     const targets=R.targets(kind,count,size),chosen=Number($("three-target").value);
     $("three-size-label").hidden=!cube;
     $("fourme-instant-label").hidden=!cube;
+    $("fourme-clear-label").textContent=cube?t("Volle Ebenen räumen","Clear full layers"):t("Volle Reihen räumen","Clear full rows");
+    const clearHint=$("fourme-clear-hint");
+    clearHint.hidden=$("three-clear").value==="off";
+    clearHint.textContent=cube?
+      t("Ist eine waagerechte Ebene voll, könnt ihr sie räumen. Die Kugeln darüber fallen nach unten.","When a horizontal layer fills up, you can clear it. The balls above drop down."):
+      t("Ist eine Reihe voll, könnt ihr sie räumen. Die Steine darüber rutschen nach unten.","When a row fills up, you can clear it. The pieces above drop down.");
+
     $("three-angle-label").hidden=$("three-rotation").value==="off";
     $("three-goal-label").hidden=$("three-clear").value!=="points";
     $("three-goal").disabled=$("three-goal-label").hidden;
@@ -546,7 +553,11 @@
       b.hidden=done||(action==="C"?state.phase!=="clear":action==="W"?!R.mayClaim(state):
         action==="X"?state.phase!=="final-claim":!(dirs.includes(action)&&(state.phase==="rotate"||(state.phase==="drop"&&state.c.rotation==="optional"))));
       b.disabled=!mayAct(action);
-      if(action==="C")b.textContent=cube?t("Ebene(n) räumen","Clear layer(s)"):t("Reihe(n) räumen","Clear row(s)");
+      if(action==="C"&&!b.hidden){
+        const plural=R.fullSlices(state).length>1;
+        b.textContent=cube?(plural?t("Volle Ebenen räumen","Clear full layers"):t("Volle Ebene räumen","Clear full layer")):
+          (plural?t("Volle Reihen räumen","Clear full rows"):t("Volle Reihe räumen","Clear full row"));
+      }
     }
     $("three-moves").hidden=partButtons.every(b=>b.hidden);
     if(cube)renderCube();else drawBoard();
