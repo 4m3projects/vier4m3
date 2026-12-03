@@ -17,7 +17,7 @@
   const decodedShare=globalThis.VierShareState?.decode(new URL(location.href).hash);
   const imported=decodedShare?.kind==="2d"?decodedShare:null;
   let mode=imported||savedSettings?.mode==="local"?"local":"cpu";
-  let starter=(imported?.settings?.starter??savedSettings?.starter)==="cpu"?"cpu":"human";
+  let starter=imported?(imported.settings.starter===2?"cpu":"human"):(savedSettings?.starter==="cpu"?"cpu":"human");
   let variant=(imported?.state.variant??savedSettings?.variant)==="rotate"?"rotate":"classic";
   let angle=(imported?.state.angle??savedSettings?.angle)===90?90:180;
   let rotationPolicy=(imported?.state.rotationPolicy??savedSettings?.rotationPolicy)==="optional"?"optional":"required";
@@ -27,9 +27,9 @@
   let manualVictory=imported?imported.state.manualVictory===true:savedSettings?.manualVictory===true;
   let cpuReleased=false;
   let claimFeedback="";
-  let points=imported?imported.state.pointLimit!==null:savedSettings?.points!==false;
+  let points=imported?.state.clearRows?imported.state.pointLimit!==null:savedSettings?.points!==false;
   let goal=imported?.state.pointLimit??(validGoal(savedSettings?.goal)?savedSettings.goal:300);
-  let state=imported?.state??newState();
+  let state=imported?(manualVictory&&!imported.state.winner?{...imported.state,actor:0}:imported.state):newState();
   let historyStack=[];
   let futureStack=[];
   let activeRotation=null;
@@ -763,7 +763,7 @@
     if(isPosition) {
       const blocked=shareBlocked();
       const position=state.manualVictory&&!state.winner?{...state,actor:0}:state;
-      const hash=blocked?null:globalThis.VierShareState?.encode({kind:"2d",state:position,settings:{palette,starter}});
+      const hash=blocked?null:globalThis.VierShareState?.encode({kind:"2d",state:position,settings:{palette,starter:starter==="cpu"?2:1}});
       if(hash){
         url.hash=hash;
         note="Der Link enthält Brett, Punkte, Regeln und nächsten Zug. Wer ihn erhält, kann zu zweit weiterspielen und den nächsten Link zurückschicken. Die Geräte synchronisieren sich nicht.";
