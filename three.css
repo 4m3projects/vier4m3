@@ -57,7 +57,6 @@ html.three-remote{scroll-padding-bottom:calc(var(--three-code-height,9rem) + .5r
 #three-invite-links{display:grid;gap:.65rem}
 #three-invite-links .friend-field input{width:100%;color:var(--muted)}
 .three-active :is(.top,.intro,.game-view-switch,.dock){display:none}
-.three-active .three-page main{padding-block-start:calc(.45rem + env(safe-area-inset-top))}
 .three-active:not(.three-remote) body{padding-bottom:.55rem}
 :root[data-three-palette=sun] .three-page{--three-p1:#8ccbff;--three-p2:#ffb36e;--three-p3:#a1e599}
 :root[data-three-palette=mono] .three-page{--three-p1:#fff;--three-p2:#9baac0;--three-p3:#ff9ac8}
@@ -119,8 +118,19 @@ html.three-remote{scroll-padding-bottom:calc(var(--three-code-height,9rem) + .5r
 html.three-active:not(.three-remote){scroll-padding-bottom:var(--fourme-dock-space,64px)}
 .fourme-full :is(.top,.intro){display:none}
 .fourme-full #fourme-fullscreen{display:none}
-.fourme-focus-head{position:fixed;z-index:4;display:flex;gap:.35rem;inset-block-start:calc(.38rem + env(safe-area-inset-top));inset-inline-end:max(.7rem,env(safe-area-inset-right))}
-.fourme-full .three-page main{padding-block-start:calc(58px + env(safe-area-inset-top))}
+.fourme-focus-head{position:fixed;z-index:4;inset:0 0 auto;background:var(--surface);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.fourme-gamebar-inner{gap:.38rem;flex-wrap:nowrap}
+.fourme-gamebar-inner>.tool:last-child{margin-inline-start:auto}
+.fourme-turn-chip+.tool:not([hidden]){margin-inline-start:auto}
+#fourme-fullscreen-exit:not([hidden])+.tool{margin-inline-start:0}
+.three-active .three-page main,.fourme-full .three-page main{padding-block-start:var(--fourme-head-space,calc(64px + env(safe-area-inset-top)))}
+html.three-active,html.fourme-full{scroll-padding-top:var(--fourme-head-space,64px)}
+.fourme-end{flex:none;min-height:44px;padding:.2rem .55rem;border:1px solid var(--line);border-radius:.6rem;background:var(--soft);color:var(--ink);font-weight:700}
+.fourme-end:hover{background:var(--accent-soft);color:var(--accent)}
+.fourme-turn-chip{display:flex;align-items:center;gap:.3rem;min-width:0;font-size:.86rem;font-weight:700}
+.fourme-turn-chip .three-stone{width:1.55rem;flex:none;font-size:.8rem}
+.fourme-turn-chip .turn-name{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fourme-focus-head .tool{flex:none}
 #fourme-fullscreen-exit svg{fill:none}
 #fourme-focus-actions:not(:has(#three-moves > button:not([hidden]))){display:none}
 #fourme-focus-actions #three-moves{width:min(100%,52rem);margin-inline:auto;padding:.22rem .5rem .42rem;justify-content:center}
@@ -130,3 +140,7 @@ html.three-active:not(.three-remote){scroll-padding-bottom:var(--fourme-dock-spa
 @media(max-width:370px){
   .three-page .crumbs{gap:.3rem;font-size:.88rem}
 }
+
+.three-layer-toolbar{display:flex;justify-content:flex-end}
+.three-layer-switch{display:inline-flex;align-items:center;gap:.35rem;min-height:44px;font-size:.88rem;font-weight:700;cursor:pointer}
+.three-layer-switch input{width:1.15rem;height:1.15rem;accent-color:var(--accent)}

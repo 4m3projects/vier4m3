@@ -6,14 +6,14 @@
   <title>Vier4m3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css?v=24">
-  <link rel="stylesheet" href="three.css?v=13-axis">
+  <link rel="stylesheet" href="three.css?v=14-gamebar">
   <script defer src="rules.js?v=9"></script>
   <script defer src="cube-rules.js?v=4"></script>
   <script defer src="language.js?v=6"></script>
   <script defer src="sound.js?v=3"></script>
   <script defer src="round-view.js?v=4"></script>
   <script defer src="fourme-rules.js?v=2"></script>
-  <script defer src="fourme.js?v=15-axis"></script>
+  <script defer src="fourme.js?v=16-gamebar"></script>
 </head>
 <body class="three-page">
   <header class="top">
@@ -26,10 +26,14 @@
       <button class="tool" data-open="three-help" type="button" aria-label="Hilfe öffnen" title="Hilfe öffnen">?</button>
     </div>
   </header>
-  <div id="fourme-focus-head" class="fourme-focus-head" role="group" aria-label="Vollbild" data-aria-en="Full screen" hidden>
-    <button class="tool help-open" type="button" data-open="three-help" aria-label="Hilfe öffnen" data-aria-en="Open help" title="Hilfe öffnen">?</button>
-    <button class="tool" type="button" id="fourme-fullscreen-exit" aria-label="Vollbild beenden" data-aria-en="Exit full screen" title="Vollbild beenden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"/></svg></button>
-  </div>
+  <nav id="fourme-focus-head" class="fourme-focus-head" aria-label="Spielsteuerung" data-aria-en="Game controls" hidden>
+    <div class="top-inner fourme-gamebar-inner">
+      <button class="fourme-end" id="three-end" type="button" aria-label="Partie beenden" data-aria-en="End match" title="Partie beenden" hidden><span data-en="End">Beenden</span></button>
+      <span class="fourme-turn-chip" id="fourme-turn-chip" hidden></span>
+      <button class="tool" type="button" id="fourme-fullscreen-exit" aria-label="Vollbild beenden" data-aria-en="Exit full screen" title="Vollbild beenden" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"/></svg></button>
+      <button class="tool help-open" type="button" data-open="three-help" aria-label="Hilfe öffnen" data-aria-en="Open help" title="Hilfe öffnen">?</button>
+    </div>
+  </nav>
   <main>
     <div class="intro"><p class="eyebrow">4M3 SPIELE</p><h1 id="fourme-title"><span id="fourme-title-prefix">Vier</span><span id="fourme-title-accent">4m3</span></h1><p data-en="Four in a row or a faster three. For two to four players.">Vier in einer Reihe oder schnelle Dreier. Für zwei bis vier Spieler.</p></div>
     <nav class="game-view-switch" aria-label="Spielansicht">
@@ -84,7 +88,6 @@
         <h2 class="round-outcome" id="three-result-title" hidden></h2>
         <ul class="round-points" id="three-result-points" aria-label="Punktestand" hidden></ul>
         <div class="three-actions controls">
-          <button id="three-end" type="button" data-en="End match">Partie beenden</button>
           <button data-open="three-invite" id="three-share" type="button" data-en="Share match links" hidden>Partielinks teilen</button>
           <button id="three-next" type="button" data-en="Play again" hidden>Nochmal</button>
         </div>
@@ -97,7 +100,13 @@
         <ul class="three-players" id="three-players" aria-label="Spieler und Punktestand"></ul>
         <div id="three-board" class="three-board" hidden></div>
         <div id="three-space" hidden>
-          <div class="three-layer-picker">
+          <div class="three-layer-toolbar">
+            <label for="three-layers-visible" class="three-layer-switch">
+              <input id="three-layers-visible" type="checkbox" role="switch" aria-controls="three-slice-pickers three-cube" checked>
+              <span data-en="Show slices">Schnitte anzeigen</span>
+            </label>
+          </div>
+          <div id="three-slice-pickers" class="three-layer-picker">
             <div class="three-layer-control height">
               <label for="three-layer" data-en="Height">Höhe</label>
               <button type="button" class="tool" id="three-layer-prev" aria-label="Eine Ebene tiefer" data-aria-en="Lower layer" title="Eine Ebene tiefer">−</button>
@@ -218,6 +227,7 @@
     <div class="dialog-body">
       <p data-en="In 2D, tap anywhere on a slot in the column or use its number above the board. On a keyboard, press the corresponding number key. The piece falls to the lowest empty slot.">Tippe in 2D direkt auf ein Feld der gewünschten Spalte oder auf die Zahl darüber. An der Tastatur geht auch die entsprechende Zahlentaste. Der Stein fällt an die unterste freie Stelle.</p>
       <p data-en="Choose a height (1 is the bottom) or a vertical slice (A, B, C …) on the cube or in the lists above it. Use + or − to step through either axis. — turns off the corresponding highlight. All balls stay visible.">Wähle die Höhe (1 ist unten) oder einen senkrechten Schnitt (A, B, C …) direkt am Würfel oder über die Listen. Mit + und − wechselst du den jeweiligen Schnitt, mit „—“ blendest du ihn aus. Alle Kugeln bleiben sichtbar.</p>
+      <p data-en="Turn off ‘Show slices’ to hide both planes and their markers. The preview ball still marks the landing point. During a match, End, the player to move and Help stay at the top. In full screen, the exit button appears beside Help.">Mit „Schnitte anzeigen“ blendest du beide Ebenen und ihre Markierungen ein oder aus. Die Vorschaukugel zeigt den Landepunkt auch ohne Schnitte. Oben bleiben Beenden, die Person am Zug und Hilfe sichtbar. Im Vollbild erscheint daneben die Ausstiegstaste.</p>
       <p data-en="When previewing a drop, the two guides meet at the ball’s landing height and column. The translucent ball shows the exact spot. Moving the guides does not change the move. In full screen, help and the exit button are in the top-right corner.">Bei der Wurfvorschau markieren beide Schnitte die Höhe und Spalte. Die durchsichtige Kugel zeigt die genaue Stelle. Du kannst die Schnitte verschieben, ohne den Zug zu ändern. Im Vollbild stehen Hilfe und Beenden oben rechts.</p>
       <p data-en="Drag the cube or use the arrows to turn it. The home button between the arrows restores the original angle and zoom. To zoom, use + and − below the cube or spread or pinch two fingers.">Ziehe den Würfel oder nutze die Pfeile zum Drehen. Das Haus zwischen den Pfeilen setzt Blickwinkel und Zoom zurück. Zoome mit + und − unter dem Würfel oder mit zwei Fingern.</p>
       <p data-en="Tapping a column directly on the cube always shows a preview. Then select ‘Drop ball’. With quick drop enabled, only the grid buttons such as A1 drop the ball immediately.">Wenn du direkt am Würfel auf eine Wurfposition tippst, siehst du immer erst eine Vorschau. Danach tippst du auf „Kugel einwerfen“. Mit aktivem Soforteinwurf werfen nur die Rastertasten wie A1 direkt ein.</p>
