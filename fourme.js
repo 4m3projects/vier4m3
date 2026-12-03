@@ -10,9 +10,10 @@
   const de=new Map([...document.querySelectorAll("[data-en]")].map(node=>[node,node.textContent]));
   const deAria=new Map([...document.querySelectorAll("[data-aria-en]")].map(node=>[node,node.getAttribute("aria-label")]));
   const partButtons=[...document.querySelectorAll("[data-action]")];
-  const yawStart=.55, pitchStart=.48, minZoom=.65, maxZoom=1.6, zoomStep=.15;
+  const yawStart=.55, pitchStart=.48, minZoom=.65, maxZoom=2.2, zoomStep=.15;
   const cubePointers=new Map();
-  let zoom=1, pinch=null, multiTouch=false;
+  const layerSelect=$("three-layer");
+  let zoom=1, pinch=null, multiTouch=false, activeLayer=null, layerSize=0;
   let frame=null,state=null,seat=0,host=0,hash=0,notice=null,feedback=null;
   let burst=[],offered=[],lastSent=[],showingSent=false,cpuTimer=0,cpuWorker=null,selection=null, yaw=yawStart, pitch=pitchStart, dragging=null, drawRequest=0;
   let lastStarter=0, setupError=false, moveHistory=[], redoHistory=[];
@@ -193,7 +194,7 @@
     burst=[];offered=[];lastSent=[];showingSent=false;moveHistory=[];redoHistory=[];notice=null;feedback=null;input.value="";selection=null;yaw=yawStart;pitch=pitchStart;
     if(resumed)({burst,offered,lastSent,showingSent,moveHistory,redoHistory}=resumed);
     saveMatch();
-    cubePointers.clear();pinch=null;multiTouch=false;dragging=null;setZoom(1);
+    cubePointers.clear();pinch=null;multiTouch=false;dragging=null;activeLayer=null;setZoom(1);
     render();
     window.scrollTo({top:0,behavior:"instant"});
     $("three-status").focus({preventScroll:true});
@@ -615,25 +616,61 @@
     const depth=xx*Math.sin(yaw)+zz*Math.cos(yaw);
     return [320+scale*a,220-scale*(yy*Math.cos(pitch)+depth*Math.sin(pitch)),depth*Math.cos(pitch)-yy*Math.sin(pitch)];
   }
+  function selectLayer(level){
+    if(!state||state.c.kind!=="cube")return;
+    if(level!==null&&(!Number.isInteger(level)||level<0||level>=state.size))return;
+    activeLayer=level;
+    layerSelect.value=level===null?"":String(level+1);
+    scheduleDraw();
+  }
+  layerSelect.addEventListener("change",()=>selectLayer(layerSelect.value===""?null:Number(layerSelect.value)-1));
+  function stepLayer(delta){
+    if(!state||state.c.kind!=="cube")return;
+    const count=state.size+1;
+    const current=activeLayer===null?0:activeLayer+1;
+    const next=(current+delta+count)%count;
+    selectLayer(next===0?null:next-1);
+  }
+  $("three-layer-prev").addEventListener("click",()=>stepLayer(-1));
+  $("three-layer-next").addEventListener("click",()=>stepLayer(1));
+  function syncLayers(n){
+    if(layerSize!==n){
+      layerSize=n;
+      layerSelect.options.length=1;
+      for(let y=1;y<=n;y++)layerSelect.add(new Option(String(y),String(y)));
+    }
+    $("three-layer-total").textContent=t("von "+n,"of "+n);
+    layerSelect.value=activeLayer===null?"":String(activeLayer+1);
+  }
   function drawCube(){
     if(!state||state.c.kind!=="cube")return;
     const n=state.size,s=n-.5;
     const idx=Array.from({length:n},(_,i)=>i);
     const poly=points=>points.map(p=>project(...p).slice(0,2).join(",")).join(" ");
+    const plane=y=>poly([[-.5,y,-.5],[s,y,-.5],[s,y,s],[-.5,y,s]]);
+    const corners=[[-.5,-.5],[-.5,s],[s,-.5],[s,s]];
     svg.replaceChildren();
     const scene=shape("g",{transform:`translate(320 220) scale(${zoom}) translate(-320 -220)`},svg);
     const add=(tag,attrs)=>shape(tag,attrs,scene);
-    for(const y of [-.5,s]){
-      add("polygon",{points:poly([[-.5,y,-.5],[s,y,-.5],[s,y,s],[-.5,y,s]]),class:"three-net"});
+    const net=activeLayer===null?1:.45;
+    for(const y of [-.5,s])add("polygon",{points:plane(y),class:"three-net",opacity:net});
+    for(const [x,z] of corners)add("polyline",{points:poly([[x,-.5,z],[x,s,z]]),class:"three-net",opacity:net});
+    for(const x of idx)for(const z of idx)add("polyline",{points:poly([[x,-.5,z],[x,s,z]]),class:"three-net",opacity:.32*net});
+    if(activeLayer!==null){
+      const y=activeLayer;
+      add("polygon",{points:plane(y),class:"three-layer-plane"});
+      for(let line=0;line<n-1;line++){
+        const at=line+.5;
+        add("polyline",{points:poly([[at,y,-.5],[at,y,s]]),class:"three-layer-grid"});
+        add("polyline",{points:poly([[-.5,y,at],[s,y,at]]),class:"three-layer-grid"});
+      }
     }
-    for(const x of [-.5,s])for(const z of [-.5,s])add("polyline",{points:poly([[x,-.5,z],[x,s,z]]),class:"three-net"});
-    for(const x of idx)for(const z of idx)add("polyline",{points:poly([[x,-.5,z],[x,s,z]]),class:"three-net",opacity:".32"});
-    if(state.phase==="clear")for(const y of R.fullSlices(state))add("polygon",{points:poly([[-.5,y,-.5],[s,y,-.5],[s,y,s],[-.5,y,s]]),class:"three-clear"});
+    if(state.phase==="clear")for(const y of R.fullSlices(state))add("polygon",{points:plane(y),class:"three-clear"});
     const balls=[];
     const wins=new Set(state.wins.map(v=>v.join(",")));
     for(const x of idx)for(const y of idx)for(const z of idx){
       const p=Cube.at(state,x,y,z);
-      if(p)balls.push({coords:[x,y,z],tile:project(x,y,z),p,win:wins.has([x,y,z].join(","))});
+      if(p)balls.push({tile:project(x,y,z),p,layer:y,win:wins.has([x,y,z].join(","))});
     }
     if(selection){
       const point=R.landing(state,selection);
@@ -641,11 +678,16 @@
     }
     balls.sort((a,b)=>a.tile[2]-b.tile[2]);
     const radius=82/n;
-    for(const {tile:[x,y],p,win,ghost} of balls){
-      add("circle",{cx:x,cy:y,r:radius,class:"three-ball three-p"+p+(win?" three-hot":""),opacity:ghost?.44:1});
-      add("text",{x,y,"font-size":Math.max(10,65/n)}).textContent=p;
+    for(const {tile:[x,y],p,layer,win,ghost} of balls){
+      const hit=ghost?{"pointer-events":"none"}:{"data-layer":layer,"data-stone":""};
+      const focused=!ghost&&activeLayer!==null&&layer===activeLayer;
+      const dimmed=!ghost&&activeLayer!==null&&!focused;
+      add("circle",{cx:x,cy:y,r:radius,class:"three-ball three-p"+p+(win?" three-hot":"")+
+        (focused?" three-on-layer":dimmed?" three-off-layer":""),opacity:ghost?.44:dimmed?.55:1,...hit});
+      add("text",{x,y,"font-size":Math.max(10,65/n),opacity:dimmed?.64:1}).textContent=p;
     }
-    if(pitch>.12&&state.phase==="drop"&&mayAct("A1")){
+    // Only the top face accepts drops. It may face away during a full orbit.
+    if(Math.sin(pitch)>.12&&state.phase==="drop"&&mayAct("A1")){
       for(const x of idx)for(const z of idx){
         const code=String.fromCharCode(65+x)+(z+1);
         if(!R.landing(state,code))continue;
@@ -654,15 +696,29 @@
           "data-cell":code,class:"three-mouth"+(selection===code?" current":"")});
       }
     }
+    // Near the top/bottom view the level markers would overlap; the select still works.
+    if(Math.abs(Math.cos(pitch))>.42){
+      const [edgeX,edgeZ]=corners.reduce((best,p)=>project(p[0],0,p[1])[0]>project(best[0],0,best[1])[0]?p:best);
+      for(const y of idx){
+        const [x,h]=project(edgeX,y,edgeZ),marked=y===activeLayer;
+        add("line",{x1:x,y1:h,x2:x+19,y2:h,class:"three-layer-leader"});
+        add("circle",{cx:x+30,cy:h,r:Math.min(16,123/n*Math.abs(Math.cos(pitch))),class:"three-layer-mark"+(marked?" current":""),"data-layer":y});
+        add("text",{x:x+30,y:h,class:"three-layer-number"}).textContent=y+1;
+      }
+    }
   }
   function scheduleDraw(){
     if(drawRequest)return;
     drawRequest=requestAnimationFrame(()=>{drawRequest=0;drawCube();});
   }
-  function camera(direction,step=.16){
-    if(direction==="L"||direction==="R")yaw+=direction==="L"?-step:step;
-    else pitch=Math.max(-1.22,Math.min(1.22,pitch+(direction==="F"?step:-step)));
+  function adjustOrbit(dYaw,dPitch){
+    yaw=(yaw+dYaw)%(2*Math.PI);
+    pitch=(pitch+dPitch)%(2*Math.PI);
     scheduleDraw();
+  }
+  function camera(direction,step=.16){
+    if(direction==="L"||direction==="R")adjustOrbit(direction==="L"?-step:step,0);
+    else adjustOrbit(0,direction==="F"?step:-step);
   }
   for(const b of document.querySelectorAll("[data-view]")){
     let startTimer=0,repeatTimer=0,repeated=false;
@@ -686,6 +742,10 @@
   $("three-zoom-in").addEventListener("click",()=>setZoom((Math.round(zoom*100)+zoomStep*100)/100));
   $("three-zoom-reset").addEventListener("click",()=>setZoom(1));
 
+  $("three-home-view").addEventListener("click",()=>{
+    yaw=yawStart;pitch=pitchStart;setZoom(1);scheduleDraw();
+  });
+
   function pointerDistance([a,b]){
     return Math.hypot(a.x-b.x,a.y-b.y);
   }
@@ -696,7 +756,7 @@
     cubePointers.set(e.pointerId,point);
     svg.setPointerCapture?.(e.pointerId);
     if(cubePointers.size===1&&!multiTouch){
-      dragging={id:e.pointerId,...point,moved:false,code:e.target.dataset.cell,state};
+      dragging={id:e.pointerId,...point,moved:false,code:e.target.dataset.cell,layer:e.target.dataset.layer,state};
     }else if(cubePointers.size===2){
       multiTouch=true;dragging=null;
       pinch={distance:Math.max(1,pointerDistance([...cubePointers.values()])),zoom};
@@ -713,23 +773,24 @@
     const x=e.clientX-dragging.x,y=e.clientY-dragging.y;
     if(!dragging.moved&&Math.hypot(x,y)<5)return;
     dragging.moved=true;dragging.x=e.clientX;dragging.y=e.clientY;
-    yaw+=x*.012;pitch=Math.max(-1.22,Math.min(1.22,pitch+y*.009));scheduleDraw();
+    adjustOrbit(x*.012,y*.009);
   });
   function finishPointer(e){
     if(!cubePointers.delete(e.pointerId))return;
-    const tap=e.type==="pointerup"&&!multiTouch&&dragging?.id===e.pointerId&&!dragging.moved&&dragging.state===state&&dragging.code;
+    const tap=e.type==="pointerup"&&!multiTouch&&dragging?.id===e.pointerId&&!dragging.moved&&dragging.state===state?dragging:null;
     dragging=null;
     if(multiTouch&&cubePointers.size>=2){
       pinch={distance:Math.max(1,pointerDistance([...cubePointers.values()])),zoom};
     }else pinch=null;
     if(!cubePointers.size)multiTouch=false;
-    if(tap)selectCell(tap);
+    if(tap?.layer!==undefined)selectLayer(Number(tap.layer));
+    else if(tap?.code)selectCell(tap.code);
   }
   for(const event of ["pointerup","pointercancel","lostpointercapture"])svg.addEventListener(event,finishPointer);
   let gridSize=0;
-  function selectCell(code){
+  function selectCell(code,fromGrid=false){
     if(!state||state.phase!=="drop"||!mayAct(code)||!R.landing(state,code))return;
-    if($("fourme-instant").checked){
+    if(fromGrid&&$("fourme-instant").checked){
       $("three-cube").scrollIntoView({block:"nearest",behavior:"instant"});
       apply(code);
       return;
@@ -739,12 +800,13 @@
   }
   function renderCube(){
     const n=state.size;
+    syncLayers(n);
     if(gridSize!==n){
       gridSize=n;grid.style.setProperty("--three-cols",n);grid.replaceChildren();
       for(let z=0;z<n;z++)for(let x=0;x<n;x++){
         const b=document.createElement("button"),code=String.fromCharCode(65+x)+(z+1);
         b.textContent=code;b.type="button";b.dataset.drop=code;
-        b.addEventListener("click",()=>selectCell(code));grid.append(b);
+        b.addEventListener("click",()=>selectCell(code,true));grid.append(b);
       }
     }
     for(const b of grid.children){
@@ -754,7 +816,7 @@
       b.disabled=state.phase!=="drop"||!mayAct(code)||!landing;
     }
     const point=selection?R.landing(state,selection):null;
-    $("three-throw").hidden=$("fourme-instant").checked;
+    $("three-throw").hidden=$("fourme-instant").checked&&!point;
     $("three-throw").disabled=!point;
     $("three-preview").textContent=point?selection+" · "+t("Ebene ","Layer ")+(point[1]+1):t("Klicke oben auf den Würfel oder wähle eine Spalte unten.","Select a column on top of the cube or in the grid below.");
     scheduleDraw();
