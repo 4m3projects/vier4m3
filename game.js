@@ -177,9 +177,16 @@
       }
       if (!VierRules.isStrategic(level)) { finish(VierRules.randomMove(position)); return; }
       let candidate=null;
-      function heuristic() { return candidate ?? VierRules.computer(position,position.variant==="rotate"?2:3); }
+      function heuristic() {
+        if(candidate!==null)return candidate;
+        if(position.variant==="rotate" && typeof VierRotation!=="undefined") {
+          const result=VierRotation.createSearch(position).at(2,{deadline:performance.now()+20,maxNodes:800});
+          if(result?.col!=null)return result.col;
+        }
+        return VierRules.computer(position,position.variant==="rotate"?2:3);
+      }
       try {
-        cpuWork=new Worker("computer.js?v=2");
+        cpuWork=new Worker("computer.js?v=3");
         cpuWork.onmessage=event=>{
           if(epoch!==revision) return;
           const {col,done}=event.data;
@@ -268,7 +275,7 @@
     const target=$("help-content");
     if (target.dataset.ready) return;
     target.textContent="Hilfe wird geladen …";
-    helpPending ||= fetch("docs/help/topics.json?v=4").then(response=>{
+    helpPending ||= fetch("docs/help/topics.json?v=5").then(response=>{
       if(!response.ok) throw new Error("Hilfe");
       return response.json();
     }).catch(error=>{ helpPending=null; throw error; });

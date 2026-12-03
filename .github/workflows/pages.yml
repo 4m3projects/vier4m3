@@ -20,6 +20,7 @@ jobs:
       - run: |
           node --check game.js
           node --check computer.js
+          node --check rotation.js
           node --check theme.js
           node -e "JSON.parse(require('node:fs').readFileSync('docs/help/topics.json','utf8'))"
       - id: pack
@@ -27,7 +28,7 @@ jobs:
         run: |
           echo "name=github-pages-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
           mkdir -p public/docs
-          cp index.html style.css theme.js rules.js game.js computer.js public/
+          cp index.html style.css theme.js rules.js rotation.js game.js computer.js public/
           cp -r docs/help public/docs/
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
