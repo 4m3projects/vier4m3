@@ -55,7 +55,7 @@
   let workerBlob="";
   function cpuTurn(){return mode==="cpu"&&state.turn===2&&!state.winner&&!state.draw;}
   function fullBoard(){return !turnWork&&manualWin&&!clearPlanes&&state.board.every(Boolean)&&!state.winner&&!state.draw;}
-  function canClaim(){return manualWin&&!state.winner&&!state.draw&&!!state.actor&&
+  function canClaim(receive=false){return (receive?friends.allows(state.actor):friends.own(state.actor))&&manualWin&&!state.winner&&!state.draw&&!!state.actor&&
     (mode==="local" || (state.actor===1&&(cpuWait||turnWork)));}
   function tiltText(direction, past=false){
     const de=direction==="over"?"um 180°":`nach ${tiltNames[direction]}`;
@@ -433,6 +433,7 @@
     }
     const planes=phasePlanes(), mustTilt=turnWork?.phase==="tilt", cpuTilt=mustTilt&&turnWork.tx.player===2&&mode==="cpu";
     $("cube-clear-prompt").hidden=!planes.length;
+    $("cube-clear-confirm").setAttribute("aria-disabled",String(!friends.own(turnWork?.tx.player)));
     $("cube-clear-label").textContent=planes.length===1 ? t(`Ebene ${planes[0]+1} ist voll.`,`Layer ${planes[0]+1} is full.`) : t("Volle Ebenen: ","Full layers: ")+planes.map(n=>n+1).join(", ");
     $("cube-clear-confirm").textContent=planes.length>1?t("Ebenen räumen","Clear layers"):t("Ebene räumen","Clear layer");
     $("cube-tilts").hidden=variant!=="tilt"||!!planes.length||state.winner!==0||state.draw||
@@ -443,10 +444,13 @@
     $("cube-tilt-label").textContent=planned?`Computer: ${tiltText(planned)}`:mustTilt?t("Würfel kippen, um den Zug abzuschließen","Tilt the cube to complete the turn"):t("Statt einzuwerfen: Würfel kippen","Tilt the cube instead of dropping");
     for(const button of document.querySelectorAll("[data-tilt]")){
       button.hidden=!rules.tiltDirections(state).includes(button.dataset.tilt);
+      button.setAttribute("aria-disabled",String(mustTilt?cpuTilt||!friends.own(turnWork.tx.player):blocked));
       button.disabled=mustTilt?cpuTilt:blocked;
     }
-    $("cube-undo").disabled=!history.length;
-    $("cube-redo").disabled=!future.length;
+    const codeMatch=friends.isEnabled();
+    $("cube-undo").disabled=codeMatch||!history.length;
+    $("cube-redo").disabled=codeMatch||!future.length;
+    for(const id of ["cube-reset","cube-mode-cpu","cube-size","cube-target","cube-manual-win","cube-clear-planes","cube-tilt-angle","cube-tilt-policy","cube-variant"])$(id).disabled=codeMatch;
     $("cube-mode-cpu").setAttribute("aria-pressed",String(mode==="cpu"));
     $("cube-mode-local").setAttribute("aria-pressed",String(mode==="local"));
     $("cube-level-wrap").hidden=mode!=="cpu";$("cube-starter-wrap").hidden=mode!=="cpu";
@@ -490,7 +494,7 @@
       } catch {fallback();}
     },noMotion.matches?40:140);
   }
-  function available(){return !turnWork&&!cpuTurn()&&!state.winner&&!state.draw&&!fullBoard();}
+  function available(receive=false){return (receive?friends.allows(state.turn):friends.own(state.turn))&&!turnWork&&!cpuTurn()&&!state.winner&&!state.draw&&!fullBoard();}
   function snapshot(){return {state,pendingTilt,cpuWait,cpuPaused,claimFeedback,turnWork};}
   function restore(frame){
     cancel();selectedDrop=null;
@@ -523,7 +527,7 @@
     moveTo(next);
   }
   function beginTurn(action,computer=false){
-    if(computer?(!cpuTurn()||cpuWait||cpuPaused||turnWork):!available())return;
+    if(computer?(!cpuTurn()||cpuWait||cpuPaused||turnWork):!available(true))return;
     const tx=rules.prepare(state,action);
     if(!tx)return;
     friends.note(action.type==="drop"?String.fromCharCode(65+action.x)+(action.z+1):directionCode[action.direction],state.turn);
@@ -539,7 +543,7 @@
   }
   function human(action){beginTurn(action);}
   function clearPhase(){
-    if(!phasePlanes().length)return;
+    if(!phasePlanes().length||!friends.allows(turnWork.tx.player))return;
     const context=turnWork;
     const before=context.phase==="clear-before", tx=context.tx;
     friends.note("C",context.tx.player);
@@ -549,7 +553,7 @@
     render();schedule();
   }
   function confirmTilt(direction){
-    if(turnWork?.phase!=="tilt"||!rules.tiltDirections(state).includes(direction))return;
+    if(turnWork?.phase!=="tilt"||!friends.allows(turnWork.tx.player)||!rules.tiltDirections(state).includes(direction))return;
     const context=turnWork;
     if(context.computer&&direction!==context.tx.direction)return;
     const tx=rules.prepare(context.original,{...context.action,direction});
@@ -561,7 +565,7 @@
     render();schedule();
   }
   $("cube-claim").addEventListener("click",()=>{
-    if(!canClaim())return;
+    if(!canClaim(true))return;
     const next=rules.claim(state,state.actor);
     if(next===state){
       claimFeedback=true;
@@ -573,7 +577,7 @@
     render();schedule();
   });
   $("cube-pass-turn").addEventListener("click",()=>{
-    if(!canClaim()||turnWork)return;
+    if(!canClaim(true)||turnWork)return;
     if(fullBoard()){
       friends.note("X",state.actor);
       record();moveTo(rules.finishBoard(state));
@@ -595,8 +599,8 @@
     if(turnWork?.phase==="tilt"&&turnWork.computer)confirmTilt(turnWork.tx.direction);
     else if(pendingTilt&&cpuTurn())beginTurn(pendingTilt,true);
   });
-  $("cube-undo").addEventListener("click",()=>{if(history.length){friends.reset();future.push(snapshot());restore(history.pop());}});
-  $("cube-redo").addEventListener("click",()=>{if(future.length){friends.reset();history.push(snapshot());restore(future.pop());}});
+  $("cube-undo").addEventListener("click",()=>{if(!friends.isEnabled()&&history.length){friends.reset();future.push(snapshot());restore(history.pop());}});
+  $("cube-redo").addEventListener("click",()=>{if(!friends.isEnabled()&&future.length){friends.reset();history.push(snapshot());restore(future.pop());}});
   function syncOptions(){
     $("cube-size").value=String(size);$("cube-target").value=String(target);
     $("cube-manual-win").checked=manualWin;
@@ -657,6 +661,9 @@
   let sharedNotice=null;
   function showSharedNotice(){
     if (sharedNotice===null) return;
+    if(sharedNotice&&friends.isEnabled()){
+      $("cube-shared-note").textContent=t("Partie per Zugcode. Deine Rolle steht unten in der Codeleiste.","Move-code match. Your role is shown in the code bar below.");return;
+    }
     $("cube-shared-note").textContent=sharedNotice?t("Geteilte Partie. Mach deinen Zug und schick einen neuen Partielink zurück.","Shared match. Make your move and send a new match link back."):t("Dieser Partielink ist ungültig oder stammt aus einer anderen Spielversion.","This match link is invalid or from a different game version.");
   }
   function importMatch(){
@@ -670,11 +677,11 @@
     }
     cancel();importedMatch=true;pendingTilt=null;turnWork=null;history=[];future=[];cpuWait=false;cpuPaused=false;claimFeedback="";
     camera.selected=null;selectedDrop=null;resetView();
-    state=shared.state.manualWin&&!shared.state.winner&&!shared.state.draw?{...shared.state,actor:0}:shared.state;
+    state=shared.state.manualWin&&!shared.state.winner&&!shared.state.draw&&!VierFriendCodes.incomingRole(location.search,shared.state.turn)?{...shared.state,actor:0}:shared.state;
     ({size,target,variant,manualWin,clearPlanes,tiltAngle,tiltPolicy}=state);
     ({palette,starter}=shared.settings);
     mode="local";el.dataset.palette=palette;
-    friends.set(new URLSearchParams(location.search).get("play")==="friend");
+    friends.set(VierFriendCodes.incomingRole(location.search,state.turn));
     sharedNotice=true;showSharedNotice();
     syncOptions();render();
     return true;
@@ -682,12 +689,12 @@
   window.addEventListener("hashchange",importMatch);
   function matchLink(){
     if(!shareCodec || turnWork || pendingTilt || fullBoard() || cpuTurn())return null;
-    // The following recipient is the next player. They cannot announce the previous player's victory.
-    const snapshot=manualWin&&!state.draw&&!state.winner?{...state,actor:0}:state;
+    // Unassigned handoffs only allow claims from new moves. A code match checks the assigned role.
+    const snapshot=manualWin&&!state.draw&&!state.winner&&!friends.isEnabled()?{...state,actor:0}:state;
     const hash=shareCodec.encode({kind:"cube",state:snapshot,settings:{palette,starter}});
     if(!hash)return null;
     const url=new URL(canonical());
-    if(friends.isEnabled())url.searchParams.set("play","friend");
+    friends.markLink(url);
     url.hash=hash;
     return url.href;
   }
@@ -698,7 +705,7 @@
     $("cube-share-copy").disabled=!url;
     $("cube-native-share").disabled=!url;
     $("cube-share-hint").textContent=!useMatch?t("Ein Link zum Spiel ohne Spielstand und Einstellungen.","A link to the game without the current position or settings."):
-      url?t("Der Link enthält den aktuellen Spielstand, die Regeln und den nächsten Zug, aber keinen Zugverlauf.","The link includes the current position, rules and next player, but not move history."):
+      url?(friends.isEnabled()?t("Die andere Person erhält die Gegenrolle. Danach tauscht ihr eure Zugcodes aus.","The recipient gets the opposite role. Then exchange your move codes."):t("Der Link enthält den aktuellen Spielstand, die Regeln und den nächsten Zug, aber keinen Zugverlauf.","The link includes the current position, rules and next player, but not move history.")):
       turnWork||pendingTilt||fullBoard()?t("Beende zuerst den laufenden Zug, um die Partie zu teilen.","Finish the current turn before sharing the match."):
       cpuTurn()?t("Beende erst den Computerzug, um die Partie zu teilen.","Wait for the computer's move before sharing."):
       t("Der aktuelle Spielstand kann nicht als Link geteilt werden.","This position cannot be shared as a link.");
@@ -747,12 +754,12 @@
   });
   const directionCode={left:"L",right:"R",over:"U",forward:"F",back:"B"};
   const friends=VierFriendCodes.mount({
-    kind:"cube",t,current:()=>({state,phase:turnWork?.phase??""}),
-    onEnable:()=>$("cube-mode-local").click(),
+    kind:"cube",t,current:()=>({state,phase:turnWork?.phase??"",phasePlayer:turnWork?.tx.player,finished:!!state.winner||state.draw}),
+    onEnable:()=>$("cube-mode-local").click(),onChange:render,onLeave:()=>{sharedNotice=null;$("cube-shared-note").hidden=true;reset();},
     apply(action){
       if(/^[A-G][1-7]$/.test(action)){
         const x=action.charCodeAt(0)-65,z=Number(action[1])-1;
-        if(!available()||rules.landing(state,x,z)<0)return;
+        if(!available(true)||rules.landing(state,x,z)<0)return;
         // “Play” already confirms this legal move. Do not start a second
         // preview or delay the position change past code validation.
         if(document.activeElement===$("friend-in"))$("friend-in").blur();

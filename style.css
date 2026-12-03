@@ -139,7 +139,9 @@ fieldset{display:grid;gap:.45rem;background:var(--soft);border:1px solid var(--l
 .focus-mode .language-control{display:none}
 
 /* Friend controls stay above the regular or fullscreen dock. */
-.modes:has(#friend-toggle){flex-wrap:wrap}
+.modes:has(#friend-toggle),#friend-roles{flex-wrap:wrap}
+#friend-roles[hidden]{display:none}
+.friend-message.friend-role{color:var(--ink);font-weight:720}
 body:has(.friend-panel:not([hidden])){
   --friend-dock:var(--friend-dock-height,calc(57px + env(safe-area-inset-bottom)));
   padding-bottom:calc(var(--friend-dock) + var(--friend-height, 9rem) + 1rem)

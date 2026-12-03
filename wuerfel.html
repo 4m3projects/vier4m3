@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#172844">
   <title>Vier4M3 · Würfel</title>
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css?v=17">
+  <link rel="stylesheet" href="style.css?v=18">
   <link rel="stylesheet" href="cube.css?v=9">
   <script defer src="cube-rules.js?v=3"></script>
   <script defer src="cube-computer.js?v=3"></script>
@@ -15,8 +15,8 @@
   <script defer src="focus-actions.js?v=2"></script>
   <script defer src="language.js?v=3"></script>
   <script defer src="sound.js?v=3"></script>
-  <script defer src="friend-codes.js?v=1"></script>
-  <script defer src="cube.js?v=15"></script>
+  <script defer src="friend-codes.js?v=2"></script>
+  <script defer src="cube.js?v=16"></script>
 </head>
 <body class="cube-page">
   <header class="top">
@@ -48,7 +48,11 @@
         <div class="modes" role="group" aria-label="Spielmodus">
           <button type="button" id="cube-mode-cpu" aria-pressed="true">Gegen Computer</button>
           <button type="button" id="cube-mode-local" aria-pressed="false">Zu zweit</button>
-          <button type="button" id="friend-toggle" aria-pressed="false" aria-controls="friend-panel">Gemeinsam spielen</button>
+          <button type="button" id="friend-toggle" aria-pressed="false" aria-controls="friend-roles friend-panel" aria-expanded="false">Gemeinsam spielen</button>
+        </div>
+        <div class="modes" id="friend-roles" role="group" aria-label="Eigene Spielerrolle" hidden>
+          <button type="button" id="friend-pick-one">Ich bin Spieler 1</button>
+          <button type="button" id="friend-pick-two">Ich bin Spieler 2</button>
         </div>
         <button type="button" class="reset" id="cube-reset">Neues Spiel</button>
       </div>
@@ -149,6 +153,7 @@
   </main>
   <section class="friend-panel" id="friend-panel" aria-label="Zugcodes" hidden>
     <div class="friend-inner">
+      <p class="friend-message friend-role" id="friend-role"></p>
       <div class="friend-field">
         <label id="friend-out-label" for="friend-out">Dein Zugcode</label>
         <input id="friend-out" readonly>

@@ -12,7 +12,7 @@
     "Use the arrows below to undo or redo a move. Against the computer, your move and its reply go together. If the computer started, its opening piece stays on the board. A new move replaces any undone moves."
   ],
   "notes": [
-    "Turn on “Play together” and send the match link to start. When you share the same position, a move code is enough: choose column 4, copy “Your move code” and send it. Your friend enters it below and presses “Play”. A spoken “4” only checks whether the move is possible. Copied codes also check the position. Rotating and clearing have their own codes. After undoing or restarting, sync again using the match link.",
+    "Choose your role under ‘Play together’ and send the match link. The recipient gets the opposite role. If you drop a piece in column 4, copy ‘Your move code’ and send it. Your opponent enters it and presses ‘Play’. Rotating and clearing have their own codes. A spoken ‘4’ does not check the position.",
     "Open Settings to turn the landing sound on or off. The volume slider is always visible there. Your browser remembers both settings.",
     "Full screen keeps Undo, Redo and any available rotate, clear or claim actions in the bottom bar.",
     "“After every drop”: A winning drop ends the game. Otherwise, the board waits for a rotation. “Instead of dropping”: Drop or rotate as a complete move. A 90° turn can go left or right, swaps the seven and six sides and lets the pieces fall. The computer displays its chosen rotation and waits for you to confirm. Either colour can win after rotation; two winning lines mean a draw. Clear any full row first.",
