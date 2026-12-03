@@ -114,3 +114,13 @@ test("Jeder Offline-Dialog hat einen benannten Kopf mit X und einen separaten In
     }
   }
 });
+
+test("Dreierspiel hat einen eingebetteten Aufbau ohne benötigte Netzressourcen",()=>{
+  const {buildThreeOffline}=require("./build-offline.cjs");
+  const html=buildThreeOffline();
+  assert.match(html,/id="three-setup"/);
+  assert.match(html,/id="three-cube"/);
+  assert.match(html,/root\.VierThree=api/);
+  assert.match(html,/class="game-view-switch"/);
+  assert.doesNotMatch(html,/<script[^>]+src=|rel="stylesheet"/i);
+});

@@ -7,6 +7,8 @@ const root = path.resolve(__dirname, "..");
 const canonicalUrl = "https://4m3projects.github.io/vier4m3/";
 const outputName = "Vier4M3-offline.html";
 const cubeCanonicalUrl = canonicalUrl + "wuerfel.html";
+const threeCanonicalUrl=canonicalUrl+"zu-dritt.html";
+const threeOutputName="Vier4M3-Zu-dritt-offline.html";
 const cubeOutputName = "Vier4M3-Wuerfel-offline.html";
 const readAsset = file => fs.readFileSync(path.join(root, file), "utf8");
 
@@ -50,8 +52,10 @@ function buildPage(read, page) {
     ["../", "https://4m3projects.github.io/"],
     ["../infos/projekte/spiele/", "https://4m3projects.github.io/infos/projekte/spiele/"],
     ["../infos/projekte/hilfe/", "https://4m3projects.github.io/infos/projekte/hilfe/"],
-    ["./", page.currentIsCube ? canonicalUrl : "#"],
-    ["./index.html", page.currentIsCube ? canonicalUrl : "#"],
+    ["./", (page.currentIsCube||page.currentIsThree) ? canonicalUrl : "#"],
+    ["./index.html", (page.currentIsCube||page.currentIsThree) ? canonicalUrl : "#"],
+    ["./zu-dritt.html", page.currentIsThree ? "#" : threeCanonicalUrl],
+    ["./"+threeOutputName, canonicalUrl+threeOutputName],
     ["./wuerfel.html", page.currentIsCube ? "#" : cubeCanonicalUrl],
     ["./" + outputName, canonicalUrl + outputName],
     ["./" + cubeOutputName, canonicalUrl + cubeOutputName],
@@ -95,7 +99,7 @@ function buildOffline(read = readAsset) {
   return buildPage(read, {
     html: "index.html",
     styles: ["style.css"],
-    scripts: ["theme.js", "rules.js", "rotation.js", "share-state.js", "focus-actions.js", "language.js", "sound.js", "friend-codes.js", "game.js"],
+    scripts: ["theme.js", "rules.js", "rotation.js", "share-state.js", "focus-actions.js", "language.js", "sound.js", "friend-codes.js", "round-view.js", "game.js"],
     config: { canonicalUrl, help: JSON.parse(read("docs/help/topics.json")), helpEn: JSON.parse(read("docs/help/topics-en.json")), workerSource: workerBody(read) },
     currentIsCube: false,
   });
@@ -105,18 +109,28 @@ function buildCubeOffline(read = readAsset) {
   return buildPage(read, {
     html: "wuerfel.html",
     styles: ["style.css", "cube.css"],
-    scripts: ["theme.js", "cube-rules.js", "cube-computer.js", "share-state.js", "focus-actions.js", "language.js", "sound.js", "friend-codes.js", "cube.js"],
+    scripts: ["theme.js", "cube-rules.js", "cube-computer.js", "share-state.js", "focus-actions.js", "language.js", "sound.js", "friend-codes.js", "round-view.js", "cube.js"],
     config: { canonicalUrl: cubeCanonicalUrl, workerSource: cubeWorkerBody(read) },
     currentIsCube: true,
   });
 }
 
-if (require.main === module) {
-  const [first, second] = process.argv.slice(2);
-  const cube = first === "--cube";
-  const output = path.resolve((cube ? second : first) || (cube ? cubeOutputName : outputName));
-  fs.mkdirSync(path.dirname(output), { recursive: true });
-  fs.writeFileSync(output, cube ? buildCubeOffline() : buildOffline(), "utf8");
+function buildThreeOffline(read=readAsset) {
+  return buildPage(read,{
+    html:"zu-dritt.html",
+    styles:["style.css","three.css"],
+    scripts:["theme.js","rules.js","cube-rules.js","language.js","sound.js","three-rules.js","three.js"],
+    config:{canonicalUrl:threeCanonicalUrl},
+    currentIsThree:true,
+  });
 }
 
-module.exports = { buildOffline, workerBody, canonicalUrl, outputName, buildCubeOffline, cubeWorkerBody, cubeCanonicalUrl, cubeOutputName };
+if (require.main === module) {
+  const [first, second] = process.argv.slice(2);
+  const cube = first === "--cube", three=first === "--three";
+  const output = path.resolve(((cube||three) ? second : first) || (cube ? cubeOutputName : three ? threeOutputName : outputName));
+  fs.mkdirSync(path.dirname(output), { recursive: true });
+  fs.writeFileSync(output, cube ? buildCubeOffline() : three ? buildThreeOffline() : buildOffline(), "utf8");
+}
+
+module.exports = { buildOffline, workerBody, canonicalUrl, outputName, buildCubeOffline, cubeWorkerBody, cubeCanonicalUrl, cubeOutputName, buildThreeOffline };

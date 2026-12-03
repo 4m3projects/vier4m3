@@ -1,0 +1,52 @@
+.three-page main{width:min(calc(100% - 1rem),46rem)}
+.three-page html,.three-page{--three-p1:#6feadd;--three-p2:#e8a9ff;--three-p3:#ffd16d}
+.three-page :is([hidden],.three-actions[hidden]){display:none!important}
+.three-setup{display:grid;gap:.65rem}
+.three-setup details{border:1px solid var(--line);border-radius:.6rem;padding:.4rem .6rem}
+.three-setup summary{line-height:2.4;cursor:pointer}
+.three-actions{display:flex;flex-wrap:wrap;gap:.38rem .48rem;align-items:end}
+.three-actions label{display:grid;gap:.12rem;font-size:.88rem}
+.three-page input:not([type=checkbox]){min-width:0;max-width:100%;min-height:44px;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:.45rem;padding:.2rem .4rem;font-size:16px}
+#three-names input{width:9rem}
+#three-goal{width:5.7rem}
+.three-players{display:flex;flex-wrap:wrap;gap:.3rem;list-style:none;padding:0;margin:.35rem 0 .6rem}
+.three-players li{display:flex;gap:.24rem;align-items:center;padding:.15rem .4rem;border:1px solid var(--line);border-radius:.45rem;min-width:0;overflow-wrap:anywhere}
+.three-players li[aria-current=true]{border-color:var(--accent);font-weight:750}
+.three-stone{display:grid;place-items:center;aspect-ratio:1;border-radius:50%;font-weight:800;color:#17233a;background:var(--three-color,#0d1930);line-height:1}
+.three-p1{--three-color:var(--three-p1)}.three-p2{--three-color:var(--three-p2)}.three-p3{--three-color:var(--three-p3)}
+.three-players .three-stone{width:1.55rem;font-size:.8rem}
+.three-board{display:grid;gap:.32rem;background:var(--frame);border-radius:.65rem;padding:.42rem}
+.three-tiles,.three-grid{display:grid;grid-template-columns:repeat(var(--three-cols,7),minmax(0,1fr));gap:.15rem}
+.three-page button:disabled{opacity:.52}
+.three-tiles button,.three-grid button{min-width:0;min-height:44px;border:1px solid var(--line);border-radius:.38rem;background:var(--soft);color:var(--ink);font-weight:700;font-size:.85rem;padding:0}
+.three-grid button[aria-pressed=true]:not(:disabled){background:var(--accent-soft);outline:2px solid var(--accent);outline-offset:-2px}
+.three-tiles .three-stone{width:min(100%,3.6rem);justify-self:center;border:1px solid #7187ae;font-size:clamp(.65rem,3.8vw,1.12rem)}
+.three-stone.three-p0{color:transparent;border-color:#58749c}
+.three-stone.three-hot{box-shadow:inset 0 0 0 3px #fff3a7}
+.three-stone.three-clear{outline:2px dashed #fff3a7;outline-offset:-3px}
+#three-status{display:block;font-weight:700;margin:.48rem 0 .1rem;overflow-wrap:anywhere}
+#three-moves{margin-block:.45rem .1rem}
+.three-cube-frame{background:var(--frame);border:1px solid var(--rim);border-radius:.65rem}
+#three-cube{display:block;width:100%;max-height:min(62vh,450px);touch-action:none;user-select:none;cursor:grab}
+#three-cube text{pointer-events:none;fill:#17233a;font-weight:800;text-anchor:middle;dominant-baseline:central;font-size:13px}
+#three-cube .three-net{fill:none;stroke:#9dbbe9;stroke-width:1.8}
+#three-cube .three-ball{fill:var(--three-color);stroke:#17233a;stroke-width:1.5}
+#three-cube .three-clear{fill:#fff0a7;fill-opacity:.16;stroke:#fff0a7;stroke-dasharray:5 3}
+#three-cube .three-hot{stroke:#fff5a8;stroke-width:4}
+#three-cube .three-mouth{cursor:pointer;fill:#abc4ee;fill-opacity:.12;stroke:#a8c6f3}
+#three-cube .three-mouth.current{fill:#ffe47c;fill-opacity:.48;stroke:#fff1b1;stroke-width:3}
+.three-camera{margin-top:.35rem}
+.three-camera button{min-width:44px}
+#three-throw{margin-left:auto}
+.three-code{inset:auto 0 0;padding-bottom:env(safe-area-inset-bottom)}
+.three-remote body{padding-bottom:calc(var(--three-code-height,9rem) + .75rem)}
+html.three-remote{scroll-padding-bottom:calc(var(--three-code-height,9rem) + .5rem)}
+.three-remote :is(.top,.intro,.game-view-switch,.dock){display:none}
+.three-page :is(#three-role,#three-invite) .dialog-body p{margin-block:0 .65rem}
+#three-invite-links{display:grid;gap:.65rem}
+#three-invite-links .friend-field input{width:100%;color:var(--muted)}
+.three-active :is(.top,.intro,.game-view-switch,.dock){display:none}
+.three-active .three-page main{padding-block-start:calc(.45rem + env(safe-area-inset-top))}
+.three-active:not(.three-remote) body{padding-bottom:.55rem}
+:root[data-three-palette=sun] .three-page{--three-p1:#8ccbff;--three-p2:#ffb36e;--three-p3:#a1e599}
+:root[data-three-palette=mono] .three-page{--three-p1:#fff;--three-p2:#9baac0;--three-p3:#ff9ac8}

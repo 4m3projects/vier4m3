@@ -571,7 +571,7 @@ const VierRules = (() => {
     return choice;
   }
 
-  return { CLASSIC, create, landing, play, prepare, computer, deepComputer, createClearSearch, createActionSearch, prepareAction, claimVictory, searchAction, rotationDirections, advancedRotation, actions, isStrategic, randomMove };
+  return { CLASSIC, create, landing, play, prepare, computer, deepComputer, createClearSearch, createActionSearch, prepareAction, claimVictory, searchAction, rotationDirections, rotateAndSettle, winningCells, advancedRotation, actions, isStrategic, randomMove };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = VierRules;
 
