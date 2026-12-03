@@ -564,6 +564,15 @@
     scheduleDraw();
   }
   layerSelect.addEventListener("change",()=>selectLayer(layerSelect.value===""?null:Number(layerSelect.value)-1));
+  function stepLayer(delta){
+    if(!state||state.c.kind!=="cube")return;
+    const count=state.size+1;
+    const current=activeLayer===null?0:activeLayer+1;
+    const next=(current+delta+count)%count;
+    selectLayer(next===0?null:next-1);
+  }
+  $("three-layer-prev").addEventListener("click",()=>stepLayer(-1));
+  $("three-layer-next").addEventListener("click",()=>stepLayer(1));
   function syncLayers(n){
     if(layerSize!==n){
       layerSize=n;
@@ -600,7 +609,6 @@
     const balls=[];
     const wins=new Set(state.wins.map(v=>v.join(",")));
     for(const x of idx)for(const y of idx)for(const z of idx){
-      if(activeLayer!==null&&y!==activeLayer)continue;
       const p=Cube.at(state,x,y,z);
       if(p)balls.push({tile:project(x,y,z),p,layer:y,win:wins.has([x,y,z].join(","))});
     }
@@ -612,8 +620,11 @@
     const radius=82/n;
     for(const {tile:[x,y],p,layer,win,ghost} of balls){
       const hit=ghost?{"pointer-events":"none"}:{"data-layer":layer,"data-stone":""};
-      add("circle",{cx:x,cy:y,r:radius,class:"three-ball three-p"+p+(win?" three-hot":""),opacity:ghost?.44:1,...hit});
-      add("text",{x,y,"font-size":Math.max(10,65/n)}).textContent=p;
+      const focused=!ghost&&activeLayer!==null&&layer===activeLayer;
+      const dimmed=!ghost&&activeLayer!==null&&!focused;
+      add("circle",{cx:x,cy:y,r:radius,class:"three-ball three-p"+p+(win?" three-hot":"")+
+        (focused?" three-on-layer":dimmed?" three-off-layer":""),opacity:ghost?.44:dimmed?.55:1,...hit});
+      add("text",{x,y,"font-size":Math.max(10,65/n),opacity:dimmed?.64:1}).textContent=p;
     }
     // Only the top face accepts drops. It may face away during a full orbit.
     if(Math.sin(pitch)>.12&&state.phase==="drop"&&mayAct("A1")){
@@ -671,6 +682,10 @@
   $("three-zoom-in").addEventListener("click",()=>setZoom((Math.round(zoom*100)+zoomStep*100)/100));
   $("three-zoom-reset").addEventListener("click",()=>setZoom(1));
 
+  $("three-home-view").addEventListener("click",()=>{
+    yaw=yawStart;pitch=pitchStart;setZoom(1);scheduleDraw();
+  });
+
   function pointerDistance([a,b]){
     return Math.hypot(a.x-b.x,a.y-b.y);
   }
@@ -713,9 +728,9 @@
   }
   for(const event of ["pointerup","pointercancel","lostpointercapture"])svg.addEventListener(event,finishPointer);
   let gridSize=0;
-  function selectCell(code){
+  function selectCell(code,fromGrid=false){
     if(!state||state.phase!=="drop"||!mayAct(code)||!R.landing(state,code))return;
-    if($("fourme-instant").checked){
+    if(fromGrid&&$("fourme-instant").checked){
       $("three-cube").scrollIntoView({block:"nearest",behavior:"instant"});
       apply(code);
       return;
@@ -731,7 +746,7 @@
       for(let z=0;z<n;z++)for(let x=0;x<n;x++){
         const b=document.createElement("button"),code=String.fromCharCode(65+x)+(z+1);
         b.textContent=code;b.type="button";b.dataset.drop=code;
-        b.addEventListener("click",()=>selectCell(code));grid.append(b);
+        b.addEventListener("click",()=>selectCell(code,true));grid.append(b);
       }
     }
     for(const b of grid.children){
@@ -741,7 +756,7 @@
       b.disabled=state.phase!=="drop"||!mayAct(code)||!landing;
     }
     const point=selection?R.landing(state,selection):null;
-    $("three-throw").hidden=$("fourme-instant").checked;
+    $("three-throw").hidden=$("fourme-instant").checked&&!point;
     $("three-throw").disabled=!point;
     $("three-preview").textContent=point?selection+" · "+t("Ebene ","Layer ")+(point[1]+1):t("Klicke oben auf den Würfel oder wähle eine Spalte unten.","Select a column on top of the cube or in the grid below.");
     scheduleDraw();

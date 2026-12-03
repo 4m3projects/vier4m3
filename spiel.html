@@ -6,14 +6,14 @@
   <title>Vier4m3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css?v=24">
-  <link rel="stylesheet" href="three.css?v=10-layers">
+  <link rel="stylesheet" href="three.css?v=11-cube">
   <script defer src="rules.js?v=9"></script>
   <script defer src="cube-rules.js?v=4"></script>
   <script defer src="language.js?v=6"></script>
   <script defer src="sound.js?v=3"></script>
   <script defer src="round-view.js?v=4"></script>
   <script defer src="fourme-rules.js?v=2"></script>
-  <script defer src="fourme.js?v=12-layers"></script>
+  <script defer src="fourme.js?v=13-cube"></script>
 </head>
 <body class="three-page">
   <header class="top">
@@ -97,9 +97,11 @@
         <div id="three-space" hidden>
           <div class="three-layer-picker">
             <label for="three-layer" data-en="Layer">Ebene</label>
+            <button type="button" class="tool" id="three-layer-prev" aria-label="Eine Ebene tiefer" data-aria-en="Previous layer" title="Eine Ebene tiefer">−</button>
             <select id="three-layer" aria-describedby="three-layer-total">
               <option value="" data-aria-en="Whole cube" aria-label="Ganzer Würfel">—</option>
             </select>
+            <button type="button" class="tool" id="three-layer-next" aria-label="Eine Ebene höher" data-aria-en="Next layer" title="Eine Ebene höher">+</button>
             <span id="three-layer-total" class="hint"></span>
           </div>
           <div class="three-cube-frame">
@@ -108,6 +110,7 @@
           <div class="three-actions controls three-camera" aria-label="Würfelansicht drehen und zoomen" data-aria-en="Rotate and zoom the cube view">
             <button type="button" data-view="L" aria-label="Ansicht links" data-aria-en="View left">↶</button>
             <button type="button" data-view="F" aria-label="Ansicht höher" data-aria-en="View from above">↑</button>
+            <button type="button" id="three-home-view" aria-label="Würfelansicht zurücksetzen" data-aria-en="Reset cube view" title="Würfelansicht zurücksetzen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-7 9 7M5 10v10h14V10m-9 10v-6h4v6"/></svg></button>
             <button type="button" data-view="B" aria-label="Ansicht tiefer" data-aria-en="View from below">↓</button>
             <button type="button" data-view="R" aria-label="Ansicht rechts" data-aria-en="View right">↷</button>
             <div class="three-zoom" role="group" aria-label="Würfelzoom" data-aria-en="Cube zoom">
@@ -178,8 +181,9 @@
     <div class="dialog-head"><h2 id="three-help-title" data-en="Help">Hilfe</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
     <div class="dialog-body">
       <p data-en="In 2D, tap anywhere on a slot in the column or use its number above the board. On a keyboard, press the corresponding number key. The piece falls to the lowest empty slot.">Tippe in 2D direkt auf ein Feld der gewünschten Spalte oder auf die Zahl darüber. An der Tastatur geht auch die entsprechende Zahlentaste. Der Stein fällt an die unterste freie Stelle.</p>
-      <p data-en="In 3D, choose a layer above the cube or tap a numbered marker or a ball. Layer 1 is at the bottom. Choose — to see the whole cube again. Selecting a layer does not place a ball or change where it lands.">Wähle in 3D über dem Würfel eine Ebene oder tippe am Würfel auf eine Ebenenzahl oder Kugel. Ebene 1 ist unten. Mit „—“ siehst du wieder den ganzen Würfel. Die Auswahl verändert weder das Spiel noch die Fallhöhe.</p>
-      <p data-en="Drag the cube or use the arrows to turn the view all the way around, including from below. Use + and − or spread or pinch two fingers to zoom. Select the percentage to reset to 100%.">Ziehe den Würfel oder nutze die Pfeile, um ihn vollständig zu drehen und auch von unten zu sehen. Zoome mit + und − oder mit zwei Fingern. Ein Tipp auf die Prozentzahl setzt den Zoom auf 100 % zurück.</p>
+      <p data-en="In 3D, use + or − above the cube to step through the layers. You can also choose a layer in the list or tap a numbered marker or a ball. Layer 1 is at the bottom. After either end of the list, — shows the full cube with no highlight. The other balls stay visible.">Mit + oder − über dem Würfel wechselst du die Ebene. Du kannst sie auch in der Liste auswählen oder am Würfel auf eine Ebenenzahl oder Kugel tippen. Ebene 1 ist unten. Hinter beiden Enden steht „—“ für den Würfel ohne Hervorhebung. Die übrigen Kugeln bleiben sichtbar.</p>
+      <p data-en="Drag the cube or use the arrows to turn it. The home button between the arrows restores the original angle and zoom. To zoom, use + and − below the cube or spread or pinch two fingers.">Ziehe den Würfel oder nutze die Pfeile zum Drehen. Das Haus zwischen den Pfeilen setzt Blickwinkel und Zoom zurück. Zoome mit + und − unter dem Würfel oder mit zwei Fingern.</p>
+      <p data-en="Tapping a column directly on the cube always shows a preview. Then select ‘Drop ball’. With quick drop enabled, only the grid buttons such as A1 drop the ball immediately.">Wenn du direkt am Würfel auf eine Wurfposition tippst, siehst du immer erst eine Vorschau. Danach tippst du auf „Kugel einwerfen“. Mit aktivem Soforteinwurf werfen nur die Rastertasten wie A1 direkt ein.</p>
       <p data-en="A turn begins with a drop or a rotation instead. If the rules require a rotation after each drop, confirm it before passing the device or sending the next move code.">Ein Zug beginnt mit einem Einwurf oder einer Drehung statt Einwurf. Ist Drehen nach jedem Einwurf eingestellt, bestätige die Drehung noch in deinem Zug.</p>
       <p data-en="Clearing is always confirmed. With scoring, each piece in a cleared row or layer is worth 1, 2, 4 or more points, depending on its longest horizontal run of the same colour. A unique leader at or above the target wins. Simultaneous lines for different players are a draw.">Räumen wird immer bestätigt. Mit Punkten zählt jeder Stein in einer geräumten Reihe oder Ebene 1, 2, 4 oder mehr Punkte, je nach längster waagerechter Gruppe derselben Farbe. Wer das Ziel erreicht und allein führt, gewinnt. Treffen mehrere gleichzeitig eine Gewinnreihe, ist es unentschieden.</p>
       <p data-en="In variants outside the classic two-player 2D game, levels 1 to 5 use the strategic move in 0%, 25%, 50%, 75% or 100% of turns. Otherwise, the computer chooses a legal move at random. Level 5 looks ahead but is not unbeatable.">Außer im klassischen 2D-Duell wählt der Computer auf Stufe 1 bis 5 in 0, 25, 50, 75 oder 100 Prozent der Fälle den strategisch besten gefundenen Zug. Sonst zieht er zufällig. Stufe 5 rechnet voraus, ist aber nicht unbesiegbar.</p>
