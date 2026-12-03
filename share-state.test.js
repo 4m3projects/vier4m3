@@ -1,0 +1,131 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const vm = require("node:vm");
+const fs = require("node:fs");
+const Codec = require("./share-state.js");
+const Board = require("./rules.js");
+const Cube = require("./cube-rules.js");
+
+const prefix = "#partie=";
+const settings = { palette: "sun", starter: 2 };
+const success = (kind, state) => {
+  const hash = Codec.encode({ kind, state, settings });
+  assert.match(hash, /^#partie=[A-Za-z0-9_-]+$/);
+  const position = Codec.decode(hash);
+  assert.ok(position);
+  assert.equal(position.kind, kind);
+  assert.deepEqual(position.settings, settings);
+  assert.equal(Codec.encode(position), hash);
+  const sort = points => points.map(p => Array.isArray(p) ? p.join(",") : [p.x,p.y,p.z].join(",")).sort();
+  assert.deepEqual(sort(position.state.winning), sort(state.winning));
+  assert.deepEqual({...position.state,winning:[]}, {...state,winning:[]});
+  assert.ok(("https://4m3projects.github.io/vier4m3/wuerfel.html" + hash).length < 2000);
+  return { hash, state: position.state };
+};
+const unbox = hash => JSON.parse(Buffer.from(hash.slice(prefix.length), "base64url").toString("utf8"));
+const wire = value => prefix + Buffer.from(JSON.stringify(value)).toString("base64url");
+const drop = (x,z) => ({type:"drop",x,z});
+const tilt = direction => ({type:"tilt",direction});
+
+test("2D: Teilbare Einstellungen, Vierteldrehung und nächster legaler Zug", () => {
+  let s = Board.create({rows:6,columns:7,target:5}, "rotate", true, {angle:90,rotationPolicy:"optional",goal:300,startingPlayer:2,manualVictory:true});
+  s = Board.prepareAction(s, {type:"drop",col:3}).settled;
+  s = Board.prepareAction(s, {type:"rotate",direction:-90}).settled;
+  s = {...s,actor:0};
+  const restored = success("2d",s).state;
+  assert.equal(restored.orientation,270);
+  assert.deepEqual([restored.rows,restored.columns,restored.turn,restored.stones,restored.moves,restored.target],[7,6,2,1,2,5]);
+  assert.deepEqual(Board.actions(restored), Board.actions(s));
+  assert.equal(Board.claimVictory(restored,1),null);
+  const next = Board.prepareAction(restored, {type:"drop",col:0}).settled;
+  success("2d",next);
+});
+
+test("2D: gemischte Partien behalten Gewinn, Punkte und alle Dreh-Einstellungen", () => {
+  let seed = 1153;
+  const rand = () => { seed = (Math.imul(seed,1664525) + 1013904223) >>> 0; return seed/2**32; };
+  for (const variant of ["classic","rotate"]) for (const angle of [90,180]) {
+    for (const rotationPolicy of ["optional","required"]) for (const clearRows of [false,true]) {
+      let state = Board.create(undefined,variant,clearRows,{angle,rotationPolicy,goal:12});
+      for (let i=0; i<70; i++) {
+        success("2d",state);
+        const actions = Board.actions(state);
+        if (!actions.length) break;
+        state = Board.prepareAction(state,actions[Math.floor(rand()*actions.length)]).settled;
+      }
+    }
+  }
+});
+
+test("2D: angesagter Sieg bleibt auch ohne privaten Verlauf erhalten", () => {
+  let s = Board.create(undefined,"classic",false,{manualVictory:true});
+  for(const col of [0,6,1,6,2,6,3]) s=Board.prepareAction(s,{type:"drop",col}).settled;
+  assert.equal(s.winner,0);
+  const win=Board.claimVictory(s,1);
+  assert.equal(success("2d",win).state.finishReason,"claim");
+});
+
+test("3D: Classic und Kippvariante auf dem größten Würfel übersetzen", () => {
+  let state = Cube.create({size:7,target:5,variant:"tilt",starter:2,manualWin:true});
+  assert.ok(success("cube",state).hash.length < 540);
+  state = Cube.play(state,drop(0,0));
+  state = Cube.play(state,tilt("back"));
+  assert.deepEqual(success("cube",state).state.last,{type:"tilt",direction:"back",player:1});
+  const restored = success("cube",{...state,last:null}).state;
+  assert.notEqual(Cube.play(restored,drop(0,0)),restored);
+  assert.equal(Cube.claim(restored,1),restored);
+  assert.equal(restored.board.filter(Boolean).length,1);
+  assert.equal(restored.turns,2);
+  let classic=Cube.create({size:4});
+  for(let i=0;i<3;i++){classic=Cube.play(classic,drop(i,0));classic=Cube.play(classic,drop(i,1));}
+  classic=Cube.play(classic,drop(3,0));
+  assert.equal(success("cube",classic).state.winner,1);
+});
+
+test("Unvollständige, manipulierbare und unverhältnismäßig große Eingaben fallen sicher zurück", () => {
+  const base = success("cube",Cube.create({size:7})).hash;
+  for (const hash of ["", "#anderes", "#partie=", "#partie=☃", base+"=", base+"&test=1", prefix+"A".repeat(1500),
+    prefix+Buffer.from("Sehr ungültiges JSON").toString("base64url"), wire({v:1,__proto__:{polluted:true}}),
+    wire([77,0,0,1,[]]), wire([1,1,3,1,[]]), wire([1,1,0,3,[]])]) {
+    assert.equal(Codec.decode(hash),null);
+  }
+  for(const [index,value] of [[0,8],[1,999],[2,"network"],[5,-1],[7,1],[10,"0".repeat(342)],[10,"0".repeat(342)+"3"],
+      [10,"0".repeat(7)+"1"+"0".repeat(335)],[11,"1".repeat(343)]]) {
+    const data=unbox(base);
+    data[4][index]=value;
+    assert.equal(Codec.decode(wire(data)),null);
+  }
+  assert.equal(Codec.encode({kind:"cube",state:Cube.create(),settings:{palette:"evil"}}),null);
+  const flattened = Codec.decode(base);
+  assert.doesNotThrow(() => flattened.state.board.push(0));
+  assert.equal(Codec.decode(base).state.board.length,343);
+  assert.equal({}.polluted,undefined);
+});
+
+test("Browser-Klassikscript funktioniert portabel, ohne Dokument oder Netz", () => {
+  const context = {btoa,atob};
+  vm.runInNewContext(fs.readFileSync(require.resolve("./share-state.js"),"utf8"),context);
+  assert.equal(typeof context.VierShareState.encode,"function");
+  const input={kind:"2d",state:Board.create(),settings};
+  assert.equal(context.VierShareState.encode(input),Codec.encode(input));
+  assert.ok(context.VierShareState.hasSharedState(Codec.encode(input)));
+});
+
+
+test("Würfelsieg braucht eine echte Reihe und selbst der volle größte Würfel bleibt kurz", () => {
+  const size=7, total=size**3;
+  const full=Cube.create({size,target:5,manualWin:true});
+  // Dense boundary fixture intended to exercise URL size and restorable marks.
+  full.board.fill(1);
+  full.turns=total;
+  full.winner=1;
+  full.winning = full.board.map((_, i) => ({x:i%size,y:Math.floor(i/size)%size,z:Math.floor(i/size**2)}));
+  const result=success("cube",full);
+  assert.ok(result.hash.length < 1100, "Größter Spielstand ist unnötig lang");
+  const invalid=unbox(result.hash);
+  invalid[4][11]=Array.from({length:total},(_,i)=>i%8===0?"1":"0").join("");
+  assert.equal(Codec.decode(wire(invalid)),null);
+});
+

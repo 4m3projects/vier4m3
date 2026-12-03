@@ -14,20 +14,26 @@
   const settingsKey="vier4m3.game-settings.v1";
   let savedSettings=null;
   try { savedSettings=JSON.parse(localStorage.getItem(settingsKey)); } catch {}
-  let mode=savedSettings?.mode==="local"?"local":"cpu";
-  let starter=savedSettings?.starter==="cpu"?"cpu":"human";
-  let variant=savedSettings?.variant==="rotate"?"rotate":"classic";
-  let angle=savedSettings?.angle===90?90:180;
-  let rotationPolicy=savedSettings?.rotationPolicy==="optional"?"optional":"required";
-  let lineTarget=validLineTarget(savedSettings?.lineTarget)?savedSettings.lineTarget:4;
+  const bootHash=new URL(location.href).hash;
+  const decodedShare=globalThis.VierShareState?.decode(bootHash);
+  window.addEventListener("hashchange",()=>{
+    if(location.hash.startsWith("#partie=")&&location.hash!==bootHash) location.reload();
+  });
+  const imported=decodedShare?.kind==="2d"?decodedShare:null;
+  let mode=imported||savedSettings?.mode==="local"?"local":"cpu";
+  let starter=imported?(imported.settings.starter===2?"cpu":"human"):(savedSettings?.starter==="cpu"?"cpu":"human");
+  let variant=(imported?.state.variant??savedSettings?.variant)==="rotate"?"rotate":"classic";
+  let angle=(imported?.state.angle??savedSettings?.angle)===90?90:180;
+  let rotationPolicy=(imported?.state.rotationPolicy??savedSettings?.rotationPolicy)==="optional"?"optional":"required";
+  let lineTarget=imported?.state.target??(validLineTarget(savedSettings?.lineTarget)?savedSettings.lineTarget:4);
   let level=validLevel(savedSettings?.level)?savedSettings.level:3;
-  let clearRows=savedSettings?.clearRows===true;
-  let manualVictory=savedSettings?.manualVictory===true;
+  let clearRows=imported?imported.state.clearRows:savedSettings?.clearRows===true;
+  let manualVictory=imported?imported.state.manualVictory===true:savedSettings?.manualVictory===true;
   let cpuReleased=false;
   let claimFeedback="";
-  let points=savedSettings?.points!==false;
-  let goal=validGoal(savedSettings?.goal)?savedSettings.goal:300;
-  let state=newState();
+  let points=imported?.state.clearRows?imported.state.pointLimit!==null:savedSettings?.points!==false;
+  let goal=imported?.state.pointLimit??(validGoal(savedSettings?.goal)?savedSettings.goal:300);
+  let state=imported?(manualVictory&&!imported.state.winner?{...imported.state,actor:0}:imported.state):newState();
   let historyStack=[];
   let futureStack=[];
   let activeRotation=null;
@@ -35,7 +41,8 @@
   let pendingClear=null;
   let flipping=false;
   let stage="";
-  let prefix="";
+  let prefix=imported?"Geteilte Partie. ":new URL(location.href).hash.startsWith("#partie=")?"Geteilte Partie konnte nicht geladen werden. ":"";
+  let sharing=false;
   let settleTimer=0;
   let turnEpoch=0;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
@@ -43,6 +50,7 @@
   const paletteKey="vier4m3.palette.v1";
   let palette="mint";
   try { const saved=localStorage.getItem(paletteKey); if(Object.hasOwn(palettes,saved)) palette=saved; } catch {}
+  if(Object.hasOwn(palettes,imported?.settings?.palette))palette=imported.settings.palette;
   document.documentElement.dataset.palette=palette;
   let cpuWork = null;
   let workerObjectUrl=null;
@@ -233,6 +241,7 @@
     marker.hidden=state.draws;
     marker.className="marker p"+(state.winner||state.turn);
     $("move-count").textContent=state.stones+" / "+(state.rows*state.columns);
+    if(sharing)refreshSharing();
   }
 
   function clearMessage(event) {
@@ -448,8 +457,15 @@
   function validGoal(value) {
     return Number.isInteger(value) && value>=1 && value<=9999;
   }
-  function saveSettings() {
-    try { localStorage.setItem(settingsKey,JSON.stringify({mode,variant,angle,rotationPolicy,lineTarget,level,clearRows,points,goal,starter,manualVictory})); } catch {}
+  function saveSettings(...changed) {
+    const current={mode,variant,angle,rotationPolicy,lineTarget,level,clearRows,points,goal,starter,manualVictory};
+    // Merely opening a shared round is read-only. Even a later explicit
+    // change in this tab saves just the choices the visitor changed.
+    const save=imported?{...savedSettings,...Object.fromEntries(changed.map(key=>[key,current[key]]))}:current;
+    try {
+      localStorage.setItem(settingsKey,JSON.stringify(save));
+      savedSettings=save;
+    } catch {}
   }
   function syncOptions() {
     $("mode-cpu").setAttribute("aria-pressed",String(mode==="cpu"));
@@ -474,7 +490,7 @@
     if(mode===value) return;
     mode=value;
     syncOptions();
-    saveSettings();
+    saveSettings("mode");
     reset();
   }
   $("reset").addEventListener("click",reset);
@@ -485,14 +501,14 @@
     if(choice!=="human"&&choice!=="cpu"){syncOptions();return;}
     if(choice===starter)return;
     starter=choice;
-    saveSettings();
+    saveSettings("starter");
     reset();
   });
   $("level").addEventListener("change",()=>{
     const choice=Number($("level").value);
     if(!validLevel(choice)) { syncOptions(); return; }
     level=choice;
-    saveSettings();
+    saveSettings("level");
     if(mode==="cpu" && !flipping && !pending && !pendingClear && state.turn===2 && !state.winner && !state.draws && !computerWaiting()) schedule();
   });
   $("variant").addEventListener("change",()=>{
@@ -501,38 +517,38 @@
     if (choice===variant) return;
     variant=choice;
     syncOptions();
-    saveSettings();
+    saveSettings("variant");
     reset();
   });
   $("line-target").addEventListener("change",()=>{
     const choice=Number($("line-target").value);
     if(!validLineTarget(choice)){syncOptions();return;}
     if(choice===lineTarget)return;
-    lineTarget=choice;saveSettings();reset();
+    lineTarget=choice;saveSettings("lineTarget");reset();
   });
   $("rotate-angle").addEventListener("change",()=>{
     const choice=Number($("rotate-angle").value);
     if(![90,180].includes(choice)){syncOptions();return;}
     if(choice===angle)return;
-    angle=choice;saveSettings();reset();
+    angle=choice;saveSettings("angle");reset();
   });
   $("rotate-policy").addEventListener("change",()=>{
     const choice=$("rotate-policy").value;
     if(choice!=="optional"&&choice!=="required"){syncOptions();return;}
     if(choice===rotationPolicy)return;
-    rotationPolicy=choice;saveSettings();reset();
+    rotationPolicy=choice;saveSettings("rotationPolicy");reset();
   });
   $("manual-victory").addEventListener("change",()=>{
     manualVictory=$("manual-victory").checked;
-    saveSettings();reset();
+    saveSettings("manualVictory");reset();
   });
   $("clear-rows").addEventListener("change",()=>{
     clearRows=$("clear-rows").checked;
-    syncOptions();saveSettings();reset();
+    syncOptions();saveSettings("clearRows");reset();
   });
   $("score-enabled").addEventListener("change",()=>{
     points=$("score-enabled").checked;
-    syncOptions();saveSettings();reset();
+    syncOptions();saveSettings("points");reset();
   });
 
   const goalInput=$("score-goal");
@@ -541,7 +557,7 @@
     const next=validGoal(value)?value:goal;
     goalInput.value=String(next);
     if(next===goal)return;
-    goal=next;saveSettings();reset();
+    goal=next;saveSettings("goal");reset();
   }
   function previewGoal(diff) {
     const current=Number(goalInput.value);
@@ -650,7 +666,7 @@
     const target=$("help-content");
     if (target.dataset.ready) return;
     target.textContent="Hilfe wird geladen …";
-    helpPending ||= (offline?Promise.resolve(offline.help):fetch("docs/help/topics.json?v=12").then(response=>{
+    helpPending ||= (offline?Promise.resolve(offline.help):fetch("docs/help/topics.json?v=13").then(response=>{
       if(!response.ok) throw new Error("Hilfe");
       return response.json();
     })).catch(error=>{ helpPending=null; throw error; });
@@ -733,14 +749,54 @@
   const share=$("share-open");
   const link=$("share-url");
   const sharer=$("native-share");
-  const shareStatus=$("share-status");
-  share.addEventListener("click",()=>{
-    link.value=offline?.canonicalUrl??new URL("./", location.href).href;
+  const shareStatus=$("share-status"), shareNote=$("share-explanation");
+  const shareCopy=$("copy"), pageChoice=$("share-page-choice"), stateChoice=$("share-state-choice");
+  let shareKind="page";
+  function shareBlocked() {
+    if(flipping||pending||pendingClear)return "Beende erst das Drehen oder Räumen, damit der Link das fertige Brett enthält.";
+    if(mode==="cpu"&&state.turn===2&&!state.winner&&!state.draws)return "Beende erst den Computerzug. Den Spielseiten-Link kannst du trotzdem teilen.";
+    if(state.draws&&humanClaimWindow())return "Sage zuerst deinen Sieg an oder beende die volle Partie ohne Ansage.";
+    return "";
+  }
+  function refreshSharing() {
+    const isPosition=shareKind==="state";
+    pageChoice.setAttribute("aria-pressed",String(!isPosition));
+    stateChoice.setAttribute("aria-pressed",String(isPosition));
+    let url=new URL(offline?.canonicalUrl??new URL("./",location.href));
+    let note="Ein Link zur Spielseite ohne deinen Spielstand.";
+    if(isPosition) {
+      const blocked=shareBlocked();
+      const position=state.manualVictory&&!state.winner?{...state,actor:0}:state;
+      const hash=blocked?null:globalThis.VierShareState?.encode({kind:"2d",state:position,settings:{palette,starter:starter==="cpu"?2:1}});
+      if(hash){
+        url.hash=hash;
+        note="Der Link enthält Brett, Punkte, Regeln und nächsten Zug. Wer ihn erhält, kann zu zweit weiterspielen und den nächsten Link zurückschicken. Die Geräte synchronisieren sich nicht.";
+      }else{
+        url=null;
+        note=blocked||"Für diese Partie lässt sich gerade kein sicherer Link erzeugen. Die Spielseite kannst du trotzdem teilen.";
+      }
+    }
+    link.value=url?.href??"";
+    shareNote.textContent=note;
+    shareCopy.disabled=!url;
+    sharer.disabled=!url;
     sharer.hidden=typeof navigator.share!=="function";
+  }
+  function pickShare(kind) {
+    shareKind=kind;
     shareStatus.textContent="";
+    refreshSharing();
+  }
+  pageChoice.addEventListener("click",()=>pickShare("page"));
+  stateChoice.addEventListener("click",()=>pickShare("state"));
+  share.addEventListener("click",()=>{
+    sharing=true;
+    pickShare("page");
     modal("share-dialog",share);
+    $("share-dialog").addEventListener("close",()=>{sharing=false;},{once:true});
   });
-  $("copy").addEventListener("click",async()=>{
+  shareCopy.addEventListener("click",async()=>{
+    if(!link.value)return;
     try {
       await navigator.clipboard.writeText(link.value);
       shareStatus.textContent="Link kopiert.";
@@ -750,7 +806,8 @@
     }
   });
   sharer.addEventListener("click",async()=>{
-    try { await navigator.share({title:"Vier4M3",url:link.value}); }
+    if(!link.value)return;
+    try { await navigator.share({title:shareKind==="state"?"Meine Partie in Vier4M3":"Vier4M3",url:link.value}); }
     catch(error) { if(error.name!=="AbortError") shareStatus.textContent="Teilen ging nicht. Kopiere stattdessen den Link."; }
   });
 })();
