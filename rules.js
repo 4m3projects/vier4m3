@@ -4,15 +4,16 @@ const VierRules = (() => {
   const CLASSIC = Object.freeze({ rows: 6, columns: 7, target: 4 });
   const vectors = [[0, 1], [1, 0], [1, 1], [1, -1]];
 
-  function create(config = CLASSIC) {
+  function create(config = CLASSIC, variant = "classic") {
     const { rows, columns, target } = config;
     if (![rows, columns, target].every(Number.isInteger) || rows < 1 || columns < 1 || target < 2 || target > Math.max(rows, columns)) {
       throw new RangeError("Ungültige Spielfeldgröße");
     }
     return {
       rows, columns, target,
+      variant: variant === "rotate" ? "rotate" : "classic", orientation: 0,
       board: Array.from({ length: rows }, () => Array(columns).fill(0)),
-      turn: 1, winner: 0, winning: [], draws: false, moves: 0, last: null
+      turn: 1, winner: 0, winning: [], draws: false, drawReason: null, moves: 0, last: null
     };
   }
 
@@ -39,19 +40,73 @@ const VierRules = (() => {
     return [];
   }
 
-  function play(state, col) {
+  function winningCells(state, player) {
+    const cells = new Map();
+    for (let r=0; r<state.rows; r++) for (let c=0; c<state.columns; c++) {
+      if (state.board[r][c] !== player) continue;
+      for (const [dr, dc] of vectors) {
+        if (state.board[r-dr]?.[c-dc] === player) continue;
+        const line = [];
+        for (let row=r, col=c; state.board[row]?.[col] === player; row+=dr, col+=dc) {
+          line.push([row,col]);
+        }
+        if (line.length >= state.target) for (const point of line) cells.set(point.join(","),point);
+      }
+    }
+    return [...cells.values()];
+  }
+
+  function rotateAndSettle(state) {
+    const board = Array.from({length:state.rows},()=>Array(state.columns).fill(0));
+    let last=null;
+    for (let c=0; c<state.columns; c++) {
+      const col=state.columns-1-c;
+      let target=state.rows-1;
+      for (let r=0; r<state.rows; r++) {
+        const stone=state.board[r][c];
+        if (!stone) continue;
+        board[target][col]=stone;
+        if (state.last?.[0]===r && state.last?.[1]===c) last=[target,col];
+        target--;
+      }
+    }
+    return { ...state, board, last, orientation:(state.orientation+180)%360 };
+  }
+
+  function prepare(state, col) {
     if (state.winner || state.draws) return null;
     const row = landing(state, col);
     if (row < 0) return null;
     const board = state.board.slice();
     board[row] = board[row].slice();
     board[row][col] = state.turn;
-    const next = { ...state, board, moves: state.moves + 1, last: [row,col] };
-    next.winning = lineAt(next, row, col, state.turn);
-    if (next.winning.length) next.winner = state.turn;
-    next.draws = !next.winner && next.moves === state.rows * state.columns;
-    next.turn = 3 - state.turn;
-    return next;
+    const dropped = { ...state, board, moves: state.moves + 1, last: [row,col] };
+    const immediate=lineAt(dropped,row,col,state.turn);
+    if (immediate.length) {
+      const settled={ ...dropped, winner:state.turn, winning:immediate, turn:3-state.turn };
+      return { dropped:settled, settled, rotated:false };
+    }
+    const full=dropped.moves===state.rows*state.columns;
+    if (state.variant !== "rotate") {
+      const settled={ ...dropped, draws:full, drawReason:full?"full":null, turn:3-state.turn };
+      return { dropped:settled, settled, rotated:false };
+    }
+    const rotated=rotateAndSettle(dropped);
+    const one=winningCells(rotated,1);
+    const two=winningCells(rotated,2);
+    const winner=one.length && !two.length ? 1 : two.length && !one.length ? 2 : 0;
+    const both=Boolean(one.length && two.length);
+    const draws=both || (full && !winner);
+    const settled={
+      ...rotated, turn:3-state.turn, winner, draws,
+      drawReason:both?"both":draws?"full":null,
+      winning:both ? [...one,...two] : winner===1 ? one : winner===2 ? two : []
+    };
+    return { dropped, settled, rotated:true };
+  }
+
+  function play(state, col) {
+    return prepare(state,col)?.settled ?? null;
   }
 
   function orderedMoves(state) {
@@ -129,7 +184,7 @@ const VierRules = (() => {
   // Search deeper only off the main thread. The UI can keep the last finished result.
   function deepComputer(state, depth) {
     if (state.winner || state.draws) return null;
-    if (state.rows!==6 || state.columns!==7 || state.target!==4) return computer(state,depth);
+    if (state.variant === "rotate" || state.rows!==6 || state.columns!==7 || state.target!==4) return computer(state,depth);
     if (!state.moves) return 3;
     const order=[3,2,4,1,5,0,6];
     const bottom=order.reduce((a,c)=>a|(1n<<BigInt(c*7)),0n);
@@ -211,6 +266,6 @@ const VierRules = (() => {
     return choice;
   }
 
-  return { CLASSIC, create, landing, play, computer, deepComputer, isStrategic, randomMove };
+  return { CLASSIC, create, landing, play, prepare, computer, deepComputer, isStrategic, randomMove };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = VierRules;

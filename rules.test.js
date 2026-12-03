@@ -72,3 +72,54 @@ test("fünf Stufen mischen Suche und gleichmäßigen Zufall",()=>{
   assert.equal(counts.size,6);
   assert.deepEqual(Array.from(counts.values()),Array(6).fill(100));
 });
+
+test("Drehvariante kehrt die Spalten samt Stapelreihenfolge um",()=>{
+  const config={rows:4,columns:5,target:4};
+  let s=game.create(config,"rotate");
+  let turn=game.prepare(s,1);
+  assert.deepEqual(turn.dropped.last,[3,1]);
+  assert.deepEqual(turn.settled.last,[3,3]);
+  assert.equal(turn.settled.orientation,180);
+  turn=game.prepare(turn.settled,3);
+  assert.deepEqual(turn.dropped.board.map(row=>row[3]),[0,0,2,1]);
+  assert.deepEqual(turn.settled.board.map(row=>row[1]),[0,0,1,2]);
+  assert.deepEqual(turn.settled.last,[3,1]);
+  assert.equal(turn.settled.orientation,0);
+  assert.equal(s.moves,0);
+});
+test("Sieg zuerst vor der Drehung, sonst erneut danach prüfen",()=>{
+  let rotate=moves=>moves.reduce((s,c)=>game.play(s,c),game.create(game.CLASSIC,"rotate"));
+  const before=game.prepare(rotate([2,6,3,0,4,0]),1);
+  assert.equal(before.rotated,false);
+  assert.equal(before.settled.winner,1);
+  assert.equal(before.settled.orientation,0);
+  const after=game.prepare(rotate([1,3,3,4,4,4]),2);
+  assert.equal(after.rotated,true);
+  assert.equal(after.dropped.winner,0);
+  assert.equal(after.settled.winner,1);
+  assert.equal(after.settled.orientation,180);
+  assert.equal(game.deepComputer(rotate([1,3,3,4,4,4]),3),2);
+});
+test("Nach dem Drehen kann die andere Farbe gewinnen oder beide ein Remis auslösen",()=>{
+  const fixture=lines=>{
+    const board=lines.map(r=>Array.from(r,Number));
+    return {...game.create(game.CLASSIC,"rotate"),board,moves:board.flat().filter(Boolean).length};
+  };
+  const other=game.play(fixture(["0020000","1021000","2012010","2012010","1121020","1221010"]),4);
+  assert.equal(other.winner,2);
+  assert.equal(other.draws,false);
+  const both=game.play(fixture(["0000000","0002020","0001212","0002212","0101121","0222112"]),6);
+  assert.equal(both.draws,true);
+  assert.equal(both.drawReason,"both");
+  assert.equal(both.winner,0);
+  assert.ok(both.winning.length>=8);
+  assert.equal(game.play(both,0),null);
+});
+test("Volles Drehfeld zählt erst nach dem Setzen und Drehen als unentschieden",()=>{
+  const p={rows:1,columns:2,target:2};
+  const turn=game.prepare(game.play(game.create(p,"rotate"),1),1);
+  assert.equal(turn.dropped.draws,false);
+  assert.equal(turn.settled.draws,true);
+  assert.equal(turn.settled.drawReason,"full");
+  assert.equal(turn.settled.orientation,0);
+});

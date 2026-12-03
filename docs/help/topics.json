@@ -2,13 +2,17 @@
   "title": "Vier in eine Reihe",
   "steps": [
     "Wähle „Gegen Computer“ oder „Zu zweit“. Zu zweit wechselt ihr euch am selben Gerät ab.",
+    "Unter „Spielvariante“ wählst du „Klassisch“ oder „Mit Drehung“. Beim Wechsel beginnt eine neue Partie.",
     "Tippe auf eine Spalte. Der Stein fällt an die unterste freie Stelle. Eine volle Spalte nimmt keinen Stein mehr an.",
     "Vier eigene Steine waagerecht, senkrecht oder diagonal gewinnen. Ist das Feld voll und niemand hat gewonnen, endet die Runde unentschieden.",
-    "„Neues Spiel“ leert das Brett. Die Einstellung zur Schwierigkeit bleibt für diese Sitzung erhalten."
+    "„Neues Spiel“ leert das Brett. Die Einstellung zur Schwierigkeit bleibt für diese Sitzung erhalten.",
+    "Mit „Letzten Zug zurück“ kannst du die Rücknahme bestätigen. Gegen den Computer kehrst du zum Stand vor deinem letzten eigenen Zug zurück, auch wenn der Computer schon geantwortet hat."
   ],
   "notes": [
+    "Mit Drehung: Gewinnt der neue Stein sofort, endet die Runde ohne Drehung. Sonst dreht sich das Brett um 180°. Alle Steine fallen wieder nach unten. Entsteht danach genau eine Gewinnerfarbe, gewinnt sie; haben beide eine Viererreihe, ist es unentschieden.",
     "Die fünf Computerstufen suchen in 0, 25, 50, 75 oder 100 Prozent ihrer Züge nach einem starken Zug. Sonst wählen sie gleichmäßig aus den freien Spalten. Die höchste Stufe sucht tiefer, ist aber nicht in jeder Stellung nachweisbar perfekt.",
     "Mit Tab erreichst du das Brett. Mit Links/Rechts wechselst du die Spalte, mit Eingabe oder Leertaste wirfst du einen Stein ein.",
-    "Teilen verschickt nur den Link zum Spiel. Es werden keine Spielzüge übertragen."
+    "Teilen verschickt nur den Link zum Spiel. Es werden keine Spielzüge übertragen.",
+    "Unter „Einstellungen“ kannst du die Spielfarben wechseln. Kreis und Raute unterscheiden die Steine auch ohne Farberkennung."
   ]
 }
