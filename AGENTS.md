@@ -29,3 +29,6 @@
 
 - Halte die reine Ansichtsdrehung und das physische Kippen getrennt. Nur Kippen darf den Spielzustand und die Schwerkraft ändern. Prüfe Gewinnreihen in allen 13 eindeutigen Richtungen, Kollisionen, Fall und Tastatur-/Touch-Bedienung. Die Browserfassung und ihr Offline-Download dürfen keine externen Spielanfragen senden.
 
+
+- Bei neuen Würfelregeln müssen Vorschau, Computer und Linkformat denselben Zug abbilden. Volle Ebenen vor dem Abräumen sichtbar lassen. Alte Partielinks weiterhin lesen und neue Regelwerte in den Export aufnehmen.
+

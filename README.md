@@ -19,7 +19,8 @@ Die Offline-Datei enthält Oberfläche, Hilfetexte und Computerlogik. Sie lässt
 
 ## 3D-Würfel
 
-[Zum Würfelspiel](https://4m3projects.github.io/vier4m3/wuerfel.html). Die Kantenlänge ist von 3 bis 7 einstellbar; das Reihenziel von 3 bis 5 passt sich der Größe an. Entscheidend sind gerade Reihen einschließlich Ebenen- und Raumdiagonalen. Seitliches Ziehen ändert nur den Blickwinkel. In der Kippvariante ist das physische Kippen ein eigener Zug und die Kugeln fallen entlang der neuen Schwerkraftrichtung. Es gibt keine Ebenenräumung im Würfel.
+[Zum Würfelspiel](https://4m3projects.github.io/vier4m3/wuerfel.html). Die Kantenlänge ist von 3 bis 7 einstellbar; das Reihenziel von 3 bis 5 passt sich der Größe an. Entscheidend sind gerade Reihen einschließlich Ebenen- und Raumdiagonalen. Seitliches Ziehen ändert nur den Blickwinkel. In der Kippvariante fallen die Kugeln nach dem Kippen zur neuen Unterseite. Wähle 90° in eine von vier Richtungen oder 180° auf den Kopf. Die Drehregel bestimmt, ob du nach jedem nicht abschließenden Wurf kippst oder ob das Kippen einen Wurf ersetzt. Mit „Volle Ebenen räumen“ werden volle waagerechte Ebenen markiert und erst nach Bestätigung entfernt; die Ebenen darüber rutschen nach unten.
 
 Die Würfelregeln und Computersuche werden mit `node --test cube-rules.test.js` geprüft.
+
 
