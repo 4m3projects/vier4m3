@@ -1,19 +1,56 @@
 "use strict";
 
 (() => {
+  // The outcome and the point order are separate: a line can win against a higher score.
+  function showResult(title,list,data,t){
+    const visible=Boolean(data);
+    title.hidden=list.hidden=!visible;
+    if(!visible){title.textContent="";list.replaceChildren();return;}
+    const {winner,winnerName,reason,points,you}=data;
+    const headline=winner?(you?(reason==="points"?t("Du gewinnst nach Punkten!","You win on points!"):t("Du gewinnst!","You win!")):reason==="points"?t(winnerName+" gewinnt nach Punkten!",winnerName+" wins on points!") :
+      t(winnerName+" gewinnt!",winnerName+" wins!")):
+      reason==="both"?t("Unentschieden: mehrere Gewinnreihen","Draw: multiple winning lines"):
+      t("Unentschieden","Draw");
+    if(title.textContent!==headline)title.textContent=headline;
+    list.hidden=!points?.length;
+    if(!points?.length){list.replaceChildren();return;}
+    const ordered=points.slice().sort((a,b)=>b.points-a.points||a.player-b.player);
+    let place=0;
+    const labels=ordered.map(({name,points},i)=>{
+      if(i===0||points!==ordered[i-1].points)place=i+1;
+      return t(place+". "+name+" · "+points+" Punkte",place+". "+name+" · "+points+" points");
+    });
+    if(list.textContent!==labels.join(""))list.replaceChildren(...labels.map(label=>{
+      const li=document.createElement("li");li.textContent=label;return li;
+    }));
+  }
+  globalThis.VierResult={show:showResult};
+  if(!document.getElementById("round-start"))return;
   const root=document.documentElement;
   const start=document.getElementById("round-start"), leave=document.getElementById("round-leave");
   const actions=document.getElementById("round-play-actions");
   const wrap=document.getElementById("round-play");
+  const result=document.getElementById("round-result"), again=document.getElementById("round-again");
+  const end=document.getElementById("round-end"), hint=document.getElementById("round-again-hint");
   const items=[...document.querySelectorAll(".dock .history-button,.dock #share-open,.dock #cube-share-open")].map(node=>{
     const home=document.createComment("Partie-Werkzeug");node.before(home);return {home,node};
   });
-  let active=false, reset=null, leaveHook=null;
+  let active=false, reset=null, leaveHook=null, replay=null, complete=false;
+  function finish(data,remote=false){
+    complete=active&&Boolean(data);
+    result.hidden=!complete;
+    showResult(document.getElementById("round-result-title"),document.getElementById("round-result-points"),
+      complete?data:null,globalThis.VierLanguage.t);
+    hint.hidden=!remote;
+    hint.textContent=globalThis.VierLanguage.t("Für die Revanche tippt ihr auf beiden Geräten auf „Nochmal“.","To replay, select ‘Play again’ on both devices.");
+    root.classList.toggle("round-complete",complete);
+  }
   function show(value){
     active=value;
     root.classList.toggle("round-live",value);
     root.classList.toggle("round-setup",!value);
     wrap.inert=!value;
+    if(!value)finish(false);
     for(const {node,home} of items){
       if(value&&node.parentElement!==actions)actions.append(node);
       if(!value&&node.parentElement===actions)home.after(node);
@@ -23,7 +60,8 @@
     show(false);
     const url=new URL(location.href);
     if(url.hash.startsWith("#partie=")){
-      url.hash="";url.searchParams.delete("play");url.searchParams.delete("seat");
+      url.hash="";
+      for(const key of ["play","seat","mid","p1","p2"])url.searchParams.delete(key);
       try {history.replaceState(null,"",url);}catch{}
     }
     leaveHook?.();
@@ -38,6 +76,14 @@
     leave.focus({preventScroll:true});
   });
   leave.addEventListener("click",stop);
+  end.addEventListener("click",stop);
+  again.addEventListener("click",()=>{
+    if(!complete)return;
+    replay?.();
+    reset?.();
+    window.scrollTo({top:0,behavior:"instant"});
+    (root.classList.contains("code-match")?document.getElementById("friend-toggle"):leave).focus({preventScroll:true});
+  });
   show(false);
-  globalThis.VierRound={show,stop,active:()=>active,bind(onReset,onLeave){ reset=onReset;leaveHook=onLeave; }};
+  globalThis.VierRound={show,stop,finish,active:()=>active,bind(onReset,onLeave,onReplay){ reset=onReset;leaveHook=onLeave;replay=onReplay; }};
 })();

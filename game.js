@@ -141,7 +141,7 @@
     if(won){
       friends.note("W",state.actor);
       markClaim(won);
-      $("reset").focus({preventScroll:true});
+      if(!friends.isReceiving())$("round-again").focus({preventScroll:true});
       return;
     }
     claimFeedback="Keine eigene gültige Reihe zum Ansagen.";
@@ -155,7 +155,7 @@
       friends.note("X",state.actor);
       state={...state,actor:0};
       render();
-      $("reset").focus({preventScroll:true});
+      if(!friends.isReceiving())$("round-again").focus({preventScroll:true});
     }else if(computerWaiting()){
       cpuReleased=true;
       render();
@@ -166,6 +166,14 @@
 
   function render() {
     friends.render();
+    const finished=!!state.winner||(state.draws&&!claimWindow());
+    const playerName=p=>friends.isEnabled()?friends.name(p):mode==="cpu"?
+      (p===1?t("Du","You"):t("Computer","Computer")):colours()[p-1];
+    VierRound.finish(finished?{
+      winner:state.winner,winnerName:playerName(state.winner),you:mode==="cpu"&&state.winner===1,
+      reason:state.finishReason==="points"?"points":state.drawReason,
+      points:state.pointLimit===null?null:state.scores.map((points,i)=>({player:i+1,name:playerName(i+1),points}))
+    }:null,friends.isEnabled());
     ensureGrid();
     $("line-goal").textContent=manualVictory?t(`Sage den Sieg bei ${state.target} eigenen Steinen in einer Reihe an.`,`Claim a win with ${state.target} of your pieces in a row.`):t(`Bring ${state.target} Steine in eine Reihe.`,`Get ${state.target} pieces in a row.`);
     claimButton.hidden=!humanClaimWindow();
@@ -692,7 +700,7 @@
       else rotateButtons.get({L:-90,R:90,U:180}[action])?.click();
     }
   });
-  VierRound.bind(reset,()=>{prefix=null;});
+  VierRound.bind(reset,()=>{friends.leave();prefix=null;},()=>friends.replay());
   if(imported){VierRound.show(true);friends.set(VierFriendCodes.incomingRole(location.search,state.turn),location.search);}
   syncOptions();
   render();

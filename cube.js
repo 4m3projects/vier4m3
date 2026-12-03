@@ -377,6 +377,12 @@
   layer.addEventListener("change",()=>{camera.layer=layer.value==="all"?-1:Number(layer.value);render();});
   function render(){
     friends.render();
+    const playerName=p=>friends.isEnabled()?friends.name(p):mode==="cpu"?
+      (p===1?t("Du","You"):t("Computer","Computer")):colours()[p-1];
+    VierRound.finish(state.winner||state.draw?{
+      winner:state.winner,winnerName:playerName(state.winner),reason:state.drawReason,
+      you:mode==="cpu"&&state.winner===1
+    }:null,friends.isEnabled());
     if($("cube-share").open)refreshShare();
     grid();
     const blocked=!available();
@@ -793,7 +799,7 @@
       }
     }
   });
-  VierRound.bind(reset,()=>{sharedNotice=null;$("cube-shared-note").hidden=true;});
+  VierRound.bind(reset,()=>{friends.leave();sharedNotice=null;$("cube-shared-note").hidden=true;},()=>friends.replay());
   if(!importMatch()){syncOptions();render();schedule();}
 })();
 

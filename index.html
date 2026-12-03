@@ -7,16 +7,16 @@
   <meta name="theme-color" content="#172844">
   <title>Vier4M3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css?v=21">
+  <link rel="stylesheet" href="style.css?v=22">
   <script defer src="rules.js?v=8"></script>
   <script defer src="rotation.js?v=1"></script>
   <script defer src="share-state.js?v=2"></script>
   <script defer src="focus-actions.js?v=2"></script>
-  <script defer src="language.js?v=4"></script>
+  <script defer src="language.js?v=5"></script>
   <script defer src="sound.js?v=3"></script>
-  <script defer src="friend-codes.js?v=5"></script>
-  <script defer src="round-view.js?v=1"></script>
-  <script defer src="game.js?v=25"></script>
+  <script defer src="friend-codes.js?v=6"></script>
+  <script defer src="round-view.js?v=2"></script>
+  <script defer src="game.js?v=26"></script>
 </head>
 <body>
   <header class="top">
@@ -125,6 +125,15 @@
       </label>
       <div class="round-start-row controls"><button type="button" id="round-start">Partie starten</button></div>
       <div id="round-play">
+      <div class="round-result" id="round-result" hidden>
+        <h2 class="round-outcome" id="round-result-title"></h2>
+        <ul class="round-points" id="round-result-points" aria-label="Punktestand" hidden></ul>
+        <div class="round-result-actions controls">
+          <button type="button" id="round-again">Nochmal</button>
+          <button type="button" id="round-end">Partie beenden</button>
+        </div>
+        <p id="round-again-hint" class="hint" hidden></p>
+      </div>
       <div id="scoreboard" class="scoreboard" aria-label="Spielpunkte" hidden>
         <span><span class="marker p1" aria-hidden="true"></span><strong id="score-one">Türkis: 0</strong></span>
         <span><span class="marker p2" aria-hidden="true"></span><strong id="score-two">Violett: 0</strong></span>

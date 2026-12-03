@@ -151,6 +151,7 @@
     return n>>>0;
   }
   const short=n=>n.toString(36).toUpperCase().padStart(7,"0");
+  const replayId=hash=>("r"+short(checksum("replay",hash))+short(hash)).toLowerCase();
   const key=(hash,state,action)=>short(checksum(action+":"+owner(state,action),hash));
   function restore(value){
     if(!Array.isArray(value)||value.length!==6)return null;
@@ -168,7 +169,7 @@
     }
     return {state,hash};
   }
-  const api={players,next,defaultArgs,create,step,owner,mayClaim,parse,checksum,short,key,restore,landing,directions,fullSlices,cube};
+  const api={players,next,defaultArgs,create,step,owner,mayClaim,parse,checksum,short,key,replayId,restore,landing,directions,fullSlices,cube};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   else root.VierThree=api;
 })(globalThis);

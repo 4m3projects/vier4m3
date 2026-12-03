@@ -39,6 +39,9 @@
   function matchKey(position, action, actor, matchId) {
     return matchId?mixedKey(JSON.stringify([position,action,actor,matchId])):position;
   }
+  function replayKey(position, previousId) {
+    return ("r"+mixedKey(previousId+"|"+position+"|first")+mixedKey(position+"|"+previousId+"|second")).toLowerCase();
+  }
   function actionPlayer({state, phasePlayer},action) {
     return action==="W"||action==="X"?state.actor:phasePlayer??state.turn;
   }
@@ -210,7 +213,14 @@
       observer.observe(panel);
       observer.observe(dock);
     }
-    return {render,reset,set,own,allows,isEnabled:()=>!!seat, markLink(url){
+    return {render,reset,set,own,allows,name,isReceiving:()=>receiving,isEnabled:()=>!!seat,replay(){
+      if(seat){
+        const {state,phase}=current();
+        matchId=replayKey(positionKey(kind,state,phase),matchId);
+      }
+    }, leave(){
+      if(seat)set(0);
+    }, markLink(url){
       if(seat){
         url.searchParams.set("play","friend");
         url.searchParams.set("seat",String(other(seat)));
@@ -226,7 +236,7 @@
       last={action,player,code:action+"-"+position(action)};
     }};
   }
-  const api={parse,positionKey,matchKey,incomingRole,actionPlayer,mount};
+  const api={parse,positionKey,matchKey,replayKey,incomingRole,actionPlayer,mount};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   else root.VierFriendCodes=api;
 })(globalThis);
