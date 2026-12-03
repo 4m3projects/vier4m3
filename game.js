@@ -666,7 +666,7 @@
     const target=$("help-content");
     if (target.dataset.ready) return;
     target.textContent="Hilfe wird geladen …";
-    helpPending ||= (offline?Promise.resolve(offline.help):fetch("docs/help/topics.json?v=13").then(response=>{
+    helpPending ||= (offline?Promise.resolve(offline.help):fetch("docs/help/topics.json?v=14").then(response=>{
       if(!response.ok) throw new Error("Hilfe");
       return response.json();
     })).catch(error=>{ helpPending=null; throw error; });
@@ -751,7 +751,7 @@
   const sharer=$("native-share");
   const shareStatus=$("share-status"), shareNote=$("share-explanation");
   const shareCopy=$("copy"), pageChoice=$("share-page-choice"), stateChoice=$("share-state-choice");
-  let shareKind="page";
+  let shareKind="state";
   function shareBlocked() {
     if(flipping||pending||pendingClear)return "Beende erst das Drehen oder Räumen, damit der Link das fertige Brett enthält.";
     if(mode==="cpu"&&state.turn===2&&!state.winner&&!state.draws)return "Beende erst den Computerzug. Den Spielseiten-Link kannst du trotzdem teilen.";
@@ -763,7 +763,7 @@
     pageChoice.setAttribute("aria-pressed",String(!isPosition));
     stateChoice.setAttribute("aria-pressed",String(isPosition));
     let url=new URL(offline?.canonicalUrl??new URL("./",location.href));
-    let note="Ein Link zur Spielseite ohne deinen Spielstand.";
+    let note="Ein Link zum Spiel ohne Spielstand und Einstellungen.";
     if(isPosition) {
       const blocked=shareBlocked();
       const position=state.manualVictory&&!state.winner?{...state,actor:0}:state;
@@ -791,7 +791,7 @@
   stateChoice.addEventListener("click",()=>pickShare("state"));
   share.addEventListener("click",()=>{
     sharing=true;
-    pickShare("page");
+    pickShare("state");
     modal("share-dialog",share);
     $("share-dialog").addEventListener("close",()=>{sharing=false;},{once:true});
   });

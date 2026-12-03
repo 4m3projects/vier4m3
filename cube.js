@@ -310,6 +310,7 @@
   }
   layer.addEventListener("change",()=>{camera.layer=layer.value==="all"?-1:Number(layer.value);render();});
   function render(){
+    if($("cube-share").open)refreshShare();
     grid();
     const blocked=!available();
     if(blocked)selectedDrop=null;
@@ -586,37 +587,46 @@
   }
   window.addEventListener("hashchange",importMatch);
   function matchLink(){
-    if(!shareCodec || turnWork || pendingTilt || fullBoard() || !state.turns)return null;
+    if(!shareCodec || turnWork || pendingTilt || fullBoard() || cpuTurn())return null;
     // The following recipient is the next player. They cannot announce the previous player's victory.
     const snapshot=manualWin&&!state.draw&&!state.winner?{...state,actor:0}:state;
     const hash=shareCodec.encode({kind:"cube",state:snapshot,settings:{palette,starter}});
     return hash ? canonical()+hash : null;
   }
-  let matchUrl=null;
   function refreshShare(){
-    const useMatch=$("cube-share-match").checked&&matchUrl;
-    $("cube-share-url").value=useMatch||canonical();
-    $("cube-share-status").textContent="";
+    const useMatch=$("cube-share-match").checked;
+    const url=useMatch?matchLink():canonical();
+    $("cube-share-url").value=url??"";
+    $("cube-share-copy").disabled=!url;
+    $("cube-native-share").disabled=!url;
+    $("cube-share-hint").textContent=!useMatch?"Ein Link zum Spiel ohne Spielstand und Einstellungen.":
+      url?"Der Link enthält den aktuellen Spielstand, die Regeln und den nächsten Zug, aber keinen Zugverlauf.":
+      turnWork||pendingTilt||fullBoard()?"Beende zuerst den laufenden Zug, um die Partie zu teilen.":
+      cpuTurn()?"Beende erst den Computerzug, um die Partie zu teilen.":
+      "Der aktuelle Spielstand kann nicht als Link geteilt werden.";
   }
   bindModal("cube-share-open","cube-share",()=>{
-    matchUrl=matchLink();
-    $("cube-share-match").disabled=!matchUrl;
-    $("cube-share-match").checked=!!matchUrl;
-    $("cube-share-page").checked=!matchUrl;
-    const hint=$("cube-share-hint");
-    hint.textContent=matchUrl?"Der Link enthält den aktuellen Spielstand, aber keinen Zugverlauf.":
-      turnWork||pendingTilt||fullBoard()?"Beende zuerst den laufenden Zug, um die Partie zu teilen.":
-      !state.turns?"Wirf zuerst eine Kugel ein oder kippe den Würfel, um eine Partie zu teilen.":
-      "Der aktuelle Spielstand kann nicht als Link geteilt werden.";
+    $("cube-share-match").checked=true;
     $("cube-native-share").hidden=typeof navigator.share!=="function";
+    $("cube-share-status").textContent="";
     refreshShare();
   });
-  $("cube-share-choice").addEventListener("change",refreshShare);
+  $("cube-share-choice").addEventListener("change",()=>{
+    $("cube-share-status").textContent="";
+    refreshShare();
+  });
   $("cube-share-copy").addEventListener("click",async()=>{
-    try {await navigator.clipboard.writeText($("cube-share-url").value);$("cube-share-status").textContent="Link kopiert.";}
+    const url=$("cube-share-url").value;
+    if(!url)return;
+    try {await navigator.clipboard.writeText(url);$("cube-share-status").textContent="Link kopiert.";}
     catch {$("cube-share-url").select();$("cube-share-status").textContent="Der Link ist zum Kopieren markiert.";}
   });
-  $("cube-native-share").addEventListener("click",async()=>{try{await navigator.share({title:"Vier4M3 · Würfel",url:$("cube-share-url").value});}catch{}});
+  $("cube-native-share").addEventListener("click",async()=>{
+    const url=$("cube-share-url").value;
+    if(!url)return;
+    const title=$("cube-share-match").checked?"Meine Würfelpartie in Vier4M3":"Vier4M3 · Würfel";
+    try{await navigator.share({title,url});}catch(error){if(error.name!=="AbortError")$("cube-share-status").textContent="Teilen ging nicht. Kopiere stattdessen den Link.";}
+  });
   $("cube-focus-open").addEventListener("click",()=>{
     el.classList.add("focus-mode");
     const result=el.requestFullscreen?.();
