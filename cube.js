@@ -288,7 +288,7 @@
     selectedDrop={x,z};render();
     return selectedDrop;
   }
-  function cubeScrollPlan(){
+  function cubeScrollPlan(includeConfirmation=true){
     const visual=window.visualViewport;
     const edge=visual?.offsetTop||0;
     const top=Math.max(edge,document.querySelector(".top").getBoundingClientRect().bottom)+8;
@@ -296,7 +296,7 @@
     const bottom=Math.min(edge+(visual?.height??innerHeight),(shelf.hidden?document.querySelector(".dock"):shelf).getBoundingClientRect().top)-8;
     const cube=stage.getBoundingClientRect();
     const button=$("cube-direct-confirm");
-    const end=button.closest(".dock")?cube.bottom:Math.max(cube.bottom,button.getBoundingClientRect().bottom);
+    const end=!includeConfirmation||button.closest(".dock")?cube.bottom:Math.max(cube.bottom,button.getBoundingClientRect().bottom);
     const scrolling=document.scrollingElement;
     // Keep the cube and confirmation between the sticky header and the dock.
     const delta=cube.top>=top&&end<=bottom?0:
@@ -750,7 +750,22 @@
     kind:"cube",t,current:()=>({state,phase:turnWork?.phase??""}),
     onEnable:()=>$("cube-mode-local").click(),
     apply(action){
-      if(/^[A-G][1-7]$/.test(action))human({type:"drop",x:action.charCodeAt(0)-65,z:Number(action[1])-1});
+      if(/^[A-G][1-7]$/.test(action)){
+        const x=action.charCodeAt(0)-65,z=Number(action[1])-1;
+        if(!available()||rules.landing(state,x,z)<0)return;
+        // “Play” already confirms this legal move. Do not start a second
+        // preview or delay the position change past code validation.
+        if(document.activeElement===$("friend-in"))$("friend-in").blur();
+        const reveal=()=>{
+          const {y}=cubeScrollPlan(false);
+          if(Math.abs(y-window.scrollY)>2)window.scrollTo({top:y,behavior:"instant"});
+        };
+        reveal();
+        human({type:"drop",x,z});
+        const played=state;
+        // The confirmation may resize the code bar; check its new edge.
+        requestAnimationFrame(()=>{if(state===played&&friends.isEnabled()&&!cubeScrollPlan(false).visible)reveal();});
+      }
       else if(action==="C")clearPhase();
       else if(action==="W")$("cube-claim").click();
       else if(action==="X")$("cube-pass-turn").click();
