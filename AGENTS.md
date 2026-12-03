@@ -53,7 +53,7 @@ Deutsch bleibt die Ausgangssprache; `?lang=en` öffnet 2D oder Würfel auf Engli
 - Einrichtung und laufende Partie sind getrennte Ansichten. Regeln nur vor dem Start ändern; beim Spielen nur nötige Aktionen und ggf. Zugcodes anzeigen. Das Verlassen gibt die unveränderten Regelwerte zur erneuten Auswahl frei.
 - Die Dreierpartie hat eigene Zustandsübergänge in `three-rules.js` und benutzt Geometrie/Schwerkraft aus den gemeinsamen Regeldateien. Ein Spieler behält seine Rolle; gleiche Codes in derselben Reihenfolge führen auf allen drei Geräten zum gleichen Stand. Geprüfte Codes binden an den bisherigen Stand; eine ansagbare Linie gehört dem Spieler des Zuges. Änderungen in 2D/3D, offline, mobil und mit drei Browserkontexten prüfen.
 
-## Gemeinsamer Einstieg „Vier for Me“
+## Gemeinsamer Einstieg „Vier4m3“
 
 - Öffentlich liegen die gemeinsamen 2D-/3D-Reiter und die Konfiguration (2–4 Sitze, davon höchstens alle bis auf einer mit Computer) in `spiel.html`. Öffentliche Einstiegsseiten werden mit `scripts/build-entry.cjs` gebaut. Zwei-Spieler-Links mit `#partie=` werden auf die passende Kompatibilitätsansicht umgeleitet. Alte Dreierlinks `#drei=` bleiben lesbar.
 - Regelgrenzen stehen in `fourme-rules.js`; die Oberfläche muss dieselben Grenzen anwenden. Im Gruppenspiel gehören CPU-Aktionen ausschließlich zum Gerät des Spielleiters. Empfänger führen die eingebetteten Codes nach vollständiger Prüfung aus, berechnen aber keine Computerzüge. Kein Internetserver für die Partie. 2D und 3D, lokale und geteilte Partien, alte Einstiege und Offline-Build abnehmen.

@@ -743,7 +743,7 @@
   $("cube-native-share").addEventListener("click",async()=>{
     const url=$("cube-share-url").value;
     if(!url)return;
-    const title=$("cube-share-match").checked?t("Meine Würfelpartie in Vier4M3","My Vier4M3 cube match"):t("Vier4M3 · Würfel","Vier4M3 · Cube");
+    const title=$("cube-share-match").checked?t("Meine Würfelpartie in Vier4m3","My Vier4m3 cube match"):t("Vier4m3 · Würfel","Vier4m3 · Cube");
     try{await navigator.share({title,url});}catch(error){if(error.name!=="AbortError")$("cube-share-status").textContent=t("Teilen ging nicht. Kopiere stattdessen den Link.","Sharing failed. Copy the link instead.");}
   });
   $("cube-focus-open").addEventListener("click",()=>{
