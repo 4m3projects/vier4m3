@@ -365,6 +365,25 @@
     tile.textContent=String(player);tile.setAttribute("aria-label",player?label(player):t("Leer","Empty"));
     return tile;
   }
+  function readyFlatColumn(action){
+    if(state?.c.kind!=="2d"||state.phase!=="drop")return null;
+    const button=board.querySelector(`button[data-drop="${action}"]`);
+    return button&&!button.disabled?button:null;
+  }
+  board.addEventListener("click",event=>{
+    const action=event.target.closest("[data-board-column]")?.dataset.boardColumn;
+    if(action)readyFlatColumn(action)?.click();
+  });
+  document.addEventListener("keydown",event=>{
+    if(event.defaultPrevented||event.repeat||event.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||
+      !/^[1-8]$/.test(event.key)||document.querySelector("dialog[open]")||
+      event.target.isContentEditable||event.target.closest?.('input,textarea,select,[role="textbox"]'))return;
+    const button=readyFlatColumn(event.key);
+    if(!button)return;
+    event.preventDefault();
+    button.click();
+  });
+
   let flatSize="";
   function drawBoard(){
     const cols=state.columns, rows=state.rows, geometry=rows+"x"+cols;
@@ -383,10 +402,16 @@
     for(const b of board.firstElementChild.children){
       const action=b.dataset.drop;
       b.setAttribute("aria-label",t("Spalte ","Column ")+action);
+      b.setAttribute("aria-keyshortcuts",action);
       b.disabled=state.phase!=="drop"||!mayAct(action)||!R.landing(state,action);
     }
     const hot=new Set(state.wins.map(v=>v.join(","))),clear=new Set(state.phase==="clear"?R.fullSlices(state):[]);
-    board.lastElementChild.replaceChildren(...state.board.flatMap((row,y)=>row.map((p,x)=>stone(p,hot.has(y+","+x),clear.has(y)))));
+    const buttons=board.firstElementChild.children;
+    board.lastElementChild.replaceChildren(...state.board.flatMap((row,y)=>row.map((p,x)=>{
+      const tile=stone(p,hot.has(y+","+x),clear.has(y));
+      if(!buttons[x].disabled)tile.dataset.boardColumn=String(x+1);
+      return tile;
+    })));
   }
   const ns="http://www.w3.org/2000/svg";
   function shape(tag,attrs,parent=svg){
