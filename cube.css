@@ -8,7 +8,7 @@
 .cube-turn{margin:.5rem 0 .4rem}.cube-turn #cube-count{margin-inline-start:auto;white-space:nowrap;color:var(--muted);font-size:.79rem}
 .cube-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:.65rem}
 .cube-stage{position:relative;overflow:hidden;border:1px solid var(--rim);border-radius:.78rem;background:radial-gradient(ellipse at 42% 31%,#344b73,#192944 76%);color:#eaf1ff;isolation:isolate}
-.cube-view{display:block;width:100%;height:auto;touch-action:pan-y pinch-zoom;cursor:grab;user-select:none;-webkit-user-select:none}
+.cube-view{display:block;width:100%;height:auto;touch-action:pinch-zoom;cursor:grab;user-select:none;-webkit-user-select:none}
 .cube-stage.dragging .cube-view{cursor:grabbing}
 .cube-view .net{stroke:#acd0ff;stroke-width:1.15;opacity:.34}
 .cube-view .base{fill:#76a8eb;opacity:.12;stroke:#c7e0ff;stroke-width:1.6}
@@ -26,7 +26,7 @@
 .cube-view-actions{position:absolute;inset:auto .42rem .42rem auto;display:flex;gap:.3rem}
 .cube-view-actions button,.cube-tilts button,.cube-cell{min-width:0;min-height:44px;border:1px solid var(--line);border-radius:.42rem;background:var(--soft);color:var(--ink);font-weight:730}
 .cube-view-actions button{width:44px;background:#1a2c49;color:#f2f6ff;border-color:#7893bd;font-size:1.34rem}
-.cube-view-note{position:absolute;inset:auto auto .58rem .55rem;font-size:.69rem;color:#d4e5ff;pointer-events:none}
+.cube-view-note{position:absolute;inset:.46rem auto auto .55rem;font-size:.69rem;color:#d4e5ff;pointer-events:none}
 .cube-panel{padding:.52rem .6rem .58rem;background:var(--soft);border:1px solid var(--line);border-radius:.72rem;min-width:0}
 .cube-panel h2{margin:0;font-size:1.04rem}.cube-panel p{margin:.15rem 0 .44rem;color:var(--muted);font-size:.79rem}
 #cube-drop-grid{display:grid;grid-template-columns:repeat(var(--cube-size,4),minmax(0,1fr));gap:.22rem}
@@ -44,3 +44,13 @@
 .cube-view .ball.win{stroke:#fff2a1;stroke-width:3}
 .cube-tilts #cube-tilt-confirm{display:block;color:var(--accent);border-color:var(--accent);background:var(--accent-soft);margin-top:.25rem}
 
+
+.cube-manual-toggle{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;font-size:.88rem;color:var(--ink);cursor:pointer}
+.cube-manual-toggle input{width:1.04rem;height:1.04rem;accent-color:var(--accent)}
+.cube-claim-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem .6rem;margin:0 0 .45rem;font-size:.85rem}
+.cube-claim-actions[hidden]{display:none}
+.cube-claim-actions button{min-height:44px;padding:.3rem .58rem;color:var(--ink);border:1px solid var(--line);border-radius:.5rem;background:var(--soft);font-weight:690}
+.cube-claim-actions button:focus-visible,.cube-claim-actions button:hover{border-color:var(--accent);color:var(--accent)}
+.cube-claim-actions #cube-claim-feedback{color:var(--muted)}
+
+.cube-view-actions:focus-visible{outline:2px solid #f2f6ff;outline-offset:3px;border-radius:.42rem}

@@ -34,11 +34,11 @@
     return result;
   }
   function create(options={}) {
-    const {size=4,target=4,variant="classic",starter=1} = options;
+    const {size=4,target=4,variant="classic",starter=1,manualWin=false} = options;
     const validSize = Number.isInteger(size) && size >= 3 && size <= 7 ? size : 4;
     const validTarget = Number.isInteger(target) && target >=3 && target <=5 ? target : 4;
     return {
-      size:validSize,target:Math.min(validSize,validTarget),variant:variant==="tilt"?"tilt":"classic",
+      size:validSize,manualWin:manualWin===true,target:Math.min(validSize,validTarget),variant:variant==="tilt"?"tilt":"classic",
       board:Array(validSize**3).fill(0),turn:starter===2?2:1,winner:0,draw:false,winning:[],last:null,turns:0
     };
   }
@@ -52,7 +52,7 @@
     return -1;
   }
   function legalActions(state) {
-    if (state.winner || state.draw) return [];
+    if (state.winner || state.draw || (state.manualWin && state.board.every(Boolean))) return [];
     const moves=[], n=state.size;
     for (let z=0;z<n;z++) for (let x=0;x<n;x++) if (!at(state,x,n-1,z)) moves.push({type:"drop",x,z});
     if (state.variant==="tilt") for (const direction of tiltDirections) moves.push({type:"tilt",direction});
@@ -86,7 +86,7 @@
     return winners;
   }
   function play(state,action) {
-    if (!action || state.winner || state.draw) return state;
+    if (!action || state.winner || state.draw || (state.manualWin && state.board.every(Boolean))) return state;
     const n=state.size, player=state.turn, geo=geometry(n,state.target);
     let board, last, candidates;
     if (action.type==="drop") {
@@ -103,11 +103,33 @@
       candidates=geo.lines;
     } else return state;
 
+    if (state.manualWin) return {...state,board,last,winner:0,draw:false,winning:[],turn:3-player,turns:state.turns+1};
     const [,one,two]=winningLines(board,candidates);
     const winner=one.size && !two.size ? 1 : two.size && !one.size ? 2 : 0;
     const draw=!winner && (!!one.size || board.every(Boolean));
     const winning=(winner ? Array.from(winner===1?one:two) : draw && one.size ? [...one,...two] : []).map(i=>coordinates(n,i));
     return {...state,board,last,winner,draw,winning,turn:winner||draw?player:3-player,turns:state.turns+1};
+  }
+
+  function ownLine(state,player) {
+    if (player!==1 && player!==2) return [];
+    const indices=new Set();
+    for (const line of geometry(state.size,state.target).lines) {
+      if (line.every(i=>state.board[i]===player)) for (const i of line) indices.add(i);
+    }
+    return [...indices];
+  }
+
+  function claim(state,player) {
+    if (!state.manualWin || state.winner || state.draw || state.last?.player!==player) return state;
+    const line=ownLine(state,player);
+    if (!line.length) return state;
+    return {...state,winner:player,turn:player,winning:line.map(i=>coordinates(state.size,i))};
+  }
+
+  function finishBoard(state) {
+    if (!state.manualWin || state.winner || state.draw || !state.board.every(Boolean)) return state;
+    return {...state,draw:true};
   }
 
   function dropWins(state,x,z,player,y=landing(state,x,z)) {
@@ -118,7 +140,7 @@
 
   function tiltWins(state,direction,player) {
     const next=play(state.turn===player ? state : {...state,turn:player},{type:"tilt",direction});
-    return next.winner===player;
+    return (state.manualWin ? claim(next,player) : next).winner===player;
   }
 
   function countThreats(state,player,limit=Infinity) {
@@ -129,7 +151,7 @@
     return count;
   }
 
-  const api={create,at,landing,legalActions,play,geometry,index,dropWins,countThreats};
+  const api={create,at,landing,legalActions,play,claim,finishBoard,geometry,index,dropWins,countThreats};
   if (typeof module!=="undefined" && module.exports) module.exports=api;
   root.VierCube=api;
 })(globalThis);

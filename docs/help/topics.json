@@ -13,6 +13,7 @@
   ],
   "notes": [
     "„Nach jedem Wurf“: Führt der Wurf sofort zur Gewinnreihe, endet die Runde. Sonst wartet das Brett auf die Drehung. „Statt eines Wurfs“: Du darfst einen Stein einwerfen oder drehen; beides zählt jeweils als ein ganzer Zug. Bei 90° kannst du nach links oder rechts drehen. Das Feld wechselt dabei zwischen sieben und sechs Spalten, und die vorhandenen Steine fallen nach unten. Der Computer zeigt seine gewählte Drehung an und wartet auf deinen Klick. Nach einer Drehung kann jede Farbe gewinnen; bei zwei Gewinnreihen ist es unentschieden. Wenn eine Reihe voll wird, räume sie zuerst ab.",
+    "Mit „Sieg selbst ansagen“ läuft die Partie auch nach einer unbemerkten Gewinnreihe weiter. Nach dem eigenen Zug darfst du „Sieg ansagen“ drücken. Nur die eigene, aktuell sichtbare Reihe zählt. Du kannst vor dem Räumen oder Drehen und nach dem Setzen der Steine ansagen. Ist die Reihe verschwunden oder macht die Gegenseite den nächsten Zug, ist diese Gelegenheit vorbei. Gegen den Computer entscheidest du ausdrücklich, wann er spielen darf. Punkteziele werden weiterhin automatisch gewertet.",
     "Die fünf Computerstufen suchen in 0, 25, 50, 75 oder 100 Prozent ihrer Züge nach einem starken Zug. Sonst wählen sie gleichmäßig aus allen erlaubten Zügen. Die Dreh-KI prüft auch Gewinnreihen nach dem Drehen und sucht mehrere Züge voraus. Sie ist nicht unbesiegbar: Bei vier Steinen und 180° nach jedem Wurf ohne Abräumen ist die startende Person im Vorteil.",
     "Mit Tab erreichst du das Brett. Mit Links/Rechts wechselst du die Spalte, mit Eingabe oder Leertaste wirfst du einen Stein ein.",
     "Teilen verschickt nur den Link zum Spiel. Es werden keine Spielzüge übertragen.",
@@ -23,3 +24,4 @@
     "Über „Offline-Datei herunterladen“ kannst du das ganze Spiel als einzelne HTML-Datei speichern. Eine laufende Partie und ihr Zugverlauf werden nicht mitgespeichert."
   ]
 }
+

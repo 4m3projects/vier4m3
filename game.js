@@ -10,6 +10,7 @@
   const marker = $("turn-token");
   const rotateButtons=new Map([[180,$("rotate")],[-90,$("rotate-left")],[90,$("rotate-right")]]);
   const clearRowButton=$("clear-row");
+  const claimButton=$("claim-victory"), claimContinue=$("claim-continue");
   const settingsKey="vier4m3.game-settings.v1";
   let savedSettings=null;
   try { savedSettings=JSON.parse(localStorage.getItem(settingsKey)); } catch {}
@@ -21,6 +22,9 @@
   let lineTarget=validLineTarget(savedSettings?.lineTarget)?savedSettings.lineTarget:4;
   let level=validLevel(savedSettings?.level)?savedSettings.level:3;
   let clearRows=savedSettings?.clearRows===true;
+  let manualVictory=savedSettings?.manualVictory===true;
+  let cpuReleased=false;
+  let claimFeedback="";
   let points=savedSettings?.points!==false;
   let goal=validGoal(savedSettings?.goal)?savedSettings.goal:300;
   let state=newState();
@@ -96,9 +100,66 @@
     rotateButtons.get(nextRotationButtons()[0])?.focus({preventScroll:true});
   }
 
+  function claimWindow() {
+    return manualVictory && !!state.actor && !state.winner && (!state.draws || state.drawReason==="full") && !flipping;
+  }
+  function humanClaimWindow() {
+    return claimWindow() && (mode==="local" || (state.actor===1 && !cpuReleased));
+  }
+  function computerWaiting() {
+    return manualVictory && mode==="cpu" && state.actor===1 && state.turn===2 && !cpuReleased &&
+      !state.winner && !state.draws && !pending && !pendingClear && !flipping;
+  }
+  function markClaim(won) {
+    cancel();
+    clearMotion();
+    claimFeedback="";
+    state=won;
+    render();
+  }
+  function maybeCpuClaim() {
+    if(mode!=="cpu" || state.actor!==2 || !claimWindow())return false;
+    const won=VierRules.claimVictory(state,2);
+    if(!won)return false;
+    markClaim(won);
+    return true;
+  }
+  function checkClaim() {
+    if(!humanClaimWindow())return;
+    const won=VierRules.claimVictory(state,state.actor);
+    if(won){
+      markClaim(won);
+      $("reset").focus({preventScroll:true});
+      return;
+    }
+    claimFeedback="Keine eigene gültige Reihe zum Ansagen.";
+    render();
+  }
+  claimButton.addEventListener("click",checkClaim);
+  claimContinue.addEventListener("click",()=>{
+    if(!humanClaimWindow())return;
+    claimFeedback="";
+    if(state.draws && state.drawReason==="full"){
+      state={...state,actor:0};
+      render();
+      $("reset").focus({preventScroll:true});
+    }else if(computerWaiting()){
+      cpuReleased=true;
+      render();
+      $("status").focus({preventScroll:true});
+      schedule();
+    }
+  });
+
   function render() {
     ensureGrid();
-    $("line-goal").textContent="Bring "+state.target+" Steine in eine Reihe.";
+    $("line-goal").textContent=manualVictory?"Sage den Sieg bei "+state.target+" eigenen Steinen in einer Reihe an.":"Bring "+state.target+" Steine in eine Reihe.";
+    claimButton.hidden=!humanClaimWindow();
+    claimContinue.hidden=!humanClaimWindow()||(!computerWaiting()&&!state.draws);
+    claimContinue.textContent=state.draws?"Ohne Ansage beenden":"Computer spielen lassen";
+    $("claim-actions").hidden=claimButton.hidden&&claimContinue.hidden;
+    if(!claimButton.hidden && mode==="local")claimButton.setAttribute("aria-label",palettes[palette][state.actor-1]+": Sieg ansagen");
+    else claimButton.removeAttribute("aria-label");
     const width=state.columns;
     board.dataset.orientation=String(state.orientation);
     board.dataset.stage=flipping?"turning":pendingClear?"clearing":pending?"waiting":"ready";
@@ -155,13 +216,17 @@
     }
     else if (state.winner) {
       const byPoints=state.finishReason==="points";
-      if(mode==="cpu") text=state.winner===1?(byPoints?"Du gewinnst nach Punkten!":"Du gewinnst!"):(byPoints?"Der Computer gewinnt nach Punkten.":"Der Computer gewinnt.");
-      else text=palettes[palette][state.winner-1]+(byPoints?" gewinnt nach Punkten!":" gewinnt!");
+      const announced=state.finishReason==="claim";
+      if(mode==="cpu") text=state.winner===1?(byPoints?"Du gewinnst nach Punkten!":announced?"Du hast deinen Sieg angesagt!":"Du gewinnst!"):(byPoints?"Der Computer gewinnt nach Punkten.":announced?"Der Computer hat seinen Sieg angesagt.":"Der Computer gewinnt.");
+      else text=palettes[palette][state.winner-1]+(byPoints?" gewinnt nach Punkten!":announced?" hat den Sieg angesagt!":" gewinnt!");
     }
+    else if (state.draws && humanClaimWindow()) text="Das Feld ist voll. Du kannst einen eigenen Sieg ansagen oder die Partie beenden.";
     else if (state.draws) text=state.drawReason==="both"?("Unentschieden. Beide haben eine Reihe mit "+state.target+" Steinen."):"Unentschieden. Das Feld ist voll.";
+    else if(computerWaiting()) text="Du kannst noch einen Sieg ansagen oder den Computer spielen lassen.";
     else if (mode==="cpu") text=state.turn===1?"Du bist dran.":"Der Computer ist dran …";
     else text=palettes[palette][state.turn-1]+" ist dran.";
     if (!flipping && !pending && !pendingClear && prefix) text=prefix+text;
+    if(claimFeedback&&humanClaimWindow())text=claimFeedback+" "+text;
     if(status.textContent!==text) status.textContent=text;
     $("undo").disabled=!historyStack.length;
     $("redo").disabled=!futureStack.length;
@@ -176,7 +241,7 @@
   }
 
   function newState() {
-    return VierRules.create({...cfg,target:lineTarget},variant,clearRows,{points,goal,angle,rotationPolicy,startingPlayer:mode==="cpu" && starter==="cpu"?2:1});
+    return VierRules.create({...cfg,target:lineTarget},variant,clearRows,{points,goal,angle,rotationPolicy,manualVictory,startingPlayer:mode==="cpu" && starter==="cpu"?2:1});
   }
   function openingTurn() { if(mode==="cpu" && state.turn===2) schedule(); }
 
@@ -197,6 +262,7 @@
     const focus=controls.includes(document.activeElement)||Array.from(rotateButtons.values()).includes(document.activeElement);
     pendingClear={movement,event,afterRotation,player:snapshot.turn};
     state=snapshot;
+    if(maybeCpuClaim())return;
     render();
     if(focus)clearRowButton.focus({preventScroll:true});
   }
@@ -210,6 +276,8 @@
     }
     if (!movement) return;
     if (mode==="local" || previous.turn===1) rememberTurn();
+    cpuReleased=false;
+    claimFeedback="";
     prefix="";
     if(movement.beforeClear) { waitForClear(movement);return; }
     afterDrop(movement);
@@ -219,6 +287,7 @@
     if (!movement.rotated) { prefix=clearMessage(movement.beforeClear);finishTurn(movement.settled); return; }
     pending=movement;
     state=movement.dropped;
+    if(maybeCpuClaim())return;
     render();
     if (controls.includes(document.activeElement)) focusRotation();
   }
@@ -227,6 +296,7 @@
     if(!pendingClear||flipping)return;
     const {movement,event,afterRotation}=pendingClear;
     const focus=document.activeElement===clearRowButton;
+    claimFeedback="";
     pendingClear=null;
     if(afterRotation){
       prefix="Gedreht. "+clearMessage(event);
@@ -241,6 +311,7 @@
   });
 
   function beginRotation(movement) {
+    claimFeedback="";
     pending=null;
     activeRotation=movement;
     const token=++turnEpoch;
@@ -272,6 +343,7 @@
         const movement=VierRules.prepareAction(state,{type:"rotate",direction});
         if(!movement)return;
         rememberTurn(); // Only a human can initiate an optional turn through this button.
+        cpuReleased=false;
         prefix="";
         beginRotation(movement);
       }
@@ -280,8 +352,9 @@
 
   function finishTurn(next) {
     state=next;
+    if(maybeCpuClaim())return;
     render();
-    if (mode==="cpu" && state.turn===2 && !state.winner && !state.draws) schedule();
+    if (mode==="cpu" && state.turn===2 && !state.winner && !state.draws && !computerWaiting()) schedule();
   }
 
   function cancel() {
@@ -297,7 +370,7 @@
     cancel();
     const epoch=revision;
     const position=state;
-    const advanced=VierRules.advancedRotation(position)||position.target!==4;
+    const advanced=position.manualVictory||VierRules.advancedRotation(position)||position.target!==4;
     const possible=advanced?VierRules.actions(position):[];
     const matchAction=action=>possible.find(a=>a.type===action?.type&&a.col===action.col&&a.direction===action.direction);
     delay=setTimeout(() => {
@@ -334,7 +407,7 @@
         return VierRules.computer(position,position.variant==="rotate"?2:3);
       }
       try {
-        let workerUrl="computer.js?v=8";
+        let workerUrl="computer.js?v=9";
         if(offline) {
           if(!offline.workerSource)throw new Error("Offline-Suchcode fehlt");
           workerObjectUrl=URL.createObjectURL(new Blob([offline.workerSource],{type:"text/javascript"}));
@@ -362,6 +435,8 @@
     clearMotion();
     historyStack=[];
     futureStack=[];
+    cpuReleased=false;
+    claimFeedback="";
     state=newState();
     render();
     openingTurn();
@@ -374,7 +449,7 @@
     return Number.isInteger(value) && value>=1 && value<=9999;
   }
   function saveSettings() {
-    try { localStorage.setItem(settingsKey,JSON.stringify({mode,variant,angle,rotationPolicy,lineTarget,level,clearRows,points,goal,starter})); } catch {}
+    try { localStorage.setItem(settingsKey,JSON.stringify({mode,variant,angle,rotationPolicy,lineTarget,level,clearRows,points,goal,starter,manualVictory})); } catch {}
   }
   function syncOptions() {
     $("mode-cpu").setAttribute("aria-pressed",String(mode==="cpu"));
@@ -389,6 +464,7 @@
     $("rotate-policy").value=rotationPolicy;
     $("level").value=String(level);
     $("clear-rows").checked=clearRows;
+    $("manual-victory").checked=manualVictory;
     $("rows-options").hidden=!clearRows;
     $("score-enabled").checked=points;
     $("goal-wrap").hidden=!points;
@@ -417,7 +493,7 @@
     if(!validLevel(choice)) { syncOptions(); return; }
     level=choice;
     saveSettings();
-    if(mode==="cpu" && !flipping && !pending && !pendingClear && state.turn===2 && !state.winner && !state.draws) schedule();
+    if(mode==="cpu" && !flipping && !pending && !pendingClear && state.turn===2 && !state.winner && !state.draws && !computerWaiting()) schedule();
   });
   $("variant").addEventListener("change",()=>{
     const choice=$("variant").value;
@@ -445,6 +521,10 @@
     if(choice!=="optional"&&choice!=="required"){syncOptions();return;}
     if(choice===rotationPolicy)return;
     rotationPolicy=choice;saveSettings();reset();
+  });
+  $("manual-victory").addEventListener("change",()=>{
+    manualVictory=$("manual-victory").checked;
+    saveSettings();reset();
   });
   $("clear-rows").addEventListener("change",()=>{
     clearRows=$("clear-rows").checked;
@@ -521,15 +601,15 @@
     if(activeRotation) {
       const completed=activeRotation;
       if(completed.afterClear) return {
-        state:completed.afterClearState,pending:null,prefix:"",
+        state:completed.afterClearState,pending:null,prefix:"",cpuReleased,
         pendingClear:{
           movement:completed,event:completed.afterClear,afterRotation:true,
           player:completed.afterClearState.turn
         }
       };
-      return {state:completed.settled,pending:null,pendingClear:null,prefix:"Gedreht. "};
+      return {state:completed.settled,pending:null,pendingClear:null,prefix:"Gedreht. ",cpuReleased};
     }
-    return {state,pending,pendingClear,prefix};
+    return {state,pending,pendingClear,prefix,cpuReleased};
   }
   function rememberTurn(){
     historyStack.push(frame());
@@ -541,9 +621,12 @@
     state=restored.state;
     pending=restored.pending;
     pendingClear=restored.pendingClear;
+    cpuReleased=!!restored.cpuReleased;
+    claimFeedback="";
     prefix=message;
+    if(maybeCpuClaim())return;
     render();
-    if(mode==="cpu"&&state.turn===2&&!pending&&!pendingClear&&!state.winner&&!state.draws)schedule();
+    if(mode==="cpu"&&state.turn===2&&!pending&&!pendingClear&&!state.winner&&!state.draws&&!computerWaiting())schedule();
   }
   function moveInHistory(back){
     const from=back?historyStack:futureStack;
@@ -567,7 +650,7 @@
     const target=$("help-content");
     if (target.dataset.ready) return;
     target.textContent="Hilfe wird geladen …";
-    helpPending ||= (offline?Promise.resolve(offline.help):fetch("docs/help/topics.json?v=11").then(response=>{
+    helpPending ||= (offline?Promise.resolve(offline.help):fetch("docs/help/topics.json?v=12").then(response=>{
       if(!response.ok) throw new Error("Hilfe");
       return response.json();
     })).catch(error=>{ helpPending=null; throw error; });
@@ -671,3 +754,4 @@
     catch(error) { if(error.name!=="AbortError") shareStatus.textContent="Teilen ging nicht. Kopiere stattdessen den Link."; }
   });
 })();
+

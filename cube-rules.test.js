@@ -147,3 +147,53 @@ test("CPU odds and cutoff always return legal actions for 3–7",()=>{
   assert.equal(Cube.choose({...Cube.create(),draw:true},5),null);
 });
 
+
+test("manual play keeps completed rows secret and only the last actor can claim",()=>{
+  let s=Cube.create({manualWin:true});
+  for(let i=0;i<3;i++) s=moves(s,[[0,0],[1,0]]);
+  assert.equal(Cube.claim(s,2),s);
+  s=Cube.play(s,drop(0,0));
+  assert.equal(s.winner,0);
+  assert.deepEqual(s.winning,[]);
+  assert.equal(Cube.claim(s,2),s);
+  assert.equal(Cube.claim(s,1).winner,1);
+  assert.equal(Cube.play(s,drop(-1,0)),s);
+  s=Cube.play(s,drop(1,0));
+  assert.equal(Cube.claim(s,1),s);
+  assert.equal(Cube.claim(s,2).winner,2);
+  assert.equal(Cube.claim(s,2).winning.length,4);
+});
+
+test("in manual mode either direction on tilt is checked only upon own claim",()=>{
+  const s=moves(Cube.create({size:3,target:3,variant:"tilt",manualWin:true}),tiltWinSequence);
+  const gift=Cube.play(s,tilt("right"));
+  assert.equal(gift.winner,0);
+  assert.equal(Cube.claim(gift,1),gift); // Actor cannot claim their opponent's row.
+  assert.equal(Cube.claim(gift,2),gift); // Opponent was not the actor.
+  const mine=moves(s,["back","right"]);
+  assert.equal(Cube.claim(mine,2).winner,2);
+  assert.deepEqual(mine.winning,[]);
+  const both=moves(Cube.create({size:3,target:3,variant:"tilt",manualWin:true}),[[0,1],[0,2],[2,0],[2,1],[1,0],[1,2],"forward"]);
+  assert.equal(both.draw,false);
+  assert.equal(Cube.claim(both,1).winner,1);
+  assert.equal(Cube.claim(both,2),both);
+});
+
+test("full manual cube waits for last claim or dismissal before ending",()=>{
+  const s=Cube.create({size:3,target:3,manualWin:true});
+  s.board.fill(1);
+  assert.equal(Cube.legalActions(s).length,0);
+  const filled={...s,last:{player:1}};
+  assert.equal(Cube.claim(filled,1).winner,1);
+  assert.equal(Cube.finishBoard(filled).draw,true);
+  assert.equal(Cube.finishBoard(Cube.claim(filled,1)).draw,false);
+});
+
+test("the manual-mode solver finds its own winning throw without implicitly ending play",()=>{
+  const setup=moves(Cube.create({manualWin:true,starter:2}),[[0,0],[0,3],[1,0],[0,3],[2,0],[1,3]]);
+  const action=Cube.choose(setup,5,{timeMs:1});
+  assert.deepEqual(action,drop(3,0));
+  const result=Cube.play(setup,action);
+  assert.equal(result.winner,0);
+  assert.equal(Cube.claim(result,2).winner,2);
+});
