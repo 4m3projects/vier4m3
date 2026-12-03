@@ -425,3 +425,39 @@ test("Aktionssuche unterscheidet 90°-Richtungen und kann ohne neuen Stein gewin
     assert.equal(search.at(4,{maxNodes:0}),null);
   }
 });
+
+test("Drei, vier und fünf Steine haben unterschiedliche Gewinnlängen auf demselben Brett",()=>{
+  const short=[0,6,1,6,2];
+  const long=[0,6,1,6,2,5,3,5,4];
+  assert.equal(play(short,{rows:6,columns:7,target:3}).winner,1);
+  assert.equal(play(short,{rows:6,columns:7,target:4}).winner,0);
+  assert.equal(play(long.slice(0,-1),{rows:6,columns:7,target:5}).winner,0);
+  const win=play(long,{rows:6,columns:7,target:5});
+  assert.equal(win.winner,1);
+  assert.equal(win.winning.length,5);
+  assert.deepEqual([win.rows,win.columns],[6,7]);
+});
+test("Bei Ziel 5 darf eine Vierergruppe geräumt werden und bringt 32 Punkte",()=>{
+  let state=game.create({rows:6,columns:7,target:5},"classic",true);
+  for(const col of [0,4,1,5,2,6])state=game.play(state,col);
+  const make=game.prepare(state,3);
+  assert.deepEqual(make.beforeClearState.board[5],[1,1,1,1,2,2,2]);
+  assert.deepEqual(make.beforeClearState.scores,[0,0]);
+  assert.deepEqual(make.beforeClear,{count:1,points:[32,12],rows:[5]});
+  assert.deepEqual(make.settled.scores,[32,12]);
+  assert.equal(make.settled.winner,0);
+  assert.equal(make.settled.stones,0);
+});
+test("Ziel bleibt beim Formatwechsel erhalten; Suche nimmt die gewählte Gewinnlänge",()=>{
+  let turn=game.create({rows:6,columns:7,target:5},"rotate",false,{angle:90});
+  turn=game.prepareAction(turn,{type:"drop",col:3,direction:90}).settled;
+  assert.equal(turn.target,5);
+  assert.deepEqual([turn.rows,turn.columns],[7,6]);
+  for(const [target,path,col] of [[3,[0,6,1,6],2],[5,[0,6,1,6,2,5,3,5],4]]) {
+    const state=play(path,{rows:6,columns:7,target});
+    const result=game.createActionSearch(state).at(2);
+    assert.deepEqual(result.action,{type:"drop",col});
+    assert.equal(result.solved,true);
+    assert.equal(game.prepareAction(state,result.action).settled.winning.length,target);
+  }
+});

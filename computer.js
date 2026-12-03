@@ -1,8 +1,8 @@
 "use strict";
-importScripts("rules.js?v=6");
+importScripts("rules.js?v=7");
 self.onmessage = event => {
   const state = event.data;
-  if(VierRules.advancedRotation(state)) {
+  if(VierRules.advancedRotation(state)||state.target!==4) {
     const search=VierRules.createActionSearch(state);
     const deadline=performance.now()+700;
     let last=null;

@@ -17,6 +17,7 @@
   let variant=savedSettings?.variant==="rotate"?"rotate":"classic";
   let angle=savedSettings?.angle===90?90:180;
   let rotationPolicy=savedSettings?.rotationPolicy==="optional"?"optional":"required";
+  let lineTarget=validLineTarget(savedSettings?.lineTarget)?savedSettings.lineTarget:4;
   let level=validLevel(savedSettings?.level)?savedSettings.level:3;
   let clearRows=savedSettings?.clearRows===true;
   let points=savedSettings?.points!==false;
@@ -93,6 +94,7 @@
 
   function render() {
     ensureGrid();
+    $("line-goal").textContent="Bring "+state.target+" Steine in eine Reihe.";
     const width=state.columns;
     board.dataset.orientation=String(state.orientation);
     board.dataset.stage=flipping?"turning":pendingClear?"clearing":pending?"waiting":"ready";
@@ -152,7 +154,7 @@
       if(mode==="cpu") text=state.winner===1?(byPoints?"Du gewinnst nach Punkten!":"Du gewinnst!"):(byPoints?"Der Computer gewinnt nach Punkten.":"Der Computer gewinnt.");
       else text=palettes[palette][state.winner-1]+(byPoints?" gewinnt nach Punkten!":" gewinnt!");
     }
-    else if (state.draws) text=state.drawReason==="both"?"Unentschieden. Beide haben eine Viererreihe.":"Unentschieden. Das Feld ist voll.";
+    else if (state.draws) text=state.drawReason==="both"?("Unentschieden. Beide haben eine Reihe mit "+state.target+" Steinen."):"Unentschieden. Das Feld ist voll.";
     else if (mode==="cpu") text=state.turn===1?"Du bist dran.":"Der Computer ist dran …";
     else text=palettes[palette][state.turn-1]+" ist dran.";
     if (!flipping && !pending && !pendingClear && prefix) text=prefix+text;
@@ -169,7 +171,7 @@
   }
 
   function newState() {
-    return VierRules.create(cfg,variant,clearRows,{points,goal,angle,rotationPolicy,startingPlayer:mode==="cpu" && starter==="cpu"?2:1});
+    return VierRules.create({...cfg,target:lineTarget},variant,clearRows,{points,goal,angle,rotationPolicy,startingPlayer:mode==="cpu" && starter==="cpu"?2:1});
   }
   function openingTurn() { if(mode==="cpu" && state.turn===2) schedule(); }
 
@@ -286,7 +288,7 @@
     cancel();
     const epoch=revision;
     const position=state;
-    const advanced=VierRules.advancedRotation(position);
+    const advanced=VierRules.advancedRotation(position)||position.target!==4;
     const possible=advanced?VierRules.actions(position):[];
     const matchAction=action=>possible.find(a=>a.type===action?.type&&a.col===action.col&&a.direction===action.direction);
     delay=setTimeout(() => {
@@ -323,7 +325,7 @@
         return VierRules.computer(position,position.variant==="rotate"?2:3);
       }
       try {
-        cpuWork=new Worker("computer.js?v=7");
+        cpuWork=new Worker("computer.js?v=8");
         cpuWork.onmessage=event=>{
           if(epoch!==revision) return;
           const {col,action,done}=event.data;
@@ -348,6 +350,7 @@
     render();
     openingTurn();
   }
+  function validLineTarget(value) { return value===3||value===4||value===5; }
   function validLevel(value) {
     return Number.isInteger(value) && value>=1 && value<=5;
   }
@@ -355,7 +358,7 @@
     return Number.isInteger(value) && value>=1 && value<=9999;
   }
   function saveSettings() {
-    try { localStorage.setItem(settingsKey,JSON.stringify({mode,variant,angle,rotationPolicy,level,clearRows,points,goal,starter})); } catch {}
+    try { localStorage.setItem(settingsKey,JSON.stringify({mode,variant,angle,rotationPolicy,lineTarget,level,clearRows,points,goal,starter})); } catch {}
   }
   function syncOptions() {
     $("mode-cpu").setAttribute("aria-pressed",String(mode==="cpu"));
@@ -364,6 +367,7 @@
     $("starter-wrap").hidden=mode!=="cpu";
     $("starter").value=starter;
     $("variant").value=variant;
+    $("line-target").value=String(lineTarget);
     $("rotation-options").hidden=variant!=="rotate";
     $("rotate-angle").value=String(angle);
     $("rotate-policy").value=rotationPolicy;
@@ -407,6 +411,12 @@
     syncOptions();
     saveSettings();
     reset();
+  });
+  $("line-target").addEventListener("change",()=>{
+    const choice=Number($("line-target").value);
+    if(!validLineTarget(choice)){syncOptions();return;}
+    if(choice===lineTarget)return;
+    lineTarget=choice;saveSettings();reset();
   });
   $("rotate-angle").addEventListener("change",()=>{
     const choice=Number($("rotate-angle").value);
@@ -518,7 +528,7 @@
     const target=$("help-content");
     if (target.dataset.ready) return;
     target.textContent="Hilfe wird geladen …";
-    helpPending ||= fetch("docs/help/topics.json?v=9").then(response=>{
+    helpPending ||= fetch("docs/help/topics.json?v=10").then(response=>{
       if(!response.ok) throw new Error("Hilfe");
       return response.json();
     }).catch(error=>{ helpPending=null; throw error; });
@@ -535,7 +545,7 @@
       target.replaceChildren(heading,list,...paragraphs);
       target.dataset.ready="1";
     }).catch(()=>{
-      target.textContent="Wähle eine Spalte. Vier eigene Steine in einer Reihe ergeben den Sieg. In der Drehvariante geht es nach einem nicht siegreichen Wurf erst mit „Brett drehen“ weiter. Die ausführliche Hilfe konnte nicht geladen werden.";
+      target.textContent="Wähle eine Spalte. "+lineTarget+" eigene Steine in einer Reihe ergeben den Sieg. In der Drehvariante geht es nach einem nicht siegreichen Wurf erst mit „Brett drehen“ weiter. Die ausführliche Hilfe konnte nicht geladen werden.";
     });
   }
 
