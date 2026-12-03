@@ -16,10 +16,13 @@ jobs:
       artifact: ${{ steps.pack.outputs.name }}
     steps:
       - uses: actions/checkout@v4
-      - run: node --test rules.test.js cube-rules.test.js share-state.test.js friend-codes.test.js three-rules.test.js scripts/build-offline.test.cjs
+      - run: node --test rules.test.js cube-rules.test.js share-state.test.js friend-codes.test.js three-rules.test.js fourme-rules.test.js scripts/build-offline.test.cjs
       - run: |
           node --check round-view.js
           node --check three.js
+          node --check fourme-rules.js
+          node --check fourme.js
+          node --check scripts/build-entry.cjs
           node --check game.js
           node --check computer.js
           node --check rotation.js
@@ -39,11 +42,13 @@ jobs:
           mkdir -p public/docs
           cp index.html style.css theme.js rules.js rotation.js game.js computer.js share-state.js focus-actions.js language.js sound.js friend-codes.js round-view.js public/
           cp wuerfel.html cube.css cube-rules.js cube-computer.js cube.js public/
-          cp zu-dritt.html three.css three.js three-rules.js public/
+          cp zu-dritt.html three.css three.js three-rules.js spiel.html fourme.js fourme-rules.js public/
+          node scripts/build-entry.cjs public
           cp -r docs/help public/docs/
           node scripts/build-offline.cjs public/Vier4M3-offline.html
           node scripts/build-offline.cjs --cube public/Vier4M3-Wuerfel-offline.html
           node scripts/build-offline.cjs --three public/Vier4M3-Zu-dritt-offline.html
+          node scripts/build-offline.cjs --fourme public/4-for-Me-offline.html
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:

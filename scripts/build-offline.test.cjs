@@ -124,3 +124,14 @@ test("Dreierspiel hat einen eingebetteten Aufbau ohne benötigte Netzressourcen"
   assert.match(html,/class="game-view-switch"/);
   assert.doesNotMatch(html,/<script[^>]+src=|rel="stylesheet"/i);
 });
+
+test("4 for Me enthält die einheitliche Einrichtung sowie Brett, Würfel und Computer ohne nachzuladende Quellen",()=>{
+  const {buildFourMeOffline}=require("./build-offline.cjs");
+  const html=buildFourMeOffline();
+  assert.match(html,/id="fourme-count"/);
+  assert.match(html,/id="fourme-cpu"/);
+  assert.match(html,/id="fourme-2d"/);
+  assert.match(html,/id="fourme-3d"/);
+  assert.match(html,/id="three-cube"/);
+  assert.doesNotMatch(html,/<script[^>]+src=|rel="stylesheet"/i);
+});
