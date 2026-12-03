@@ -6,14 +6,15 @@
   <title>Vier4m3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css?v=24">
-  <link rel="stylesheet" href="three.css?v=21-last-ball">
+  <link rel="stylesheet" href="three.css?v=22-qr">
   <script defer src="rules.js?v=9"></script>
   <script defer src="cube-rules.js?v=4"></script>
   <script defer src="language.js?v=6"></script>
   <script defer src="sound.js?v=3"></script>
   <script defer src="round-view.js?v=4"></script>
   <script defer src="fourme-rules.js?v=2"></script>
-  <script defer src="fourme.js?v=23-last-ball"></script>
+  <script defer src="qr-code.js?v=1"></script>
+  <script defer src="fourme.js?v=24-qr"></script>
 </head>
 <body class="three-page">
   <header class="top">
@@ -175,9 +176,12 @@
           <button type="button" id="three-copy" data-en="Copy">Kopieren</button>
           <button type="button" id="fourme-share-code" data-en="Share" hidden>Teilen</button>
         </div>
+        <div class="fourme-qr-actions">
+        <button type="button" id="fourme-show-qr" class="fourme-code-action" data-en="Show move QR" aria-haspopup="dialog">Zug als QR zeigen</button>
         <button type="button" id="fourme-sent" class="fourme-code-action" data-en="✓ Sent" aria-label="Ich habe den Zugcode gesendet" data-aria-en="I sent the move code">✓ Gesendet</button>
+        </div>
       </div>
-      <form class="friend-field" id="three-receive" hidden><label for="three-in" id="three-in-label">Zugcode eintragen</label><input id="three-in" maxlength="192" spellcheck="false" autocapitalize="characters" autocomplete="off"><button type="submit" data-en="Apply">Übernehmen</button></form>
+      <form class="friend-field" id="three-receive" hidden><label for="three-in" id="three-in-label">Zugcode eintragen</label><input id="three-in" maxlength="192" spellcheck="false" autocapitalize="characters" autocomplete="off"><button type="submit" data-en="Apply">Übernehmen</button><button type="button" id="fourme-scan-qr" data-en="Scan QR" aria-haspopup="dialog">QR scannen</button></form>
       <p id="fourme-code-idle" class="friend-message" hidden></p>
       <button type="button" id="fourme-resend" class="fourme-code-action" data-en="Show last sent code again" hidden>Zuletzt gesendeten Code erneut zeigen</button>
       <p class="friend-message" id="three-notice" role="status"></p>
@@ -227,9 +231,31 @@
   <dialog id="three-invite" aria-labelledby="three-invite-title">
     <div class="dialog-head"><h2 id="three-invite-title" data-en="Share match links">Partielinks teilen</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
     <div class="dialog-body">
-      <p data-en="Send each person only their own link. Then post the move codes in your group chat so everyone else can enter them.">Schick jeder Person nur ihren eigenen Link. Danach postet ihr die Zugcodes im Gruppenchat, damit alle anderen sie übernehmen können.</p>
+      <p data-en="Send each person only their own link, or let them scan their invitation QR. Share later moves in your group chat or show the move QR for everyone to scan.">Schick jeder Person nur ihren eigenen Link oder zeig ihr den passenden Einladungs-QR-Code. Weitere Züge tauscht ihr per Messenger oder als QR-Code aus.</p>
       <div id="three-invite-links"></div>
       <p id="three-invite-notice" role="status"></p>
+    </div>
+  </dialog>
+  <dialog id="fourme-move-qr" aria-labelledby="fourme-move-qr-title">
+    <div class="dialog-head"><h2 id="fourme-move-qr-title" data-en="Move QR">Zug als QR-Code</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
+    <div class="dialog-body">
+      <p data-en="Everyone else opens “Scan QR” in their match. When everyone has scanned, mark the code as sent.">Alle anderen öffnen in ihrer Partie „QR scannen“. Wenn alle gescannt haben, markiere den Code als gesendet.</p>
+      <div id="fourme-move-qr-image"></div>
+      <p id="fourme-move-qr-code" class="hint"></p>
+      <button type="button" id="fourme-qr-sent" class="fourme-code-action" data-en="✓ Everyone scanned">✓ Alle haben gescannt</button>
+    </div>
+  </dialog>
+  <dialog id="fourme-scan-dialog" aria-labelledby="fourme-scan-title">
+    <div class="dialog-head"><h2 id="fourme-scan-title" data-en="Scan move QR">Zug-QR-Code scannen</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
+    <div class="dialog-body">
+      <p data-en="Aim the camera at the other player’s move QR, or choose a photo. Scanning stays on your device.">Halte die Kamera auf den Zug-QR-Code der anderen Person oder wähle ein Foto aus. Der Scan bleibt auf deinem Gerät.</p>
+      <video id="fourme-scan-video" muted playsinline hidden aria-hidden="true"></video>
+      <div class="fourme-qr-actions">
+        <button type="button" id="fourme-scan-camera" class="fourme-code-action" data-en="Start camera">Kamera starten</button>
+        <button type="button" id="fourme-scan-photo" class="fourme-code-action" data-en="Choose photo">Foto auswählen</button>
+        <input id="fourme-qr-file" type="file" accept="image/*" hidden>
+      </div>
+      <p id="fourme-scan-status" class="hint" role="status"></p>
     </div>
   </dialog>
   <dialog id="three-help" aria-labelledby="three-help-title">
@@ -243,6 +269,7 @@
       <p data-en="When previewing a drop, the two guides meet at the ball’s landing height and column. The translucent ball shows the exact spot. Moving the guides does not change the move. In full screen, help and the exit button are in the top-right corner.">Bei der Wurfvorschau markieren beide Schnitte die Höhe und Spalte. Die durchsichtige Kugel zeigt die genaue Stelle. Du kannst die Schnitte verschieben, ohne den Zug zu ändern. Im Vollbild stehen Hilfe und Beenden oben rechts.</p>
       <p data-en="Drag the cube or use the arrows to turn it. The home button between the arrows restores the original angle and zoom and scrolls to the top of the cube. To zoom, use + and − below the cube or spread or pinch two fingers. Hold + or − to keep zooming.">Ziehe den Würfel oder nutze die Pfeile zum Drehen. Das Haus zwischen den Pfeilen setzt Blickwinkel und Zoom zurück und scrollt zur Oberkante des Würfels. Zoome mit + und − unter dem Würfel oder mit zwei Fingern. Halte + oder − gedrückt, um weiterzuzoomen.</p>
       <p data-en="The marked top remains recognizable from below and at high zoom. A short tap on the cube or in the grid only previews a drop. Press and hold the already selected position to drop the ball, or use the Drop button. Moving your finger or zooming cancels the hold. After a match, Play again appears in the fixed top bar.">Die markierte Oberseite bleibt auch von unten und beim Zoomen erkennbar. Ein kurzer Tipp am Würfel oder im Raster zeigt nur die Vorschau. Halte das bereits ausgewählte Feld gedrückt, um einzuwerfen, oder nutze oben „Einwerfen“. Ziehen und Zoomen brechen das Halten ab. Nach Spielende erscheint oben „Nochmal“.</p>
+      <p data-en="Playing together in one room? In the invitation dialog, each player can scan their personal QR with their phone camera. For later moves, the sender selects “Show move QR” and the others use “Scan QR” in their own game. Confirm once everyone has scanned. You can still copy codes for your messenger.">Spielt ihr im selben Raum? Im Einladungsdialog scannt jede Person ihren persönlichen QR-Code mit der Handykamera. Für die Züge tippt der Absender auf „Zug als QR zeigen“, die anderen auf „QR scannen“ in ihrer Partie. Bestätige erst, wenn alle gescannt haben. Die Zugcodes kannst du weiterhin für den Messenger kopieren.</p>
       <p data-en="A turn begins with a drop or a rotation instead. If the rules require a rotation after each drop, confirm it before passing the device or sending the next move code.">Ein Zug beginnt mit einem Einwurf oder einer Drehung statt Einwurf. Ist Drehen nach jedem Einwurf eingestellt, bestätige die Drehung noch in deinem Zug.</p>
       <p data-en="Clearing is always confirmed. With scoring, each piece in a cleared row or layer is worth 1, 2, 4 or more points, depending on its longest horizontal run of the same colour. A unique leader at or above the target wins. Simultaneous lines for different players are a draw.">Räumen wird immer bestätigt. Mit Punkten zählt jeder Stein in einer geräumten Reihe oder Ebene 1, 2, 4 oder mehr Punkte, je nach längster waagerechter Gruppe derselben Farbe. Wer das Ziel erreicht und allein führt, gewinnt. Treffen mehrere gleichzeitig eine Gewinnreihe, ist es unentschieden.</p>
       <p data-en="In variants outside the classic two-player 2D game, levels 1 to 5 use the strategic move in 0%, 25%, 50%, 75% or 100% of turns. Otherwise, the computer chooses a legal move at random. Level 5 looks ahead but is not unbeatable.">Außer im klassischen 2D-Duell wählt der Computer auf Stufe 1 bis 5 in 0, 25, 50, 75 oder 100 Prozent der Fälle den strategisch besten gefundenen Zug. Sonst zieht er zufällig. Stufe 5 rechnet voraus, ist aber nicht unbesiegbar.</p>
