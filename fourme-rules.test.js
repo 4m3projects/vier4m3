@@ -66,3 +66,88 @@ test("Dreierlinks aus der früheren Spielansicht bleiben lesbar",()=>{
   assert.equal(s.state.turn,1);assert.equal(s.state.c.count,3);
   assert.equal(s.hash,require("./three-rules.js").restore(old).hash);
 });
+
+test("Computer auf Stufe 5 verteidigen früh, auch wenn erst der übernächste Spieler droht",()=>{
+  const s=play(R.create(args({count:3,cpu:2,target:3,level:5})),..."6513776");
+  assert.equal(s.turn,2);
+  // Spieler 1 hat zwei benachbarte Steine. Ohne Block wäre Spalte 6 spielbar.
+  const ignored=R.step(s,"4");
+  assert.equal(R.step({...ignored,turn:1},"6").winner,1);
+  assert.equal(R.chooseComputer(s,()=>.5),"6");
+  const next=R.step(s,"6");
+  assert.equal(next.turn,3);
+  assert.ok(R.actions(next).includes(R.chooseComputer(next,()=>.5)));
+});
+
+test("Starker Computer blockiert im Würfel auch am Rand, statt die Mitte zu bevorzugen",()=>{
+  const s=play(R.create(args({kind:"cube",count:3,cpu:2,target:3,level:5})),
+    "C2","C3","B4","C3","C1","D1","B3","B1");
+  assert.equal(s.turn,3);
+  assert.equal(R.step(R.step(s,"B2"),"A4").winner,1);
+  assert.equal(R.chooseComputer(s,()=>.5),"A4");
+});
+
+test("Der Computer sieht eigene Gewinne und gefährliche Kippantworten nach einem Pflichtkippen",()=>{
+  const s=play(R.create(args({kind:"cube",count:3,cpu:2,target:3,level:5,rotation:"required",clear:true})),
+    "C2","R","C4","R","C4","L","B3","B","A4","L");
+  function outcomes(after){
+    if(after.phase==="drop"||after.phase==="done")return [after];
+    return R.actions(after).flatMap(a=>outcomes(R.step(after,a)));
+  }
+  function allowsImmediateWin(move){
+    return outcomes(R.step(s,move)).every(after=>after.winner===1||(
+      after.turn===1&&R.actions(after).some(a=>outcomes(R.step(after,a)).some(w=>w.winner===1))
+    ));
+  }
+  assert.equal(s.turn,3);
+  assert.ok(allowsImmediateWin("D2"));
+  assert.equal(allowsImmediateWin(R.chooseComputer(s,()=>.5)),false);
+  const win=play(R.create(args({kind:"cube",count:4,cpu:3,target:3,level:5}),4),"A1","D1","D2","D3","A1","D1","D2","D3");
+  assert.equal(win.turn,4);
+  assert.equal(R.chooseComputer(win,()=>.5),"A1");
+  assert.equal(R.step(win,"A1").winner,4);
+});
+
+test("Starker Computer spielt in Brett und Würfel auf den Punktsieg nach dem Räumen",()=>{
+  for(const [kind,moves] of [["2d",[..."1754647556724"]],["cube",["B2","B1","B3","A2","A2","A2","B1","C2","B2","B1","A3","A1","C1"]]]){
+    const s=play(R.create(args({kind,size:3,count:3,cpu:2,target:3,level:5,clear:true,goal:3})),...moves);
+    const move=R.chooseComputer(s,()=>.5);
+    const pending=R.step(s,move);
+    assert.equal(pending.phase,"clear",kind);
+    assert.equal(R.chooseComputer(pending,()=>.5),"C",kind);
+    const end=R.step(pending,"C");
+    assert.equal(end.wonBy,"points",kind);
+    assert.equal(end.winner,s.turn,kind);
+  }
+});
+
+test("Schwierigkeit mischt in Varianten zufällige und starke Züge; Stufe 5 verzichtet darauf",()=>{
+  const start=(level)=>play(R.create(args({count:3,cpu:2,target:3,level})),..."6513776");
+  const randomExpected=R.actions(start(1)).at(-1);
+  assert.notEqual(randomExpected,"6");
+  assert.equal(R.chooseComputer(start(1),()=>.999),randomExpected);
+  for(const level of [2,3,4]){
+    assert.equal(R.chooseComputer(start(level),()=>.999),randomExpected);
+    assert.equal(R.chooseComputer(start(level),()=>0),"6");
+  }
+  assert.equal(R.chooseComputer(start(5),()=>.999),"6");
+});
+
+test("Klassisches 2D-Vier-gewinnt mit zwei Spielern verwendet weiter den ursprünglichen Solver",()=>{
+  const flat=require("./rules.js");
+  const s=play(R.create(args({cpu:1,level:5})),..."4453");
+  const p=R.step(s,"2");
+  assert.equal(R.chooseComputer(p,()=>.999),String(flat.deepComputer({...p,moves:p.actions,variant:"classic"},9)+1));
+});
+
+test("Zwei Computer auf Stufe 5 lassen den ersten Spieler nicht ungestört am Rand stapeln",()=>{
+  for(const kind of ["2d","cube"]){
+    let s=R.create(args({kind,count:3,cpu:2,target:3,level:5}));
+    for(let i=0;i<30&&s.phase!=="done";i++){
+      const move=s.turn===1?R.actions(s)[0]:R.chooseComputer(s,()=>{throw new Error("Stufe 5 ist nicht zufällig");});
+      s=play(s,move);
+    }
+    assert.equal(s.phase,"done",kind);
+    assert.ok(s.winner===2||s.winner===3,kind);
+  }
+});
