@@ -98,3 +98,5 @@
 .focus-actions #cube-tilts:has(#cube-tilt-confirm[hidden]) #cube-tilt-label{display:none}
 .focus-actions #cube-tilts:has(#cube-tilt-confirm[hidden]) .cube-tilt-short{display:inline}
 @media(max-width:22rem){.focus-actions .cube-orbit-label{display:none}}
+
+.cube-grid-throw[hidden],#cube-grid-status:empty{display:none}

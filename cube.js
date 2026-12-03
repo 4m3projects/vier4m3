@@ -38,6 +38,13 @@
   let cpuWait=false, cpuPaused=false, claimFeedback="", selectedDrop=null, turnWork=null;
   const tiltNames={left:"links",right:"rechts",forward:"vorn",back:"hinten",over:"auf den Kopf"};
   const chooseGrid=$("cube-drop-grid");
+  const gridInstant=$("cube-grid-instant");
+  const gridKey="vier4m3.cube-grid-instant.v1";
+  gridInstant.checked=read(gridKey)!=="off";
+  gridInstant.addEventListener("change",()=>{
+    save(gridKey,gridInstant.checked?"on":"off");
+    render();
+  });
   const layer=$("cube-layer");
   const svg=$("cube-view"), stage=$("cube-stage");
   const noMotion=matchMedia("(prefers-reduced-motion: reduce)");
@@ -267,17 +274,23 @@
     const c=Math.cos(camera.yaw),s=Math.sin(camera.yaw);
     const x=Math.floor(a*c+depth*s+center+.5),z=Math.floor(-a*s+depth*c+center+.5);
     if(x<0||x>=n||z<0||z>=n)return;
-    if(spot(x,z)>=n){
+    selectDrop(x,z);
+  }
+  function selectDrop(x,z){
+    if(!available())return;
+    if(spot(x,z)>=size){
       selectedDrop=null;render();
       $("cube-direct-status").textContent=spaceName(x,z)+t(" ist voll. Wähle eine andere Spalte."," is full. Choose a different column.");
       return;
     }
     selectedDrop={x,z};render();
   }
-  $("cube-direct-confirm").addEventListener("click",()=>{
+  function confirmDrop(){
     if(!selectedDrop||!available()||spot(selectedDrop.x,selectedDrop.z)>=size)return;
     human({type:"drop",...selectedDrop});
-  });
+  }
+  $("cube-direct-confirm").addEventListener("click",confirmDrop);
+  $("cube-grid-confirm").addEventListener("click",confirmDrop);
   svg.addEventListener("pointerup",e=>{
     const d=camera.drag;
     if(d?.id===e.pointerId&&!d.moves&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)selectSurface(e.clientX,e.clientY);
@@ -303,7 +316,10 @@
       b.addEventListener("mouseleave",()=>{if(document.activeElement!==b){camera.selected=null;queueDraw();}});
       b.addEventListener("focus",preview);
       b.addEventListener("blur",()=>{camera.selected=null;queueDraw();});
-      b.addEventListener("click",()=>human({type:"drop",x,z}));
+      b.addEventListener("click",()=>{
+        if(gridInstant.checked)human({type:"drop",x,z});
+        else selectDrop(x,z);
+      });
       b.addEventListener("keydown",event=>{
         const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
         if(!dir)return;
@@ -330,6 +346,12 @@
     const directMessage=selectedDrop?t(`Spalte ${spaceName(selectedDrop.x,selectedDrop.z)} · landet auf Ebene ${spot(selectedDrop.x,selectedDrop.z)+1}.`,`Column ${spaceName(selectedDrop.x,selectedDrop.z)} · lands on layer ${spot(selectedDrop.x,selectedDrop.z)+1}.`):
       t("Tippe eine Spalte auf der Oberseite des Würfels an.","Select a column on top of the cube.");
     if(directStatus.textContent!==directMessage)directStatus.textContent=directMessage;
+    $("cube-grid-throw").hidden=gridInstant.checked;
+    $("cube-grid-confirm").disabled=!selectedDrop;
+    $("cube-grid-hint").textContent=gridInstant.checked?
+      t("Tippe z. B. auf A1, um direkt einzuwerfen.","Tap A1, for example, to drop immediately."):
+      t("Tippe auf eine Spalte und bestätige mit „Kugel einwerfen“.","Select a column, then confirm with “Drop ball”.");
+    $("cube-grid-status").textContent=selectedDrop?directMessage:"";
     const count=state.board.reduce((n,p)=>p?n+1:n,0);
     const last=state.last;
     let message;
@@ -364,6 +386,8 @@
       const selectText=camera.layer<0?"":` ${t("Ebene","Layer")} ${camera.layer+1}: ${here?colours()[here-1]:t("frei","empty")}.`;
       b.dataset.levelPlayer=String(here);
       b.dataset.directSelected=String(selectedDrop?.x===XX&&selectedDrop?.z===ZZ);
+      if(gridInstant.checked)b.removeAttribute("aria-pressed");
+      else b.setAttribute("aria-pressed",b.dataset.directSelected);
       b.setAttribute("aria-label",y<size?t(`${name}, Einwurf landet auf Ebene ${y+1}.${selectText}`,`${name}, drop lands on layer ${y+1}.${selectText}`):t(`${name}, voll.${selectText}`,`${name}, full.${selectText}`));
       b.disabled=blocked||y>=size;
     }
