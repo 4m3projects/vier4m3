@@ -9,7 +9,7 @@ function entry(mode){
   return `<!doctype html>
 <html lang="de">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vier for Me | 4M3 Spiele</title>
+<title>Vier4m3 | 4M3 Spiele</title>
 <link rel="canonical" href="https://4m3projects.github.io/vier4m3/spiel.html">
 <script>
 "use strict";
@@ -22,7 +22,7 @@ if(!legacy&&mode==="3d")url.searchParams.set("ansicht","3d");
 if(!legacy&&mode==="three")url.searchParams.set("spieler","3");
 location.replace(url);
 </script>
-</head><body><p><a href="./spiel.html">Vier for Me öffnen</a></p></body></html>\n`;
+</head><body><p><a href="./spiel.html">Vier4m3 öffnen</a></p></body></html>\n`;
 }
 for(const [file,mode,legacy] of [["index.html","2d","klassisch.html"],["wuerfel.html","3d","wuerfel-klassisch.html"],["zu-dritt.html","three","zu-dritt-klassisch.html"]]){
   fs.copyFileSync(path.join(root,file),path.join(folder,legacy));

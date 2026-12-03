@@ -70,7 +70,9 @@
     $("fourme-2d").toggleAttribute("aria-current",!cube);
     $("fourme-3d").toggleAttribute("aria-current",cube);
     $(cube?"fourme-3d":"fourme-2d").setAttribute("aria-current","page");
-    document.title=cube?t("Vier for Me 3D-Würfel","Vier for Me 3D Cube")+" | 4M3":"Vier for Me 2D | 4M3";
+    $("fourme-title-prefix").textContent=cube?"4M3 ":"Vier";
+    $("fourme-title-accent").textContent=cube?t("Würfel","Cube"):"4m3";
+    document.title=cube?t("4M3 Würfel","4M3 Cube")+" | Vier4m3":"Vier4m3 | 4M3 Spiele";
   }
   function saveSetup(){
     try{localStorage.setItem(storageKey,JSON.stringify({args:readArgs(),names:setupNames()}));}catch{}

@@ -872,7 +872,7 @@
   });
   sharer.addEventListener("click",async()=>{
     if(!link.value)return;
-    try { await navigator.share({title:shareKind==="state"?t("Meine Partie in Vier4M3","My Vier4M3 match"):"Vier4M3",url:link.value}); }
+    try { await navigator.share({title:shareKind==="state"?t("Meine Partie in Vier4m3","My Vier4m3 match"):"Vier4m3",url:link.value}); }
     catch(error) { if(error.name!=="AbortError") shareStatus.textContent=t("Teilen ging nicht. Kopiere stattdessen den Link.","Sharing failed. Copy the link instead."); }
   });
 })();

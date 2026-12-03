@@ -3,22 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Vier for Me | 4M3 Spiele</title>
+  <title>Vier4m3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css?v=24">
-  <link rel="stylesheet" href="three.css?v=4">
+  <link rel="stylesheet" href="three.css?v=5">
   <script defer src="rules.js?v=9"></script>
   <script defer src="cube-rules.js?v=4"></script>
-  <script defer src="language.js?v=5"></script>
+  <script defer src="language.js?v=6"></script>
   <script defer src="sound.js?v=3"></script>
   <script defer src="round-view.js?v=4"></script>
   <script defer src="fourme-rules.js?v=1"></script>
-  <script defer src="fourme.js?v=3"></script>
+  <script defer src="fourme.js?v=4"></script>
 </head>
 <body class="three-page">
   <header class="top">
     <div class="top-inner">
-      <nav class="crumbs" aria-label="Brotkrümel"><a href="../">4M3</a><span aria-hidden="true">›</span><span aria-current="page">Vier for Me</span></nav>
+      <nav class="crumbs" aria-label="Brotkrümel"><a href="../">4M3</a><span aria-hidden="true">›</span><span aria-current="page">Vier4m3</span></nav>
       <details class="language-control">
         <summary class="tool language-trigger"><span aria-hidden="true" data-language-flag>🇩🇪</span><span data-language-code>DE</span></summary>
         <ul><li><a href="?lang=de" lang="de" hreflang="de">🇩🇪 Deutsch</a></li><li><a href="?lang=en" lang="en" hreflang="en">🇬🇧 English</a></li></ul>
@@ -27,11 +27,11 @@
     </div>
   </header>
   <main>
-    <div class="intro"><p class="eyebrow">4M3 SPIELE</p><h1>Vier <span>for Me</span></h1><p data-en="Four in a row or a faster three. For two to four players.">Vier in einer Reihe oder schnelle Dreier. Für zwei bis vier Spieler.</p></div>
+    <div class="intro"><p class="eyebrow">4M3 SPIELE</p><h1 id="fourme-title"><span id="fourme-title-prefix">Vier</span><span id="fourme-title-accent">4m3</span></h1><p data-en="Four in a row or a faster three. For two to four players.">Vier in einer Reihe oder schnelle Dreier. Für zwei bis vier Spieler.</p></div>
     <nav class="game-view-switch" aria-label="Spielansicht">
-      <a href="#2d" id="fourme-2d" aria-current="page">Vier for Me 2D</a><a href="#3d" id="fourme-3d" data-en="Vier for Me 3D Cube">Vier for Me 3D-Würfel</a>
+      <a href="#2d" id="fourme-2d" aria-current="page">2D</a><a href="#3d" id="fourme-3d">3D</a>
     </nav>
-    <section class="game" aria-label="Vier for Me spielen">
+    <section class="game" aria-label="Vier4m3 spielen">
       <p id="three-error" role="status" hidden></p>
       <form class="three-setup" id="three-setup">
         <input id="three-kind" type="hidden" value="2d">
