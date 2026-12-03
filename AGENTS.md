@@ -32,3 +32,7 @@
 
 - Bei neuen Würfelregeln müssen Vorschau, Computer und Linkformat denselben Zug abbilden. Volle Ebenen vor dem Abräumen sichtbar lassen. Alte Partielinks weiterhin lesen und neue Regelwerte in den Export aufnehmen.
 
+
+## Sprachen
+
+Deutsch bleibt die Ausgangssprache; `?lang=en` öffnet 2D oder Würfel auf Englisch. Beim Umschalten bleiben laufende Partie und URL-Fragment erhalten. Übersetze statische Texte und Beschriftungen in `language.js`, dynamische Meldungen am Aufruf von `VierLanguage.t` sowie beide 2D-Hilfedateien. Teste beide Sprachrichtungen, eine weitergespielte Partie, Partielinks und Offline-Dateien auf Handy und Desktop.

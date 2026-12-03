@@ -24,3 +24,7 @@ Die Offline-Datei enthält Oberfläche, Hilfetexte und Computerlogik. Sie lässt
 Die Würfelregeln und Computersuche werden mit `node --test cube-rules.test.js` geprüft.
 
 
+
+### Deutsch und Englisch
+
+Die Sprachauswahl steht neben der Hilfe und ändert keinen Spielstand. Englisch kann direkt über `?lang=en` aufgerufen werden, auch im Würfelmodus und in Partielinks. Deutsch bleibt die Standardansicht. Die Ein-Datei-Downloads enthalten beide Sprachen und funktionieren ohne Netzverbindung.

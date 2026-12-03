@@ -1,0 +1,28 @@
+{
+  "title": "Get your pieces in a row",
+  "steps": [
+    "Choose “Vs computer” or “Two players”. Two players take turns on the same device.",
+    "Against the computer, choose who makes the first move under “Who starts?”. This does not change your colour. With required rotation, select “Rotate board” after the computer’s opening drop.",
+    "Under “To win”, choose three, four or five pieces. Four is the default. The board starts with seven columns and six rows.",
+    "Under “Game variant”, choose “Classic” or “With rotation”. Changing the variant starts a new match. Rotation also lets you set the angle and rule.",
+    "With “Clear full rows”, a filled row stays on the board until you select “Clear row”. The row is then removed, the pieces above fall and points are awarded. This also applies against the computer. A winning line of the chosen length takes priority.",
+    "Select a column. The piece falls into the lowest empty space. A full column cannot take another piece.",
+    "A line of your pieces wins if it is long enough, horizontally, vertically or diagonally. If the board fills with no winner, the game is drawn.",
+    "“New game” clears the board and keeps your settings. Your browser remembers the game mode, variant, difficulty and who starts after reloading, but the match starts over.",
+    "Use the arrows below to undo or redo a move. Against the computer, your move and its reply go together. If the computer started, its opening piece stays on the board. A new move replaces any undone moves."
+  ],
+  "notes": [
+    "Tap the speaker at the top to toggle the landing sound. Hold it, or focus it and press Down Arrow, to adjust the volume. Your browser remembers both settings.",
+    "Full screen keeps Undo, Redo and any available rotate, clear or claim actions in the bottom bar.",
+    "“After every drop”: A winning drop ends the game. Otherwise, the board waits for a rotation. “Instead of dropping”: Drop or rotate as a complete move. A 90° turn can go left or right, swaps the seven and six sides and lets the pieces fall. The computer displays its chosen rotation and waits for you to confirm. Either colour can win after rotation; two winning lines mean a draw. Clear any full row first.",
+    "With “Claim wins manually”, play continues after an unnoticed winning line. Select “Claim win” after your own move. Only your own line currently on the board counts. Claim before clearing or turning, or after the pieces settle. The chance ends when the line disappears or the other player makes a move. Against the computer, you decide when it can play. Score targets still count automatically.",
+    "The five levels look for a strong move on 0, 25, 50, 75 or 100 percent of turns. Otherwise, they choose randomly from all legal moves. With rotation, the computer checks lines after a turn and looks several moves ahead. It is not unbeatable; the starting player has the advantage with four in a row, required 180° turns and no row clearing.",
+    "Use Tab to reach the board, Left and Right to switch columns, and Enter or Space to drop.",
+    "Open “Settings” to change piece colours. Circles and diamonds also identify the pieces without colour.",
+    "Scoring: A lone piece is worth 1 point, two adjoining pieces of the same colour 4 points and three 12 points. If you play for five, a group of four can also be cleared and is worth 32 points. Each colour scores for its own groups in a cleared row.",
+    "With “Points and points victory”, reaching the target by clearing rows also wins. If both reach it at the same time, the higher score wins; a tie continues. Turn this option off to keep clearing rows but win only by a line.",
+    "Under “Points and target”, choose 100, 300 or an integer from 1 to 9999. Plus and minus change the value by ten; hold a button to repeat or drag the ↕ handle. Changes start a new match.",
+    "Use “Download offline file” to save the game as one HTML file. The current match and move history are not included. Both languages remain available in the downloaded game.",
+    "“Share” selects the current match by default. Choose “Share game only” for the general page. The match link includes the finished position, rules, score and next turn, but not move history. Its recipient can play on another device without an account and send back a new link. Devices do not sync or merge separate copies. The link closes the previous turn, so an unclaimed win cannot be claimed later on the copy."
+  ]
+}

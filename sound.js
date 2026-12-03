@@ -24,7 +24,7 @@
   function render() {
     button.setAttribute("aria-pressed", String(prefs.enabled));
     slider.value = prefs.volume;
-    slider.setAttribute("aria-valuetext", `${prefs.volume} Prozent`);
+    slider.setAttribute("aria-valuetext", `${prefs.volume} ${globalThis.VierLanguage.t("Prozent","percent")}`);
     value.textContent = `${prefs.volume} %`;
   }
   function save() {
@@ -149,6 +149,7 @@
     prefs = read();
     render();
   });
+  document.addEventListener("vier-language-change", render);
   render();
   if (!Audio) control.hidden = true;
 })();
