@@ -103,7 +103,7 @@ const VierRules = (() => {
         scores:state.scores.map((value,i)=>value+points[i]),
         stones:state.stones-indices.length*state.columns,last
       },
-      event:{count:indices.length,points}
+      event:{count:indices.length,points,rows:indices}
     };
   }
 
@@ -139,35 +139,37 @@ const VierRules = (() => {
       const settled={ ...dropped, winner:state.turn, winning:immediate, turn:nextTurn, finishReason:"drop" };
       return { dropped:settled, settled, rotated:false };
     }
-    let beforeClear=null, afterClear=null;
+    let beforeClear=null, afterClear=null, beforeClearState=null, afterClearState=null;
     if(state.clearRows) {
       const clear=clearFullRows(dropped);
+      if(clear.event) beforeClearState=dropped;
       dropped=clear.state;beforeClear=clear.event;
       const winner=beforeClear&&(terminalLines(dropped,"clear")||terminalPoints(dropped));
       if(winner) {
         const settled={...winner,turn:nextTurn};
-        return { dropped:settled, settled, rotated:false, beforeClear };
+        return { dropped:settled, settled, rotated:false, beforeClear, beforeClearState };
       }
     }
     if(state.variant!=="rotate"){
       const full=dropped.stones===state.rows*state.columns;
       const settled={ ...dropped, draws:full, drawReason:full?"full":null, turn:nextTurn };
-      return { dropped:settled, settled, rotated:false, beforeClear };
+      return { dropped:settled, settled, rotated:false, beforeClear, beforeClearState };
     }
     let rotated=rotateAndSettle(dropped);
     const afterRotation=terminalLines(rotated,"rotate");
     if(afterRotation){
-      return { dropped, settled:{...afterRotation,turn:nextTurn}, rotated:true, beforeClear };
+      return { dropped, settled:{...afterRotation,turn:nextTurn}, rotated:true, beforeClear, beforeClearState };
     }
     if(state.clearRows){
       const clear=clearFullRows(rotated);
+      if(clear.event) afterClearState=rotated;
       rotated=clear.state;afterClear=clear.event;
       const winner=afterClear&&(terminalLines(rotated,"rotate-clear")||terminalPoints(rotated));
-      if(winner)return { dropped,settled:{...winner,turn:nextTurn},rotated:true,beforeClear,afterClear };
+      if(winner)return { dropped,settled:{...winner,turn:nextTurn},rotated:true,beforeClear,beforeClearState,afterClear,afterClearState };
     }
     const full=rotated.stones===state.rows*state.columns;
     const settled={ ...rotated,draws:full,drawReason:full?"full":null,turn:nextTurn };
-    return { dropped, settled, rotated:true, beforeClear, afterClear };
+    return { dropped, settled, rotated:true, beforeClear,beforeClearState, afterClear,afterClearState };
   }
 
   function play(state, col) {

@@ -1,5 +1,5 @@
 "use strict";
-importScripts("rules.js?v=4");
+importScripts("rules.js?v=5");
 self.onmessage = event => {
   const state = event.data;
   if(state.clearRows) {

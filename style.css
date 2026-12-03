@@ -81,3 +81,7 @@ fieldset{display:grid;gap:.45rem;background:var(--soft);border:1px solid var(--l
 .scoreboard{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.45rem;margin-top:.55rem;padding:.35rem .5rem;border:1px solid var(--line);border-radius:.55rem;background:var(--soft);font-size:.81rem;font-variant-numeric:tabular-nums}
 .scoreboard>span{display:inline-flex;align-items:center;gap:.35rem}
 .scoreboard .marker{width:.9rem;height:.9rem}.scoreboard #score-target-view{color:var(--muted)}
+
+.board .cell.clear-ready{border-color:var(--glow);box-shadow:inset 0 0 0 2px var(--glow),0 0 5px #ffdf85a8}
+.turn-info.row-actions{min-height:44px;line-height:1.28}
+@media(max-width:26rem){.turn-info #move-count.await-clear{display:none}}
