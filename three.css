@@ -45,6 +45,9 @@
 #three-cube .three-mouth.current{fill:#ffe47c;fill-opacity:.48;stroke:#fff1b1;stroke-width:3}
 .three-camera{margin-top:.35rem}
 .three-camera button{min-width:44px}
+.three-zoom{display:inline-flex;gap:.22rem}
+.three-zoom button{min-height:44px;padding-inline:.35rem}
+#three-zoom-reset{min-inline-size:4em;font-variant-numeric:tabular-nums}
 #three-throw{margin-left:auto}
 .three-code{inset:auto 0 0;padding-bottom:env(safe-area-inset-bottom)}
 .three-remote body{padding-bottom:calc(var(--three-code-height,9rem) + .75rem)}
