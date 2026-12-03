@@ -123,3 +123,83 @@ test("Volles Drehfeld zählt erst nach dem Setzen und Drehen als unentschieden",
   assert.equal(turn.settled.drawReason,"full");
   assert.equal(turn.settled.orientation,0);
 });
+
+const rotation=require("./rotation.js");
+
+function rotationPosition(prefix) {
+  return prefix.reduce((s,c)=>game.play(s,c),game.create(game.CLASSIC,"rotate"));
+}
+test("Drehsuche entspricht dem Regelwerk über gepackte Brettgrenzen",()=>{
+  let seed=193840123, transitions=0;
+  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)|0;return (seed>>>0)/4294967296;};
+  for(let i=0;i<60;i++){
+    let state=rotationPosition([]);
+    while(!state.winner&&!state.draws){
+      const moves=rotation.createSearch(state).inspect();
+      assert.equal(moves.length,Array.from({length:7},(_,c)=>game.landing(state,c)).filter(n=>n>=0).length);
+      for(const m of moves){
+        const reference=game.prepare(state,m.col), settle=reference.settled;
+        const outcome=settle.winner===state.turn?(reference.rotated?"after":"before"):settle.winner?"gift":settle.drawReason||"continue";
+        assert.equal(m.outcome,outcome);
+        if(outcome==="continue")assert.deepEqual(m.board,settle.board);
+        transitions++;
+      }
+      state=game.play(state,game.randomMove(state,random));
+    }
+  }
+  assert.ok(transitions>5000);
+});
+test("Drehsuche erkennt sofortige Gewinne vor und nach dem Drehen",()=>{
+  for(const [prefix,column,outcome] of [
+    [[2,6,3,0,4,0],1,"before"],
+    [[1,3,3,4,4,4],2,"after"]
+  ]){
+    const search=rotation.createSearch(rotationPosition(prefix));
+    const moves=search.inspect();
+    assert.equal(moves.find(m=>m.col===column).outcome,outcome);
+    const best=search.at(3);
+    assert.ok(best.solved);
+    assert.ok(best.score>10000);
+    assert.ok(["before","after"].includes(moves.find(m=>m.col===best.col).outcome));
+  }
+});
+test("Suche im Drehmodus kann abbrechen und ein früheres Ergebnis bleibt gültig",()=>{
+  const state=rotationPosition([3]);
+  const search=rotation.createSearch(state);
+  const completed=search.at(2);
+  assert.ok(game.landing(state,completed.col)>=0);
+  assert.equal(search.at(12,{maxNodes:0}),null);
+  const deep=search.at(8);
+  assert.equal(deep.solved,true);
+  assert.ok(deep.score<0);
+  assert.ok(game.landing(state,deep.col)>=0);
+});
+test("Array-Referenz belegt frühesten erzwingbaren Startvorteil im Drehmodus",()=>{
+  const cache=new Map();
+  function ref(state, remaining){
+    if(state.winner||state.draws)return state.draws?0:state.winner===state.turn?1:-1;
+    if(!remaining)return 0;
+    const key=state.board.map(r=>r.join("")).join("")+"_"+remaining;
+    if(cache.has(key))return cache.get(key);
+    let best=-1;
+    for(const c of [3,2,4,1,5,0,6]){
+      const next=game.play(state,c);
+      if(next)best=Math.max(best,-ref(next,remaining-1));
+      if(best===1)break;
+    }
+    cache.set(key,best);
+    return best;
+  }
+  const empty=rotationPosition([]);
+  assert.equal(ref(empty,6),0);
+  for(let col=0;col<7;col++)assert.equal(-ref(game.play(empty,col),6),1);
+});
+
+test("bei erzwungenem Verlust wählt die Drehsuche die engere Verteidigung",()=>{
+  const state=rotationPosition([0]);
+  assert.equal(game.computer(state,6),3);
+  const result=rotation.createSearch(state).at(5);
+  assert.equal(result.col,6);
+  assert.equal(result.winningReplies,3);
+  assert.ok(result.solved&&result.score<0);
+});

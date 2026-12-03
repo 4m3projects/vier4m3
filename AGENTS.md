@@ -9,3 +9,5 @@
 - Bei der Drehvariante immer zuerst den gelegten Stein auf einen Sieg prüfen, dann nur nach ausdrücklichem Klick auf „Brett drehen“ um 180° drehen und Steine setzen lassen. Blockiere bis dahin weitere Würfe und Computerzüge, behalte aber die bestätigte Rücknahme und den Neustart bei. Nach der Drehung beide Farben prüfen. Der Computer muss dieselbe Transition auswerten. Rücknahme darf weder die Drehung noch einen noch wartenden Computerzug zurücklassen.
 
 - Spielmodus, Spielvariante und Schwierigkeit bleiben nach dem Neuladen lokal gespeichert. Defekte oder unzulässige gespeicherte Werte fallen auf sichere Standards zurück. Der laufende Spielstand und die Zugliste werden nicht gespeichert.
+
+- Die spezialisierte Suche der Drehvariante liegt in `rotation.js`. Die schnellen kompakten Brettdarstellungen müssen bei legalen Zügen dasselbe Ergebnis liefern wie die öffentliche Spiellogik aus `rules.js`. Deckungsgleiche Übergänge, Gewinn vor/nach Drehen, gegnerischer Gewinn und Remis durch beide Reihen testen. Klassische KI nicht ändern, wenn nur die Drehstrategie angepasst wird.
