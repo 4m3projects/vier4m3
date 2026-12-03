@@ -128,12 +128,23 @@ function buildThreeOffline(read=readAsset) {
   });
 }
 
+function fourMeWorkerBody(read){
+  const imports=["rules.js","cube-rules.js","fourme-rules.js"];
+  const source=read("fourme-computer.js").replace(
+    /^importScripts\("rules\.js(?:\?[^"]*)?", "cube-rules\.js(?:\?[^"]*)?", "fourme-rules\.js(?:\?[^"]*)?"\);$/m,""
+  );
+  if(/importScripts\s*\(|import\s*[(\s"'{]/.test(source)){
+    throw new Error("Offline-Vier4m3-Worker enthält einen nicht eingebetteten Import");
+  }
+  return [...imports.map(file=>read(file)),source].join("\n;\n");
+}
+
 function buildFourMeOffline(read=readAsset) {
   return buildPage(read,{
     html:"spiel.html",
     styles:["style.css","three.css"],
     scripts:["theme.js","rules.js","cube-rules.js","language.js","sound.js","round-view.js","fourme-rules.js","fourme.js"],
-    config:{canonicalUrl:fourMeCanonicalUrl},
+    config:{canonicalUrl:fourMeCanonicalUrl,fourMeWorkerSource:fourMeWorkerBody(read)},
   });
 }
 

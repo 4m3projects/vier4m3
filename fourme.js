@@ -11,7 +11,7 @@
   const partButtons=[...document.querySelectorAll("[data-action]")];
   const yawStart=.55, pitchStart=.48;
   let frame=null,state=null,seat=0,host=0,hash=0,notice=null,feedback=null;
-  let previous=[],burst=[],cpuTimer=0,selection=null, yaw=yawStart, pitch=pitchStart, dragging=null, drawRequest=0;
+  let previous=[],burst=[],cpuTimer=0,cpuWorker=null,selection=null, yaw=yawStart, pitch=pitchStart, dragging=null, drawRequest=0;
   let lastStarter=0, setupError=false, moveHistory=[], redoHistory=[];
   const file=globalThis.VierOffline;
   const setupSeats=()=>R.seats(Number($("fourme-count").value));
@@ -132,7 +132,7 @@
     setupError=false;$("three-error").hidden=true;
     const c=rebuilt.state.c;
     if(mySeat&&!R.humans(c).includes(mySeat))return false;
-    clearTimeout(cpuTimer);
+    cancelComputer();
     frame=data;state=rebuilt.state;hash=rebuilt.hash;seat=mySeat;host=data[6]??0;lastStarter=data[2];
     previous=[];burst=[];moveHistory=[];redoHistory=[];notice=null;feedback=null;input.value="";selection=null;yaw=yawStart;pitch=pitchStart;
     $("three-past").open=false;
@@ -214,14 +214,14 @@
       b.textContent=t("Starten als ","Start as ")+(setupNames()[p-1]||t("Spieler ","Player ")+p);
       b.addEventListener("click",()=>{
         $("three-role").close();
-        if(start(p)){clearTimeout(cpuTimer);$("three-share").click();}
+        if(start(p)){cancelComputer();$("three-share").click();}
       });
       return b;
     }));
     modal("three-role",$("three-join"));
   });
   $("three-end").addEventListener("click",()=>{
-    clearTimeout(cpuTimer);
+    cancelComputer();
     applySetup(frame[3],frame[4]);state=null;seat=host=0;stripInvite();render();
     window.scrollTo({top:0,behavior:"instant"});$("fourme-count").focus({preventScroll:true});
   });
@@ -248,14 +248,41 @@
     if(!s||s.phase==="done"||seat&&seat!==host)return false;
     return R.isComputer(s.c,s.turn)||(R.mayClaim(s)&&R.isComputer(s.c,s.actor)&&Boolean(R.step(s,"W")));
   }
-  function scheduleComputer(){
+  function cancelComputer(){
     clearTimeout(cpuTimer);
+    cpuWorker?.terminate();
+    cpuWorker=null;
+  }
+  function scheduleComputer(){
+    cancelComputer();
     if(!cpuAllowed(state)||$("three-invite").open)return;
     const position=state;
+    const current=()=>state===position&&!$("three-invite").open;
+    const play=action=>{if(action&&current())apply(action,false,true);};
     cpuTimer=setTimeout(()=>{
-      if(state!==position||$("three-invite").open)return;
-      const action=R.chooseComputer(position);
-      if(action)apply(action,false,true);
+      if(!current())return;
+      let worker,blobUrl;
+      const fallback=()=>{if(current())play(R.chooseComputer(position));};
+      try{
+        if(file){
+          if(!file.fourMeWorkerSource){fallback();return;}
+          blobUrl=URL.createObjectURL(new Blob([file.fourMeWorkerSource],{type:"text/javascript"}));
+        }
+        worker=new Worker(blobUrl??new URL("./fourme-computer.js?v=1",location.href));
+        cpuWorker=worker;
+        const finish=()=>{
+          if(cpuWorker!==worker)return false;
+          worker.terminate();cpuWorker=null;
+          return true;
+        };
+        worker.onmessage=event=>{if(finish())play(event.data);};
+        worker.onerror=event=>{event.preventDefault();if(finish())fallback();};
+        worker.postMessage(position);
+      }catch{
+        cancelComputer();fallback();
+      }finally{
+        if(blobUrl)URL.revokeObjectURL(blobUrl);
+      }
     },matchMedia("(prefers-reduced-motion: reduce)").matches?70:230);
   }
   $("three-invite").addEventListener("close",scheduleComputer);
@@ -277,7 +304,7 @@
   function traverse(back){
     const from=back?moveHistory:redoHistory,to=back?redoHistory:moveHistory;
     if(!state||seat||!from.length||(back&&!moveHistory.some(x=>!x.computer)))return;
-    clearTimeout(cpuTimer);
+    cancelComputer();
     do {
       const saved=from.pop();
       const action=back?frame[5].pop():saved.action;

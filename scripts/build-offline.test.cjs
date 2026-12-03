@@ -135,3 +135,20 @@ test("4 for Me enthält die einheitliche Einrichtung sowie Brett, Würfel und Co
   assert.match(html,/id="three-cube"/);
   assert.doesNotMatch(html,/<script[^>]+src=|rel="stylesheet"/i);
 });
+
+test("Vier4m3 berechnet Computerzüge im eingebetteten Worker ohne Netzimport",()=>{
+  const {buildFourMeOffline}=require("./build-offline.cjs");
+  const bootstrap=buildFourMeOffline().match(/<script>\n(globalThis\.VierOffline = .*?;)\n<\/script>/s);
+  const scope={postMessage:action=>{scope.action=action;}};
+  vm.createContext(scope);
+  const {VierOffline}=vm.runInContext(bootstrap[1]+"\nglobalThis",scope);
+  assert.doesNotMatch(VierOffline.fourMeWorkerSource,/importScripts\(/);
+  scope.self=scope;
+  vm.runInContext(VierOffline.fourMeWorkerSource,scope);
+  for(const kind of ["2d","cube"]){
+    const R=scope.VierFourMe;
+    const state=R.create([kind,4,3,"off",90,false,0,false,"mint",3,2,5],2);
+    scope.onmessage({data:state});
+    assert.ok(R.actions(state).includes(scope.action));
+  }
+});

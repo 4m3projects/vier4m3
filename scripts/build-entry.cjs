@@ -28,3 +28,4 @@ for(const [file,mode,legacy] of [["index.html","2d","klassisch.html"],["wuerfel.
   fs.copyFileSync(path.join(root,file),path.join(folder,legacy));
   fs.writeFileSync(path.join(folder,file),entry(mode));
 }
+fs.copyFileSync(path.join(root,"fourme-computer.js"),path.join(folder,"fourme-computer.js"));

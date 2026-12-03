@@ -200,35 +200,146 @@
     if(s.c.rotation==="optional")list.push(...directions(s));
     return list;
   }
-  function settleCpu(s,actor){
-    if(s.c.manual&&s.actor===actor&&mayClaim(s)){
-      const won=step(s,"W");
-      if(won)return won;
-    }
-    if(s.turn!==actor||s.phase==="drop"||s.phase==="done")return s;
-    let best=null,priority=-Infinity;
-    for(const a of actions(s)){
-      const nextState=step(s,a);
-      if(!nextState)continue;
-      const v=settleCpu(nextState,actor);
-      const n=v.winner===actor?1e6:v.winner?-1e6:(v.scores[actor-1]-s.scores[actor-1])*10;
-      if(n>priority){priority=n;best=v;}
-    }
-    return best??s;
-  }
-  function evaluation(s,actor){
-    if(s.winner)return s.winner===actor?1e8:-1e8;
-    if(s.draw)return 0;
-    let score=(s.scores[actor-1]-Math.max(...s.scores.filter((_,i)=>i!==actor-1)))*8;
-    const c=s.c,center=c.kind==="2d"?(s.columns-1)/2:(s.size-1)/2;
-    if(c.kind==="2d"){
-      for(let y=0;y<s.rows;y++)for(let x=0;x<s.columns;x++){
-        if(s.board[y][x]===actor)score+=4-.8*Math.abs(x-center);
+  const flatLines=new Map();
+  function linesFor(s){
+    if(s.c.kind==="cube")return cube.geometry(s.size,s.c.target).lines;
+    const {rows,columns,target}=s,key=[rows,columns,target].join("x");
+    if(!flatLines.has(key)){
+      const lines=[];
+      for(let y=0;y<rows;y++)for(let x=0;x<columns;x++)for(const [dy,dx] of [[0,1],[1,0],[1,1],[1,-1]]){
+        const ey=y+(target-1)*dy,ex=x+(target-1)*dx;
+        if(ey>=rows||ex<0||ex>=columns)continue;
+        lines.push(Array.from({length:target},(_,i)=>(y+i*dy)*columns+x+i*dx));
       }
-    }else for(let z=0;z<s.size;z++)for(let x=0;x<s.size;x++)for(let y=0;y<s.size;y++){
-      if(cube.at(s,x,y,z)===actor)score+=4-.55*(Math.abs(x-center)+Math.abs(z-center));
+      flatLines.set(key,lines);
     }
-    return score;
+    return flatLines.get(key);
+  }
+
+  const WIN=1e7;
+  function utilities(s){
+    const c=s.c,count=c.count;
+    if(s.phase==="done"){
+      return seats(count).map(p=>s.winner===p?WIN:s.winner?-WIN:0);
+    }
+    const isFlat=c.kind==="2d";
+    const board=isFlat?s.board.flat():s.board;
+    const raw=s.scores.map(value=>value*12+(c.goal&&value>=c.goal?150:0));
+    const reachable=new Uint8Array(board.length);
+    const center=isFlat?(s.columns-1)/2:(s.size-1)/2;
+    if(isFlat){
+      for(let x=0;x<s.columns;x++){
+        const y=flat.landing(s,x);
+        if(y>=0)reachable[y*s.columns+x]=1;
+      }
+      for(let y=0;y<s.rows;y++)for(let x=0;x<s.columns;x++){
+        const p=board[y*s.columns+x];if(p)raw[p-1]+=1-.16*Math.abs(x-center);
+      }
+    }else{
+      const n=s.size;
+      for(let x=0;x<n;x++)for(let z=0;z<n;z++){
+        const y=cube.landing(s,x,z);
+        if(y>=0)reachable[cube.index(n,x,y,z)]=1;
+        for(let i=0;i<n;i++){
+          const p=board[cube.index(n,x,i,z)];
+          if(p)raw[p-1]+=1-.12*(Math.abs(x-center)+Math.abs(z-center));
+        }
+      }
+    }
+    const threats=new Uint8Array(board.length);
+    const unique=Array(count).fill(0);
+    for(const line of linesFor(s)){
+      let p=0,stones=0,available=0,gap=-1;
+      for(const i of line){
+        const stone=board[i];
+        if(!stone){
+          if(reachable[i]){available++;gap=i;}
+        }else if(p&&stone!==p){p=0;break;}
+        else{p=stone;stones++;}
+      }
+      if(!p)continue;
+      if(stones===line.length-1&&available===1){
+        // Count distinct drops, not lines. One move may close several lines.
+        const bit=1<<(p-1);
+        if(!(threats[gap]&bit)){threats[gap]|=bit;unique[p-1]++;}
+      }else if(stones<line.length){
+        raw[p-1]+=(stones===1?.37:stones===2?2.5:9)*(available?1.8:.35);
+      }
+    }
+    for(const p of seats(count)){
+      const n=unique[p-1];
+      if(!n)continue;
+      const wait=(p-s.turn+count)%count;
+      // The next player can take their win immediately; a later seat's
+      // playable threat still matters even with intervening players.
+      raw[p-1]+=(wait===0?1400:wait===1?290:230)*n+(n>1?170:0);
+    }
+    return raw.map((own,i)=>{
+      let strongest=0,total=0;
+      for(let j=0;j<count;j++)if(j!==i){strongest=Math.max(strongest,raw[j]);total+=raw[j];}
+      return own-.72*strongest-.12*total;
+    });
+  }
+
+  function computerSearch(s,choices,random){
+    const isFlat=s.c.kind==="2d",expensive=!isFlat&&s.c.size>=6;
+    const chained=s.c.rotation==="required";
+    const cache=new WeakMap();
+    function value(position){
+      if(!cache.has(position))cache.set(position,utilities(position));
+      return cache.get(position);
+    }
+    // Complete mandatory phases with the same rule transitions used by the
+    // board, using the active player's preference for the rotation direction.
+    function settle(position,actor){
+      if(position.phase==="done")return position;
+      if(position.c.manual&&position.actor===actor&&mayClaim(position)){
+        const won=step(position,"W");
+        if(won)return won;
+      }
+      if(position.turn!==actor||position.phase==="drop")return position;
+      let best=null,priority=-Infinity;
+      for(const action of actions(position)){
+        const result=settle(step(position,action),actor);
+        const score=value(result)[actor-1];
+        if(score>priority){priority=score;best=result;}
+      }
+      return best??position;
+    }
+    function rank(position,list=actions(position)){
+      const actor=position.turn;
+      return list.map(a=>{
+        const after=settle(step(position,a),actor);
+        return {a,after,scores:value(after)};
+      }).sort((a,b)=>b.scores[actor-1]-a.scores[actor-1]);
+    }
+    function search(position,remaining,width){
+      if(position.phase==="done"||remaining===0)return value(position);
+      const actor=position.turn-1,ordered=rank(position);
+      if(!ordered.length)return value(position);
+      if(remaining===1||ordered[0].scores[actor]>=WIN)return ordered[0].scores;
+      let best=null;
+      for(const option of ordered.slice(0,width)){
+        const scores=search(option.after,remaining-1,width);
+        if(!best||scores[actor]>best[actor])best=scores;
+      }
+      return best;
+    }
+    const actor=s.turn-1, ordered=rank(s,choices);
+    if(ordered[0].scores[actor]>=WIN)return ordered[0].a;
+    const width=isFlat?ordered.length:expensive&&chained?4:6;
+    const depth=isFlat?3:!expensive&&!chained?2:1;
+    // Compare future positions for every shortlisted entry to the same depth.
+    // The shallow score breaks ties, rather than systematically favouring
+    // the first column. Draws and delayed losses remain below wins.
+    let best=null;
+    for(const option of ordered.slice(0,width)){
+      const future=search(option.after,depth,isFlat?3:2)[actor];
+      const shortTerm=option.scores[actor];
+      const score=future+(Math.abs(future)<WIN?.09*shortTerm:0)+random()*.01;
+      if(!best||score>best.score)best={a:option.a,score};
+    }
+    return best.a;
   }
   function chooseComputer(s,random=Math.random){
     if(s.phase==="done")return null;
@@ -237,7 +348,7 @@
     const choices=actions(s);
     if(!choices.length)return null;
     if(choices.length===1)return choices[0];
-    const level=s.c.level, me=s.turn;
+    const level=s.c.level;
     if(level===1)return choices[Math.floor(random()*choices.length)];
     // Use the original bounded classic solver where its two-player assumptions apply.
     if(s.c.count===2&&s.c.kind==="2d"&&s.c.target===4&&s.c.rotation==="off"&&!s.c.clear&&!s.c.manual&&s.phase==="drop"){
@@ -245,25 +356,10 @@
       if(level>=4)return String(flat.deepComputer(classic,level===5?9:7)+1);
       return String(flat.computer(classic,level===3?4:2)+1);
     }
-    const scored=choices.map(a=>{
-      const after=settleCpu(step(s,a),me);
-      return {a,after,value:evaluation(after,me)+random()*.2};
-    }).sort((a,b)=>b.value-a.value);
-    if(scored[0].value>1e7||level===2)return scored[0].a;
-    const shortlist=scored.slice(0,level===5?12:level===4?8:5);
-    for(const option of shortlist){
-      const after=option.after;
-      if(after.winner||after.draw)continue;
-      // Penalise giving the next seat an immediate winning reply; work is capped.
-      for(const a of actions(after)){
-        const reply=step(after,a);
-        if(reply?.winner===after.turn||(reply?.c.manual&&reply.actor===after.turn&&step(reply,"W")?.winner===after.turn)){
-          option.value-=1e6;break;
-        }
-      }
-    }
-    shortlist.sort((a,b)=>b.value-a.value);
-    return shortlist[0].a;
+    // Away from the classic two-player solver, difficulty is the chance
+    // of choosing the strongest available strategy instead of a random move.
+    if(level<5&&random()>=(level-1)/4)return choices[Math.floor(random()*choices.length)];
+    return computerSearch(s,choices,random);
   }
   const api={seats,next,targets,humans,computers,isComputer,controller,actions,chooseComputer,defaultArgs,create,step,owner,mayClaim,parse,checksum,short,key,replayId,restore,landing,directions,fullSlices,cube};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
