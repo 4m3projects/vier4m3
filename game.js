@@ -284,6 +284,7 @@
       movement={...movement,alternatives};
     }
     if (!movement) return;
+    globalThis.VierSound?.drop();
     if (mode==="local" || previous.turn===1) rememberTurn();
     cpuReleased=false;
     claimFeedback="";
@@ -666,7 +667,7 @@
     const target=$("help-content");
     if (target.dataset.ready) return;
     target.textContent="Hilfe wird geladen …";
-    helpPending ||= (offline?Promise.resolve(offline.help):fetch("docs/help/topics.json?v=15").then(response=>{
+    helpPending ||= (offline?Promise.resolve(offline.help):fetch("docs/help/topics.json?v=16").then(response=>{
       if(!response.ok) throw new Error("Hilfe");
       return response.json();
     })).catch(error=>{ helpPending=null; throw error; });

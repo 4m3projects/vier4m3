@@ -23,6 +23,7 @@ jobs:
           node --check rotation.js
           node --check theme.js
           node --check focus-actions.js
+          node --check sound.js
           node --check cube-rules.js
           node --check cube-computer.js
           node --check cube.js
@@ -33,7 +34,7 @@ jobs:
         run: |
           echo "name=github-pages-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
           mkdir -p public/docs
-          cp index.html style.css theme.js rules.js rotation.js game.js computer.js share-state.js focus-actions.js public/
+          cp index.html style.css theme.js rules.js rotation.js game.js computer.js share-state.js focus-actions.js sound.js public/
           cp wuerfel.html cube.css cube-rules.js cube-computer.js cube.js public/
           cp -r docs/help public/docs/
           node scripts/build-offline.cjs public/Vier4M3-offline.html

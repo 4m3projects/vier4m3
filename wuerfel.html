@@ -7,13 +7,14 @@
   <meta name="theme-color" content="#172844">
   <title>Vier4M3 · Würfel</title>
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
   <link rel="stylesheet" href="cube.css?v=7">
   <script defer src="cube-rules.js?v=3"></script>
   <script defer src="cube-computer.js?v=3"></script>
   <script defer src="share-state.js?v=2"></script>
   <script defer src="focus-actions.js?v=1"></script>
-  <script defer src="cube.js?v=8"></script>
+  <script defer src="sound.js?v=1"></script>
+  <script defer src="cube.js?v=9"></script>
 </head>
 <body class="cube-page">
   <header class="top">
@@ -22,6 +23,15 @@
         <a href="../" aria-label="4M3-Startseite">4M3</a><span aria-hidden="true">›</span><a href="../infos/projekte/spiele/">Spiele</a><span aria-hidden="true">›</span><a href="./">Vier4M3</a><span aria-hidden="true">›</span><span aria-current="page">Würfel</span>
       </nav>
       <button class="tool help-open" type="button" id="cube-help-open" aria-label="Hilfe" title="Hilfe" aria-haspopup="dialog">?</button>
+      <div id="sound-control" class="sound-control">
+        <button id="sound-toggle" class="tool sound-toggle" type="button" aria-label="Spielton" aria-pressed="true" aria-expanded="false" aria-controls="sound-panel" aria-keyshortcuts="ArrowDown" title="Spielton an/aus · Lautstärke: lange drücken oder Pfeil nach unten">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="sound-speaker" d="M4 10h4l4-4v12l-4-4H4z"/><path class="sound-waves" d="M15 9a4 4 0 0 1 0 6m2.5-8a7 7 0 0 1 0 10"/><path class="sound-mute" d="m15.5 10 5 5m0-5-5 5"/></svg>
+        </button>
+        <div id="sound-panel" class="sound-panel" hidden>
+          <label for="sound-volume">Lautstärke <output id="sound-value" for="sound-volume">45 %</output></label>
+          <input id="sound-volume" type="range" min="0" max="100" step="1" value="45">
+        </div>
+      </div>
       <button class="tool focus-only exit" type="button" id="cube-focus-exit" aria-label="Vollbild verlassen" title="Vollbild verlassen">×</button>
     </div>
   </header>
@@ -163,6 +173,7 @@
       <h3>Sieg selbst ansagen</h3>
       <p>Ist die Option eingeschaltet, zeigt das Spiel keine fertige Reihe an. Sobald du geworfen oder gekippt hast, kannst du mit „Sieg ansagen“ prüfen, ob du eine eigene passende Reihe hast. Sobald jemand den nächsten gültigen Zug macht, ist diese Gelegenheit vorbei. Während des Räumens oder des Pflichtkippens gehört der Zug noch derselben Person. Gegen den Computer gibst du den Zug mit „Computer spielen lassen“ frei. Der Computer kann seinen eigenen Sieg ebenfalls ansagen.</p>
       <h3>Partie über einen Link weiterspielen</h3>
+      <p>Tippe auf den Lautsprecher neben dem Fragezeichen, um den Landeton an- oder auszuschalten. Halte ihn gedrückt oder drücke bei fokussiertem Symbol Pfeil nach unten, um die Lautstärke einzustellen.</p>
       <p>Im Vollbild findest du unten Vor und Zurück sowie die gerade verfügbaren Aktionen zum Kippen, Räumen, Einwerfen und Sieg ansagen. Die Pfeile zum Ändern der Ansicht bleiben beim Würfel.</p>
       <p>Wähle unten „Teilen“ und kopiere den Link zur aktuellen Partie. Die andere Person öffnet den Link, spielt ihren Zug und sendet dir ihren neuen Partielink zurück. Das ist kein Live-Mehrspielermodus. Die aktuelle Partie ist vorausgewählt. Der Partielink enthält Spielstand und Spielregeln, keinen Zugverlauf. Mit „Nur das Spiel teilen“ verschickst du den allgemeinen Link.</p>
       <h3>Computer und Verlauf</h3>
