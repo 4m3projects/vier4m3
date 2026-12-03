@@ -59,7 +59,7 @@
     $("three-join").disabled=count-cpu<2;
     const hint=$("fourme-group-hint");
     hint.hidden=count-cpu>=2;
-    hint.textContent=t("Für ein Gruppenspiel braucht ihr mindestens zwei Menschen.","A group game needs at least two people.");
+    hint.textContent=t("Für ein Messenger-Spiel braucht ihr mindestens zwei Menschen.","A messenger game needs at least two people.");
     for(const option of $("three-target").options){
       option.hidden=option.disabled=!targets.includes(Number(option.value));
     }
