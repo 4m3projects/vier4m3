@@ -45,6 +45,8 @@
 #three-cube .three-mouth.current{fill:#ffe47c;fill-opacity:.48;stroke:#fff1b1;stroke-width:3}
 .three-camera{margin-top:.35rem}
 .three-camera button{min-width:44px}
+.three-camera-tools{display:inline-flex;align-items:center;gap:.45rem;max-width:100%}
+#three-ball-filter{min-height:44px;min-inline-size:6.25rem;padding-inline:.35rem;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:.5rem;font:inherit;font-size:.85rem}
 .three-zoom{display:inline-flex;gap:.22rem}
 .three-zoom button{min-height:44px;padding-inline:.35rem}
 #three-zoom-reset{min-inline-size:4em;font-variant-numeric:tabular-nums}
