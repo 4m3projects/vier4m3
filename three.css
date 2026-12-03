@@ -100,3 +100,24 @@ html.three-remote{scroll-padding-bottom:calc(var(--three-code-height,9rem) + .5r
 #three-home-view{display:inline-grid;place-items:center;padding:.3rem}
 #three-home-view svg{display:block;width:21px;height:21px}
 #three-cube .three-ball.three-on-layer:not(.three-hot){stroke:#fff4b6;stroke-width:3}
+/* Common 4M3 controls in setup; keep only gameplay actions in a local match. */
+#fourme-dock .dock-inner{width:min(100%,52rem);flex-wrap:nowrap;overflow-x:auto}
+#fourme-dock .tool svg{fill:none;stroke-width:1.8}
+#fourme-dock .fourme-history svg{stroke-width:2.5}
+#fourme-dock .tool:disabled{opacity:.48}
+.fourme-dock-center{display:flex;flex:1;align-items:center;justify-content:center;gap:inherit}
+.three-active:not(.three-remote) #fourme-dock{display:block}
+.three-active #fourme-dock .fourme-global,.fourme-full #fourme-dock .fourme-global{display:none}
+.three-active:not(.three-remote) body{padding-bottom:var(--fourme-dock-space,calc(64px + env(safe-area-inset-bottom)))}
+html.three-active:not(.three-remote){scroll-padding-bottom:var(--fourme-dock-space,64px)}
+.fourme-full :is(.top,.intro){display:none}
+#fourme-fullscreen .fourme-contract,.fourme-full #fourme-fullscreen .fourme-expand{display:none}
+.fourme-full #fourme-fullscreen .fourme-contract{display:inline}
+#fourme-focus-actions:not(:has(#three-moves > button:not([hidden]))){display:none}
+#fourme-focus-actions #three-moves{width:min(100%,52rem);margin-inline:auto;padding:.22rem .5rem .42rem;justify-content:center}
+#fourme-share-link{width:100%;margin-block:.2rem .55rem}
+.fourme-share-options{display:grid;gap:.22rem}
+.fourme-share-options label{display:flex;align-items:center;gap:.45rem;min-height:44px}
+@media(max-width:370px){
+  .three-page .crumbs{gap:.3rem;font-size:.88rem}
+}
