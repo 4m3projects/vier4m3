@@ -1,9 +1,9 @@
 # Vier4M3: Hinweise für Änderungen
 
-- Folge dem [4M3-Projektstandard](https://github.com/4m3projects/4m3projects.github.io/blob/main/docs/4m3-projektstandard.md).
+- Lies vor Änderungen die gemeinsamen Anweisungen im 4M3-Hauptrepository. Folge dem [4M3-Projektstandard](https://github.com/4m3projects/4m3projects.github.io/blob/main/docs/4m3-projektstandard.md).
 - Vier4M3 bleibt browserbasiert. Keine externen Spieldienste, Konten, Tracking, Schriftarten oder Skripte hinzufügen. „Teilen“ wählt in 2D und 3D die aktuelle Partie mit Spielstand und Spieleinstellungen voraus. Bei einem offenen Zug kein stiller Wechsel zum allgemeinen Seitenlink. „Nur das Spiel teilen“ wählt den Seitenlink ausdrücklich.
 - Neue Regelvarianten als klar getrennte Spieloptionen ergänzen und mit `node --test rules.test.js` abdecken. Offline-fähige Spielzüge und die Suche im Web Worker nicht blockieren. Beim Neustart laufende Computerzüge abbrechen.
-- Hilfetexte liegen unter `docs/help/topics.json`, optionale Bilder unter `docs/help/images/`. Hilfetexte erst beim Öffnen laden. Im Dialog bleibt × oben rechts stehen, nur der Inhalt scrollt. Mit Escape schließen und den Fokus zurückgeben.
+- Hilfetexte liegen unter `docs/help/topics.json`, optionale Bilder unter `docs/help/images/`. Hilfetexte erst beim Öffnen laden.
 - Auf Handy und Desktop beide Modi prüfen: Start, Züge, Gewinn, Neustart und Spielwechsel während des Computerzugs. Veröffentlichte Bedienung an der echten Pages-URL prüfen.
 
 - Bei der Drehvariante immer zuerst den gelegten Stein auf einen Sieg prüfen, dann nur nach ausdrücklichem Klick auf „Brett drehen“ um 180° drehen und Steine setzen lassen. Blockiere bis dahin weitere Würfe und Computerzüge, behalte aber die bestätigte Rücknahme und den Neustart bei. Nach der Drehung beide Farben prüfen. Der Computer muss dieselbe Transition auswerten. Rücknahme darf weder die Drehung noch einen noch wartenden Computerzug zurücklassen.
@@ -36,3 +36,10 @@
 ## Sprachen
 
 Deutsch bleibt die Ausgangssprache; `?lang=en` öffnet 2D oder Würfel auf Englisch. Beim Umschalten bleiben laufende Partie und URL-Fragment erhalten. Übersetze statische Texte und Beschriftungen in `language.js`, dynamische Meldungen am Aufruf von `VierLanguage.t` sowie beide 2D-Hilfedateien. Teste beide Sprachrichtungen, eine weitergespielte Partie, Partielinks und Offline-Dateien auf Handy und Desktop.
+
+
+## Dialoge
+
+- Die [gemeinsamen Dialogregeln im 4M3-Hauptrepo](https://github.com/4m3projects/4m3projects.github.io/blob/main/docs/4m3-projektstandard.md) gelten für alle Dialoge: Einstellungen, Hilfe, Teilen und Offline-Download.
+- Verwende einen festen Kopf mit Titel und sichtbarem × oben rechts (mindestens 44 × 44 CSS-Pixel, lokalisierter zugänglicher Name „Schließen“/„Close“). Nur der Inhalt darunter scrollt, nicht der Kopf und nicht die dahinterliegende Seite.
+- Escape schließt, der Fokus kehrt zur auslösenden Schaltfläche zurück. Beim Öffnen liegt der Fokus auf ×. Prüfe lange Inhalte und Kontraste mobil sowie am Desktop in Hell und Dunkel, auf Deutsch und Englisch und im Offline-Download.

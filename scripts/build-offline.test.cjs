@@ -102,3 +102,15 @@ test("Spielton und Lautstärkeregler sind in beide Offline-Versionen eingebaut",
     assert.ok(html.indexOf('globalThis.VierSound = {drop}') < html.indexOf('globalThis.VierSound?.drop()'));
   }
 });
+
+test("Jeder Offline-Dialog hat einen benannten Kopf mit X und einen separaten Inhalt", () => {
+  for (const html of [buildOffline(), buildCubeOffline()]) {
+    const dialogs = [...html.matchAll(/<dialog([^>]*)>([\s\S]*?)<\/dialog>/g)];
+    assert.equal(dialogs.length, 4);
+    for (const [, attributes, body] of dialogs) {
+      assert.match(attributes, /aria-labelledby="/);
+      assert.match(body, /<div class="dialog-head">[\s\S]*?<form method="dialog">[\s\S]*?<button[^>]+aria-label="Schließen"[^>]*>×<\/button>/);
+      assert.match(body, /<div class="dialog-body">/);
+    }
+  }
+});

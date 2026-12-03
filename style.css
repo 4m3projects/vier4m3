@@ -47,7 +47,7 @@ main{width:min(calc(100% - 1.35rem),37.5rem);margin-inline:auto;padding-top:clam
 dialog[open]{display:flex;flex-direction:column;width:min(40rem,calc(100% - 2rem));max-height:90vh;max-height:90dvh;margin:min(5vh,2rem) auto auto;padding:0;overflow:hidden;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:.9rem;box-shadow:var(--shadow)}
 dialog::backdrop{background:#091122aa}body:has(dialog[open]){overflow:hidden}
 .dialog-head{display:flex;align-items:center;justify-content:space-between;flex:none;gap:.5rem;padding:.6rem 1rem;border-bottom:1px solid var(--line)}
-.dialog-head h2{margin:0;font-size:1.15rem}.dialog-head .close,.tool.exit{font-size:1.55rem;line-height:1}
+.dialog-head>form{flex:none;margin:0}.dialog-head h2{min-width:0;margin:0;font-size:1.15rem;overflow-wrap:anywhere}.dialog-head .close,.tool.exit{font-size:1.55rem;line-height:1}
 .dialog-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:1rem}.dialog-body h3,.dialog-body p:first-child{margin-top:0}.dialog-body li+li{margin-top:.35rem}
 fieldset{display:grid;gap:.45rem;background:var(--soft);border:1px solid var(--line);border-radius:.55rem;padding:.45rem .7rem}.dialog-body input[type=url]{display:block;width:100%;min-height:44px;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:.4rem;padding:.4rem}
 .share-actions{display:flex;gap:.45rem;margin-top:.5rem;flex-wrap:wrap}#share-status:empty{display:none}
