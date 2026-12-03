@@ -3,10 +3,11 @@
   const root = document.documentElement;
   const slot = document.getElementById("focus-actions");
   const dock = slot.closest(".dock");
-  const actions = [...document.querySelectorAll("[data-focus-action]")].map(node => {
+  const history = dock.querySelector(".focus-history");
+  const actions = [...document.querySelectorAll("[data-focus-action],.dock .history-button")].map(node => {
     const home = document.createComment("Spielaktion");
     node.before(home);
-    return {node, home};
+    return {node, home, target: node.classList.contains("history-button") ? history : slot};
   });
 
   function measure() {
@@ -19,9 +20,9 @@
 
   globalThis.VierFocusActions = enabled => {
     root.classList.toggle("focus-mode", enabled);
-    for (const {node, home} of actions) {
-      if (enabled && node.parentElement !== slot) slot.append(node);
-      if (!enabled && node.parentElement === slot) home.after(node);
+    for (const {node, home, target} of actions) {
+      if (enabled && node.parentElement !== target) target.append(node);
+      if (!enabled && node.parentElement === target) home.after(node);
     }
     measure();
   };

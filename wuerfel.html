@@ -7,12 +7,12 @@
   <meta name="theme-color" content="#172844">
   <title>Vier4M3 · Würfel</title>
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css?v=12">
-  <link rel="stylesheet" href="cube.css?v=8">
+  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="cube.css?v=9">
   <script defer src="cube-rules.js?v=3"></script>
   <script defer src="cube-computer.js?v=3"></script>
   <script defer src="share-state.js?v=2"></script>
-  <script defer src="focus-actions.js?v=1"></script>
+  <script defer src="focus-actions.js?v=2"></script>
   <script defer src="sound.js?v=1"></script>
   <script defer src="cube.js?v=10"></script>
 </head>
@@ -105,7 +105,7 @@
             <button type="button" id="cube-clear-confirm">Ebene räumen</button>
           </div>
           <div id="cube-tilts" data-focus-action class="cube-tilts" role="group" aria-label="Würfel kippen" hidden>
-            <strong id="cube-tilt-label">Statt einzuwerfen: Würfel kippen</strong><button type="button" id="cube-tilt-confirm" hidden>Kippen bestätigen</button>
+            <strong class="cube-tilt-short" aria-hidden="true">Kippen</strong><strong id="cube-tilt-label">Statt einzuwerfen: Würfel kippen</strong><button type="button" id="cube-tilt-confirm" hidden>Kippen bestätigen</button>
             <div id="cube-tilt-choices">
               <button type="button" data-tilt="left" aria-label="Würfel nach links kippen">← links</button>
               <button type="button" data-tilt="right" aria-label="Würfel nach rechts kippen">rechts →</button>
@@ -145,8 +145,9 @@
     </section>
   </main>
   <nav class="dock" aria-label="Werkzeuge und Spielaktionen">
-    <div id="focus-actions" class="focus-actions" role="group" aria-label="Aktuelle Spielaktionen"></div>
     <div class="dock-inner">
+      <div id="focus-actions" class="focus-actions" role="group" aria-label="Aktuelle Spielaktionen"></div>
+      <div class="focus-history" role="group" aria-label="Zugverlauf"></div>
       <a class="tool" href="../infos/projekte/spiele/" aria-label="4M3: Spiele" title="Zur Spieleübersicht"><strong>4M3</strong></a>
       <button class="tool" type="button" id="settings-open" aria-label="Einstellungen" title="Einstellungen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 3h4l.5 2.4 1.5.9 2.3-.8 2 3.5-1.8 1.6v1.8l1.8 1.6-2 3.5-2.3-.8-1.5.9-.5 2.4h-4l-.5-2.4-1.5-.9-2.3.8-2-3.5 1.8-1.6v-1.8L3.7 9l2-3.5 2.3.8 1.5-.9z"/><circle cx="12" cy="11.5" r="2.7"/></svg></button>
       <button class="tool history-button" type="button" id="cube-undo" aria-label="Zug zurück" title="Zug zurück" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l-5 5 5 5M4 10h10a5 5 0 010 10h-2" fill="none"/></svg></button>

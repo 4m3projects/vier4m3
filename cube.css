@@ -91,6 +91,10 @@
 .cube-orbit-label{display:none}
 .focus-actions > .cube-view-actions{align-items:center;justify-content:center}
 .focus-actions .cube-orbit-label{display:inline;padding-inline-end:.14rem;color:var(--muted);font-size:.8rem;font-weight:720}
-.focus-actions .cube-tilts{width:100%;text-align:center}
-.focus-actions .cube-tilts #cube-tilt-choices{justify-content:center}
-.focus-actions .cube-tilts #cube-tilt-confirm{margin-inline:auto}
+.cube-tilt-short{display:none}
+.focus-actions .cube-tilts:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.25rem .4rem;text-align:center;max-width:100%}
+.focus-actions .cube-tilts #cube-tilt-choices{justify-content:center;margin:0}
+.focus-actions .cube-tilts #cube-tilt-confirm,.focus-actions .cube-phase button{margin:0}
+.focus-actions #cube-tilts:has(#cube-tilt-confirm[hidden]) #cube-tilt-label{display:none}
+.focus-actions #cube-tilts:has(#cube-tilt-confirm[hidden]) .cube-tilt-short{display:inline}
+@media(max-width:22rem){.focus-actions .cube-orbit-label{display:none}}
