@@ -1,7 +1,21 @@
 "use strict";
-importScripts("rules.js?v=5");
+importScripts("rules.js?v=6");
 self.onmessage = event => {
   const state = event.data;
+  if(VierRules.advancedRotation(state)) {
+    const search=VierRules.createActionSearch(state);
+    const deadline=performance.now()+700;
+    let last=null;
+    for(let d=1;d<=10;d++){
+      const result=search.at(d,{deadline});
+      if(!result)break;
+      last=result;
+      self.postMessage({...result,done:result.solved});
+      if(result.solved)return;
+    }
+    self.postMessage({action:last?.action??VierRules.actions(state)[0],done:true});
+    return;
+  }
   if(state.clearRows) {
     const search=VierRules.createClearSearch(state);
     const deadline=performance.now()+710;

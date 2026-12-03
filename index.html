@@ -8,7 +8,7 @@
   <title>Vier4M3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css?v=6">
-  <script defer src="rules.js?v=5"></script>
+  <script defer src="rules.js?v=6"></script>
   <script defer src="rotation.js?v=1"></script>
   <script defer src="game.js?v=9"></script>
 </head>
@@ -42,6 +42,14 @@
           <option value="rotate">Mit Drehung</option>
         </select>
       </label>
+      <div id="rotation-options" class="rotation-options" hidden>
+        <label class="level" for="rotate-angle">Drehwinkel
+          <select id="rotate-angle"><option value="180" selected>180°</option><option value="90">90°</option></select>
+        </label>
+        <label class="level" for="rotate-policy">Drehregel
+          <select id="rotate-policy"><option value="required" selected>Nach jedem Wurf</option><option value="optional">Statt eines Wurfs</option></select>
+        </label>
+      </div>
       <label class="row-toggle"><input type="checkbox" id="clear-rows"> Volle Reihen räumen</label>
       <details class="rows-options" id="rows-options" hidden>
         <summary>Punkte und Ziel</summary>
@@ -87,6 +95,8 @@
         <p id="status" role="status" aria-live="polite" aria-atomic="true">Du bist dran.</p>
         <span id="move-count" aria-hidden="true">0 / 42</span>
         <button type="button" class="rotate-button" id="rotate" aria-disabled="true" tabindex="-1" hidden>Brett drehen</button>
+        <button type="button" class="rotate-button" id="rotate-left" aria-label="90° nach links drehen" aria-disabled="true" tabindex="-1" hidden>90° links</button>
+        <button type="button" class="rotate-button" id="rotate-right" aria-label="90° nach rechts drehen" aria-disabled="true" tabindex="-1" hidden>90° rechts</button>
         <button type="button" class="rotate-button" id="clear-row" hidden>Reihe räumen</button>
       </div>
       <div class="arena">
