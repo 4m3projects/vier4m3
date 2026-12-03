@@ -5,3 +5,5 @@
 - Neue Regelvarianten als klar getrennte Spieloptionen ergänzen und mit `node --test rules.test.js` abdecken. Offline-fähige Spielzüge und die Suche im Web Worker nicht blockieren. Beim Neustart laufende Computerzüge abbrechen.
 - Hilfetexte liegen unter `docs/help/topics.json`, optionale Bilder unter `docs/help/images/`. Hilfetexte erst beim Öffnen laden. Im Dialog bleibt × oben rechts stehen, nur der Inhalt scrollt. Mit Escape schließen und den Fokus zurückgeben.
 - Auf Handy und Desktop beide Modi prüfen: Start, Züge, Gewinn, Neustart und Spielwechsel während des Computerzugs. Veröffentlichte Bedienung an der echten Pages-URL prüfen.
+
+- Bei der Drehvariante immer zuerst den gelegten Stein auf einen Sieg prüfen, danach 180° drehen und Steine setzen lassen. Nach der Drehung beide Farben prüfen. Der Computer muss dieselbe Transition auswerten. Rücknahme darf weder die Drehung noch einen noch wartenden Computerzug zurücklassen.

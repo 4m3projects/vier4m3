@@ -8,7 +8,21 @@
   const status = $("status");
   const marker = $("turn-token");
   let mode = "cpu";
-  let state = VierRules.create(cfg);
+  let variant = "classic";
+  let state = VierRules.create(cfg,variant);
+  let historyStack=[];
+  let flipping=false;
+  let stage="";
+  let prefix="";
+  let settleTimer=0;
+  let rotateTimer=0;
+  let turnEpoch=0;
+  const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+  const palettes={mint:["Türkis","Violett"],sun:["Blau","Orange"],mono:["Weiß","Grau"]};
+  const paletteKey="vier4m3.palette.v1";
+  let palette="mint";
+  try { const saved=localStorage.getItem(paletteKey); if(Object.hasOwn(palettes,saved)) palette=saved; } catch {}
+  document.documentElement.dataset.palette=palette;
   let cpuWork = null;
   let delay = 0;
   let deadline = 0;
@@ -35,12 +49,8 @@
     columns.append(b);
     controls.push(b);
     b.addEventListener("click", () => {
-      if (mode==="cpu" && state.turn===2) return;
-      const next = VierRules.play(state,c);
-      if (!next) return;
-      state = next;
-      render();
-      if (mode==="cpu" && state.turn===2 && !state.winner && !state.draws) schedule();
+      if (flipping || (mode==="cpu" && state.turn===2)) return;
+      makeTurn(c);
     });
     b.addEventListener("keydown", event => {
       const byKey={"ArrowLeft":(c+cfg.columns-1)%cfg.columns,"ArrowRight":(c+1)%cfg.columns,Home:0,End:cfg.columns-1};
@@ -51,6 +61,8 @@
   }
 
   function render() {
+    board.dataset.orientation=String(state.orientation);
+    board.dataset.stage=flipping?"turning":"ready";
     const wins=new Set(state.winning.map(([r,c])=>r*cfg.columns+c));
     const last=state.last && state.last[0]*cfg.columns+state.last[1];
     cells.forEach((cell, index) => {
@@ -64,20 +76,63 @@
     });
     controls.forEach((button,c)=>{
       const left = VierRules.landing(state,c)+1;
-      const column=state.board.map(row=>row[c]).filter(Boolean).reverse().map(p=>p===1?"Türkis":"Violett");
+      const column=state.board.map(row=>row[c]).filter(Boolean).reverse().map(p=>palettes[palette][p-1]);
       const taken = column.length ? ", unten nach oben: "+column.join(", ") : ", leer";
       button.setAttribute("aria-label","Spalte "+(c+1)+(left?" · "+left+" frei": " · voll")+taken);
-      button.setAttribute("aria-disabled",String(!left || !!state.winner || state.draws || (mode==="cpu" && state.turn===2)));
+      button.setAttribute("aria-disabled",String(!left || flipping || !!state.winner || state.draws || (mode==="cpu" && state.turn===2)));
     });
     let text;
-    if (state.winner) text=mode==="cpu" ? state.winner===1?"Du gewinnst!":"Der Computer gewinnt." : state.winner===1?"Türkis gewinnt!":"Violett gewinnt!";
-    else if (state.draws) text="Unentschieden. Das Feld ist voll.";
+    if (flipping) text=stage;
+    else if (state.winner) text=mode==="cpu" ? state.winner===1?"Du gewinnst!":"Der Computer gewinnt." : palettes[palette][state.winner-1]+" gewinnt!";
+    else if (state.draws) text=state.drawReason==="both"?"Unentschieden. Nach der Drehung haben beide eine Reihe.":"Unentschieden. Das Feld ist voll.";
     else if (mode==="cpu") text=state.turn===1?"Du bist dran.":"Der Computer ist dran …";
-    else text=state.turn===1?"Türkis ist dran.":"Violett ist dran.";
+    else text=palettes[palette][state.turn-1]+" ist dran.";
+    if (!flipping && prefix) text=prefix+text;
     if(status.textContent!==text) status.textContent=text;
+    $("undo").disabled=flipping || !historyStack.length;
     marker.hidden=state.draws;
     marker.className="marker p"+(state.winner||state.turn);
     $("move-count").textContent=state.moves+" / "+(cfg.rows*cfg.columns);
+  }
+
+  function clearMotion() {
+    turnEpoch++;
+    clearTimeout(settleTimer);
+    clearTimeout(rotateTimer);
+    board.classList.remove("rotating");
+    flipping=false;
+    prefix="";
+  }
+
+  function makeTurn(c) {
+    const previous=state;
+    const movement=VierRules.prepare(state,c);
+    if (!movement) return;
+    if (mode==="local" || previous.turn===1) historyStack.push(previous);
+    prefix="";
+    if (!movement.rotated) { finishTurn(movement.settled); return; }
+    const token=++turnEpoch;
+    flipping=true;
+    stage="Stein gesetzt. Das Spielfeld dreht sich …";
+    state=movement.dropped;
+    render();
+    rotateTimer=setTimeout(()=>{
+      if (token!==turnEpoch) return;
+      if (!reduced.matches) board.classList.add("rotating");
+      settleTimer=setTimeout(()=>{
+        if (token!==turnEpoch) return;
+        board.classList.remove("rotating");
+        flipping=false;
+        prefix="Gedreht. ";
+        finishTurn(movement.settled);
+      },reduced.matches?0:320);
+    },reduced.matches?80:150);
+  }
+
+  function finishTurn(next) {
+    state=next;
+    render();
+    if (mode==="cpu" && state.turn===2 && !state.winner && !state.draws) schedule();
   }
 
   function cancel() {
@@ -97,15 +152,14 @@
       function finish(col) {
         if(epoch!==revision || mode!=="cpu" || state!==position || position.turn!==2) return;
         cancel();
-        const next=VierRules.play(state,col);
-        if(next) { state=next; render(); }
+        makeTurn(col);
       }
       const level=Number($("level").value);
       if (!VierRules.isStrategic(level)) { finish(VierRules.randomMove(position)); return; }
       let candidate=null;
-      function heuristic() { return candidate ?? VierRules.computer(position,3); }
+      function heuristic() { return candidate ?? VierRules.computer(position,position.variant==="rotate"?2:3); }
       try {
-        cpuWork=new Worker("computer.js?v=1");
+        cpuWork=new Worker("computer.js?v=2");
         cpuWork.onmessage=event=>{
           if(epoch!==revision) return;
           const {col,done}=event.data;
@@ -123,7 +177,9 @@
 
   function reset() {
     cancel();
-    state=VierRules.create(cfg);
+    clearMotion();
+    historyStack=[];
+    state=VierRules.create(cfg,variant);
     render();
   }
   function changeMode(value) {
@@ -137,7 +193,28 @@
   $("reset").addEventListener("click",reset);
   $("mode-cpu").addEventListener("click",()=>changeMode("cpu"));
   $("mode-local").addEventListener("click",()=>changeMode("local"));
-  $("level").addEventListener("change",()=>{ if(mode==="cpu" && state.turn===2 && !state.winner && !state.draws) schedule(); });
+  $("level").addEventListener("change",()=>{ if(mode==="cpu" && !flipping && state.turn===2 && !state.winner && !state.draws) schedule(); });
+  $("variant").addEventListener("change",()=>{ variant=$("variant").value; reset(); });
+  $("undo").addEventListener("click",()=>{
+    const trigger=$("undo");
+    if (trigger.disabled) return;
+    const dialog=$("undo-dialog");
+    const snapshot=historyStack;
+    $("undo-description").textContent=mode==="cpu"
+      ?"Du kehrst zum Stand vor deinem letzten Zug zurück. Eine Antwort des Computers wird ebenfalls zurückgenommen."
+      :"Das Brett wird auf den Stand vor dem letzten Zug zurückgesetzt. Danach ist dieselbe Person erneut am Zug.";
+    dialog.returnValue="cancel";
+    dialog.addEventListener("close",()=>{
+      if (dialog.returnValue!=="undo" || historyStack!==snapshot || !historyStack.length) return;
+      cancel();
+      clearMotion();
+      state=historyStack.pop();
+      prefix="Zug zurückgenommen. ";
+      render();
+      (trigger.disabled?controls[0]:trigger).focus({preventScroll:true});
+    },{once:true});
+    modal("undo-dialog",trigger);
+  });
   render();
 
   let helpPending;
@@ -145,7 +222,7 @@
     const target=$("help-content");
     if (target.dataset.ready) return;
     target.textContent="Hilfe wird geladen …";
-    helpPending ||= fetch("docs/help/topics.json?v=1").then(response=>{
+    helpPending ||= fetch("docs/help/topics.json?v=2").then(response=>{
       if(!response.ok) throw new Error("Hilfe");
       return response.json();
     }).catch(error=>{ helpPending=null; throw error; });
@@ -188,9 +265,18 @@
   const prefs=$("settings-open");
   prefs.addEventListener("click",()=>{
     for(const input of document.querySelectorAll('input[name="theme"]')) input.checked=input.value===VierTheme.read();
+    for(const input of document.querySelectorAll('input[name="palette"]')) input.checked=input.value===palette;
     modal("settings-dialog",prefs);
   });
   document.querySelectorAll('input[name="theme"]').forEach(input=>input.addEventListener("change",()=>VierTheme.set(input.value)));
+  document.querySelectorAll('input[name="palette"]').forEach(input=>input.addEventListener("change",()=>{
+    const value=input.value;
+    if (!Object.hasOwn(palettes,value)) return;
+    palette=value;
+    document.documentElement.dataset.palette=palette;
+    try { localStorage.setItem(paletteKey,palette); } catch {}
+    render();
+  }));
 
   const root=document.documentElement;
   const focusButton=$("focus-open");
