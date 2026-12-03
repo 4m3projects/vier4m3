@@ -70,6 +70,7 @@
     $("fourme-2d").toggleAttribute("aria-current",!cube);
     $("fourme-3d").toggleAttribute("aria-current",cube);
     $(cube?"fourme-3d":"fourme-2d").setAttribute("aria-current","page");
+    document.title=cube?t("Vier for Me 3D-Würfel","Vier for Me 3D Cube")+" | 4M3":"Vier for Me 2D | 4M3";
   }
   function saveSetup(){
     try{localStorage.setItem(storageKey,JSON.stringify({args:readArgs(),names:setupNames()}));}catch{}

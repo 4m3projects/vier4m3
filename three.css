@@ -56,3 +56,10 @@ html.three-remote{scroll-padding-bottom:calc(var(--three-code-height,9rem) + .5r
 :root[data-three-palette=sun] .three-page{--three-p4:#f79cce}
 :root[data-three-palette=mono] .three-page{--three-p4:#8fddc5}
 #fourme-copy-group{justify-self:start;min-height:44px;background:var(--soft);border:1px solid var(--line);border-radius:.4rem;padding:.2rem .45rem;font-weight:700;color:var(--ink)}
+.three-page .game-view-switch:has(#fourme-2d){display:flex;flex-wrap:wrap}
+.three-page .game-view-switch:has(#fourme-2d) a{min-height:44px;display:inline-flex;align-items:center}
+.three-active .three-page .game-view-switch:has(#fourme-2d){display:none}
+@media(max-width:370px){
+  .three-page .game-view-switch:has(#fourme-2d){gap:.26rem}
+  .three-page .game-view-switch:has(#fourme-2d) a{font-size:.84rem;padding-inline:.46rem}
+}

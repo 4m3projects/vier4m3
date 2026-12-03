@@ -47,7 +47,7 @@ Brett und Würfel beherrschen 3/4/5 in einer Reihe, Drehen/Kippen um 90° oder 1
 
 Nach dem Ergebnis könnt ihr mit „Nochmal“ ohne neue Einrichtung dieselben Regeln und Spieler verwenden. Bei Zugcode-Partien tippt jede Person erst nach dem abgeschlossenen Spiel auf „Nochmal“; die neue Runde hat automatisch passende, von der vorherigen Runde getrennte Zugcodes. Bei aktiver Punktewertung zeigt das Ergebnis zusätzlich die Punktreihenfolge mit geteilten Rängen bei Gleichstand. Ein Sieg durch eine Reihe bleibt davon unabhängig.
 
-## 4 for Me: gemeinsamer Einstieg
+## Vier for Me: gemeinsamer Einstieg
 
 Der Projektlink öffnet die gemeinsame Einrichtung (`spiel.html`) mit genau zwei Reitern: 2D oder 3D. Auswahl: zwei bis vier Plätze, davon optional bis zu alle bis auf einen mit Computer. Ein Gruppenspiel braucht mindestens zwei Menschen. Im Gruppenspiel berechnet nur das Gerät des Spielleiters die Computerzüge; alle Züge werden als Einzelcodes oder als vollständige aufeinanderfolgende Folge im Messenger weitergegeben. Computercodes sind keine Netzwerkübertragung. Auf anderen Geräten wird die KI nicht gestartet.
 
