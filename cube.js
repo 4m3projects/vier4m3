@@ -360,7 +360,8 @@
     $("cube-clear-prompt").hidden=!planes.length;
     $("cube-clear-label").textContent=planes.length===1 ? `Ebene ${planes[0]+1} ist voll.` : `Volle Ebenen: ${planes.map(n=>n+1).join(", ")}`;
     $("cube-clear-confirm").textContent=planes.length>1?"Ebenen räumen":"Ebene räumen";
-    $("cube-tilts").hidden=variant!=="tilt"||!!planes.length||(!mustTilt&&!pendingTilt&&tiltPolicy==="required");
+    $("cube-tilts").hidden=variant!=="tilt"||!!planes.length||state.winner!==0||state.draw||
+      (!mustTilt&&!pendingTilt&&(tiltPolicy==="required"||blocked));
     $("cube-tilt-confirm").hidden=!pendingTilt&&!cpuTilt;
     $("cube-tilt-choices").hidden=!!pendingTilt||cpuTilt;
     const planned=pendingTilt?.direction||(cpuTilt?turnWork.tx.direction:null);

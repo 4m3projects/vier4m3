@@ -87,3 +87,10 @@
 .cube-tilts #cube-tilt-confirm[hidden],.cube-tilts [data-tilt][hidden]{display:none}
 
 .cube-visual > :is(#cube-clear-prompt,#cube-tilts){margin:0 0 .45rem}
+
+.cube-orbit-label{display:none}
+.focus-actions > .cube-view-actions{align-items:center;justify-content:center}
+.focus-actions .cube-orbit-label{display:inline;padding-inline-end:.14rem;color:var(--muted);font-size:.8rem;font-weight:720}
+.focus-actions .cube-tilts{width:100%;text-align:center}
+.focus-actions .cube-tilts #cube-tilt-choices{justify-content:center}
+.focus-actions .cube-tilts #cube-tilt-confirm{margin-inline:auto}
