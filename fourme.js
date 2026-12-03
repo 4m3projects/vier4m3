@@ -5,7 +5,7 @@
   const el=document.documentElement;
   const setup=$("three-setup"), match=$("three-match"), out=$("three-out"), input=$("three-in");
   const board=$("three-board"), grid=$("three-grid"), svg=$("three-cube");
-  const storageKey="4forme.setup.v1", instantKey="vier4m3.fourme.instant.v1";
+  const storageKey="4forme.setup.v1";
   const resumeKey="vier4m3.match.v1";
   const de=new Map([...document.querySelectorAll("[data-en]")].map(node=>[node,node.textContent]));
   const deAria=new Map([...document.querySelectorAll("[data-aria-en]")].map(node=>[node,node.getAttribute("aria-label")]));
@@ -54,7 +54,6 @@
     cpuSelect.value=String(cpu);
     const targets=R.targets(kind,count,size),chosen=Number($("three-target").value);
     $("three-size-label").hidden=!cube;
-    $("fourme-instant-label").hidden=!cube;
     const quarterTurn=$("three-rotation").value!=="off"&&$("three-angle").value==="90";
     $("fourme-clear-label").textContent=cube?
       (quarterTurn?t("Volle Ebenen räumen","Clear full layers"):t("Volle Ebene räumen","Clear full layer")):
@@ -103,8 +102,6 @@
     syncSetup();
     saveSetup();
   });
-  try{$("fourme-instant").checked=localStorage.getItem(instantKey)==="on";}catch{}
-  $("fourme-instant").addEventListener("change",()=>{try{localStorage.setItem(instantKey,$("fourme-instant").checked?"on":"off");}catch{}});
   const params=new URLSearchParams(location.search);
   try{
     const prefs=JSON.parse(localStorage.getItem(storageKey));
@@ -742,10 +739,12 @@
       add("text",{x,y,"font-size":Math.max(10,65/n),opacity:dimmed?.64:1}).textContent=p;
     }
     // Mark the far side too, but do not expose hidden drop targets.
-    if(!fromAbove){
-      add("polygon",{points:plane(s),class:"three-top-face away"});
-      const [x,y]=project((n-1)/2,s,(n-1)/2);
-      const h=Math.max(220-228/zoom,Math.min(220+228/zoom,y));
+    if(!fromAbove)add("polygon",{points:plane(s),class:"three-top-face away"});
+    const [topX,topY]=project((n-1)/2,s,(n-1)/2);
+    const view=svg.viewBox.baseVal;
+    const minY=220+(view.y+18-220)/zoom,maxY=220+(view.y+view.height-18-220)/zoom;
+    if(!fromAbove||topY<minY||topY>maxY){
+      const x=topX,h=Math.max(minY,Math.min(maxY,topY));
       const mark=add("g",{transform:`translate(${x} ${h}) scale(${1/zoom})`,class:"three-top-label"});
       shape("rect",{x:-32,y:-13,width:64,height:26,rx:9},mark);
       shape("text",{x:0,y:0},mark).textContent=t("OBEN","TOP");
@@ -824,6 +823,55 @@
     yaw=yawStart;pitch=pitchStart;setZoom(1);scheduleDraw();
   });
 
+  const holdDelay=520,holdTolerance=8;
+  let dropPress=null,heldGridButton=null;
+  function cancelDropHold(event){
+    if(!dropPress||(event&&event.pointerId!==dropPress.id))return;
+    clearTimeout(dropPress.timer);
+    delete dropPress.element.dataset.holdingDrop;
+    dropPress=null;
+  }
+  function armDropHold(event,code,element){
+    if(!event.isPrimary||event.button!==0||!code||selection!==code||
+      !state||state.phase!=="drop"||!mayAct(code)||!R.landing(state,code))return;
+    cancelDropHold();
+    const press={id:event.pointerId,x:event.clientX,y:event.clientY,element,state};
+    dropPress=press;
+    element.dataset.holdingDrop="";
+    press.timer=setTimeout(()=>{
+      if(dropPress!==press)return;
+      cancelDropHold();
+      if(state!==press.state||selection!==code||document.hidden||document.querySelector("dialog[open]"))return;
+      if(apply(code)){
+        if(element!==svg)heldGridButton=element;
+        svg.scrollIntoView({block:"nearest",behavior:"instant"});
+      }
+    },holdDelay);
+  }
+  window.addEventListener("pointermove",e=>{
+    if(dropPress?.id===e.pointerId&&Math.hypot(e.clientX-dropPress.x,e.clientY-dropPress.y)>holdTolerance)cancelDropHold(e);
+  },true);
+  for(const name of ["pointerup","pointercancel","lostpointercapture"])window.addEventListener(name,cancelDropHold,true);
+  window.addEventListener("blur",()=>cancelDropHold());
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelDropHold();});
+  grid.addEventListener("pointerdown",e=>{
+    if(!e.isPrimary){cancelDropHold();return;}
+    heldGridButton=null;
+    const b=e.target.closest("[data-drop]");
+    if(b)armDropHold(e,b.dataset.drop,b);
+  });
+  grid.addEventListener("pointerout",e=>{
+    if(dropPress?.element!==svg&&dropPress?.element===e.target&&!e.target.contains(e.relatedTarget))cancelDropHold(e);
+  });
+  grid.addEventListener("click",e=>{
+    const b=e.target.closest("[data-drop]");
+    if(!b)return;
+    if(b===heldGridButton&&e.detail!==0){heldGridButton=null;return;}
+    selectCell(b.dataset.drop);
+  });
+  for(const surface of [svg,grid])surface.addEventListener("contextmenu",e=>{
+    if(dropPress||heldGridButton)e.preventDefault();
+  });
   function pointerDistance([a,b]){
     return Math.hypot(a.x-b.x,a.y-b.y);
   }
@@ -835,8 +883,9 @@
     svg.setPointerCapture?.(e.pointerId);
     if(cubePointers.size===1&&!multiTouch){
       dragging={id:e.pointerId,...point,moved:false,code:e.target.dataset.cell,layer:e.target.dataset.layer,columnLayer:e.target.dataset.columnLayer,state};
+      armDropHold(e,dragging.code,svg);
     }else if(cubePointers.size===2){
-      multiTouch=true;dragging=null;
+      multiTouch=true;dragging=null;cancelDropHold();
       pinch={distance:Math.max(1,pointerDistance([...cubePointers.values()])),zoom};
     }
   });
@@ -850,7 +899,7 @@
     if(!dragging||dragging.id!==e.pointerId)return;
     const x=e.clientX-dragging.x,y=e.clientY-dragging.y;
     if(!dragging.moved&&Math.hypot(x,y)<5)return;
-    dragging.moved=true;dragging.x=e.clientX;dragging.y=e.clientY;
+    dragging.moved=true;dragging.x=e.clientX;dragging.y=e.clientY;cancelDropHold(e);
     adjustOrbit(x*.012,y*.009);
   });
   function finishPointer(e){
@@ -867,16 +916,11 @@
   }
   for(const event of ["pointerup","pointercancel","lostpointercapture"])svg.addEventListener(event,finishPointer);
   let gridSize=0;
-  function selectCell(code,fromGrid=false){
+  function selectCell(code){
     if(!state||state.phase!=="drop"||!mayAct(code))return;
     const point=R.landing(state,code);
     if(!point)return;
     [columnLayer,activeLayer]=point;
-    if(fromGrid&&($("fourme-instant").checked||selection===code)){
-      $("three-cube").scrollIntoView({block:"nearest",behavior:"instant"});
-      apply(code);
-      return;
-    }
     selection=code;renderCube();
     svg.scrollIntoView({block:"nearest",behavior:"instant"});
   }
@@ -888,7 +932,7 @@
       for(let z=0;z<n;z++)for(let x=0;x<n;x++){
         const b=document.createElement("button"),code=String.fromCharCode(65+x)+(z+1);
         b.textContent=code;b.type="button";b.dataset.drop=code;
-        b.addEventListener("click",()=>selectCell(code,true));grid.append(b);
+        grid.append(b);
       }
     }
     for(const b of grid.children){
@@ -898,10 +942,10 @@
       b.disabled=state.phase!=="drop"||!mayAct(code)||!landing;
     }
     const point=selection?R.landing(state,selection):null;
-    throwButton.hidden=state.phase!=="drop"||!mayAct("A1")||($("fourme-instant").checked&&!point);
+    throwButton.hidden=state.phase!=="drop"||!mayAct("A1");
     throwButton.disabled=!point;
     syncActionRow();
-    $("three-preview").textContent=point?selection+" · "+t("Ebene ","Layer ")+(point[1]+1):t("Klicke oben auf den Würfel oder wähle eine Spalte unten.","Select a column on top of the cube or in the grid below.");
+    $("three-preview").textContent=point?selection+" · "+t("Ebene ","Layer ")+(point[1]+1)+t(" · Halten oder Einwerfen"," · Hold or choose Drop"):t("Klicke oben auf den Würfel oder wähle eine Spalte unten.","Select a column on top of the cube or in the grid below.");
     scheduleDraw();
   }
   $("three-throw").addEventListener("click",()=>{if(selection)apply(selection);});
