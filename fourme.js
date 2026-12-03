@@ -286,6 +286,9 @@
   pageShare.addEventListener("close",()=>{shareField.value="";scheduleComputer();});
 
   const dock=$("fourme-dock"),fullButton=$("fourme-fullscreen"),throwButton=$("three-throw"),actionRow=$("fourme-game-actions");
+  const primary=$("fourme-main-action"),inlinePrimary=$("fourme-main-action-inline");
+  const inlineActions=matchMedia("(min-width: 480px)");
+  inlineActions.addEventListener("change",syncActionRow);
   const focusHead=$("fourme-focus-head"),exit=$("fourme-fullscreen-exit"),turnChip=$("fourme-turn-chip");
   function syncGamebar(on=el.classList.contains("fourme-full")){
     focusHead.hidden=!state&&!on;
@@ -688,6 +691,7 @@
     const poly=points=>points.map(p=>project(...p).slice(0,2).join(",")).join(" ");
     const plane=y=>poly([[-.5,y,-.5],[s,y,-.5],[s,y,s],[-.5,y,s]]);
     const corners=[[-.5,-.5],[-.5,s],[s,-.5],[s,s]];
+    const fromAbove=Math.sin(pitch)>.12;
     svg.replaceChildren();
     const scene=shape("g",{transform:`translate(320 220) scale(${zoom}) translate(-320 -220)`},svg);
     const add=(tag,attrs)=>shape(tag,attrs,scene);
@@ -695,6 +699,7 @@
     const height=heightGuide?activeLayer:null,vertical=verticalGuide?columnLayer:null;
     const bothOff=height===null&&vertical===null,net=bothOff?1:.45;
     for(const y of [-.5,s])add("polygon",{points:plane(y),class:"three-net",opacity:net});
+    if(fromAbove)add("polygon",{points:plane(s),class:"three-top-face"});
     for(const [x,z] of corners)add("polyline",{points:poly([[x,-.5,z],[x,s,z]]),class:"three-net",opacity:net});
     for(const x of idx)for(const z of idx)add("polyline",{points:poly([[x,-.5,z],[x,s,z]]),class:"three-net",opacity:.32*net});
     if(height!==null){
@@ -736,8 +741,16 @@
         (focused?" three-on-layer":dimmed?" three-off-layer":""),opacity:ghost?.44:dimmed?.55:1,...hit});
       add("text",{x,y,"font-size":Math.max(10,65/n),opacity:dimmed?.64:1}).textContent=p;
     }
-    // Only the top face accepts drops. It may face away during a full orbit.
-    if(Math.sin(pitch)>.12&&state.phase==="drop"&&mayAct("A1")){
+    // Mark the far side too, but do not expose hidden drop targets.
+    if(!fromAbove){
+      add("polygon",{points:plane(s),class:"three-top-face away"});
+      const [x,y]=project((n-1)/2,s,(n-1)/2);
+      const h=Math.max(220-228/zoom,Math.min(220+228/zoom,y));
+      const mark=add("g",{transform:`translate(${x} ${h}) scale(${1/zoom})`,class:"three-top-label"});
+      shape("rect",{x:-32,y:-13,width:64,height:26,rx:9},mark);
+      shape("text",{x:0,y:0},mark).textContent=t("OBEN","TOP");
+    }
+    if(fromAbove&&state.phase==="drop"&&mayAct("A1")){
       for(const x of idx)for(const z of idx){
         const code=String.fromCharCode(65+x)+(z+1);
         if(!R.landing(state,code))continue;
@@ -859,7 +872,7 @@
     const point=R.landing(state,code);
     if(!point)return;
     [columnLayer,activeLayer]=point;
-    if(fromGrid&&$("fourme-instant").checked){
+    if(fromGrid&&($("fourme-instant").checked||selection===code)){
       $("three-cube").scrollIntoView({block:"nearest",behavior:"instant"});
       apply(code);
       return;
@@ -898,7 +911,13 @@
     }
   });
   function syncActionRow(){
-    actionRow.hidden=!state||(throwButton.hidden&&$("three-moves").hidden);
+    const parent=inlineActions.matches?inlinePrimary:actionRow;
+    if(primary.parentElement!==parent){
+      const focused=primary.contains(document.activeElement)?document.activeElement:null;
+      parent.prepend(primary);focused?.focus({preventScroll:true});
+    }
+    primary.hidden=!state||(throwButton.hidden&&$("three-next").hidden);
+    actionRow.hidden=!state||($("three-moves").hidden&&(parent!==actionRow||primary.hidden));
   }
   function renderTurn(message,done){
     const header=$("fourme-match-state"), identity=$("three-seat"), hint=$("fourme-turn-hint");

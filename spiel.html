@@ -6,14 +6,14 @@
   <title>Vier4m3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css?v=24">
-  <link rel="stylesheet" href="three.css?v=15-compact">
+  <link rel="stylesheet" href="three.css?v=16-throw">
   <script defer src="rules.js?v=9"></script>
   <script defer src="cube-rules.js?v=4"></script>
   <script defer src="language.js?v=6"></script>
   <script defer src="sound.js?v=3"></script>
   <script defer src="round-view.js?v=4"></script>
   <script defer src="fourme-rules.js?v=2"></script>
-  <script defer src="fourme.js?v=17-compact"></script>
+  <script defer src="fourme.js?v=18-throw"></script>
 </head>
 <body class="three-page">
   <header class="top">
@@ -30,11 +30,15 @@
     <div class="top-inner fourme-gamebar-inner">
       <button class="fourme-end" id="three-end" type="button" aria-label="Partie beenden" data-aria-en="End match" title="Partie beenden" hidden><span data-en="End">Beenden</span></button>
       <span class="fourme-turn-chip" id="fourme-turn-chip" hidden></span>
+      <div id="fourme-main-action-inline"></div>
       <button class="tool" type="button" id="fourme-fullscreen-exit" aria-label="Vollbild beenden" data-aria-en="Exit full screen" title="Vollbild beenden" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"/></svg></button>
       <button class="tool help-open" type="button" data-open="three-help" aria-label="Hilfe öffnen" data-aria-en="Open help" title="Hilfe öffnen">?</button>
     </div>
     <div id="fourme-game-actions" class="fourme-game-actions" hidden>
-      <button type="button" id="three-throw" data-en="Drop" aria-label="Kugel einwerfen" data-aria-en="Drop ball" hidden disabled>Einwerfen</button>
+      <div id="fourme-main-action" hidden>
+        <button type="button" id="three-throw" data-en="Drop" aria-label="Kugel einwerfen" data-aria-en="Drop ball" hidden disabled>Einwerfen</button>
+        <button id="three-next" type="button" data-en="Play again" hidden>Nochmal</button>
+      </div>
         <div class="three-actions controls" id="three-moves" hidden>
           <button type="button" class="rotation-action" data-action="L" aria-label="Links drehen" data-aria-en="Turn left" title="Links drehen">↶</button>
           <button type="button" class="rotation-action" data-action="R" aria-label="Rechts drehen" data-aria-en="Turn right" title="Rechts drehen">↷</button>
@@ -102,7 +106,6 @@
         <ul class="round-points" id="three-result-points" aria-label="Punktestand" hidden></ul>
         <div class="three-actions controls">
           <button data-open="three-invite" id="three-share" type="button" data-en="Share match links" hidden>Partielinks teilen</button>
-          <button id="three-next" type="button" data-en="Play again" hidden>Nochmal</button>
         </div>
         <p id="three-replay-hint" class="hint" hidden></p>
         <div id="fourme-match-state">
@@ -226,7 +229,7 @@
       <p data-en="Use the switches beside Height and Slice to hide their planes and markers independently. The top bar shows who moves. Drop and rotation controls stay just below it when relevant.">Mit den Schaltern neben Höhe und Schnitt blendest du beide Ebenen und ihre Markierungen unabhängig ein oder aus. Oben siehst du, wer dran ist. Direkt darunter stehen Einwerfen und Drehen bereit, wenn sie im Zug gebraucht werden.</p>
       <p data-en="When previewing a drop, the two guides meet at the ball’s landing height and column. The translucent ball shows the exact spot. Moving the guides does not change the move. In full screen, help and the exit button are in the top-right corner.">Bei der Wurfvorschau markieren beide Schnitte die Höhe und Spalte. Die durchsichtige Kugel zeigt die genaue Stelle. Du kannst die Schnitte verschieben, ohne den Zug zu ändern. Im Vollbild stehen Hilfe und Beenden oben rechts.</p>
       <p data-en="Drag the cube or use the arrows to turn it. The home button between the arrows restores the original angle and zoom. To zoom, use + and − below the cube or spread or pinch two fingers.">Ziehe den Würfel oder nutze die Pfeile zum Drehen. Das Haus zwischen den Pfeilen setzt Blickwinkel und Zoom zurück. Zoome mit + und − unter dem Würfel oder mit zwei Fingern.</p>
-      <p data-en="Tapping a column directly on the cube always shows a preview. Then select ‘Drop ball’. With quick drop enabled, only the grid buttons such as A1 drop the ball immediately.">Wenn du direkt am Würfel auf eine Wurfposition tippst, siehst du immer erst eine Vorschau. Danach tippst du auf „Kugel einwerfen“. Mit aktivem Soforteinwurf werfen nur die Rastertasten wie A1 direkt ein.</p>
+      <p data-en="The highlighted top remains recognizable from below. Tapping the cube shows a preview. Tap the selected field in the grid again, or use ‘Drop’, to confirm. With quick drop enabled, tapping any grid button drops immediately. After a match, ‘Play again’ appears in the fixed top bar.">Die markierte Oberseite bleibt auch von unten erkennbar. Ein Tipp auf den Würfel zeigt die Vorschau. Tippe danach im unteren Raster auf das ausgewählte Feld oder oben auf „Einwerfen“. Mit aktivem Soforteinwurf werfen die Rastertasten wie A1 schon beim ersten Tipp. Nach Spielende erscheint oben „Nochmal“.</p>
       <p data-en="A turn begins with a drop or a rotation instead. If the rules require a rotation after each drop, confirm it before passing the device or sending the next move code.">Ein Zug beginnt mit einem Einwurf oder einer Drehung statt Einwurf. Ist Drehen nach jedem Einwurf eingestellt, bestätige die Drehung noch in deinem Zug.</p>
       <p data-en="Clearing is always confirmed. With scoring, each piece in a cleared row or layer is worth 1, 2, 4 or more points, depending on its longest horizontal run of the same colour. A unique leader at or above the target wins. Simultaneous lines for different players are a draw.">Räumen wird immer bestätigt. Mit Punkten zählt jeder Stein in einer geräumten Reihe oder Ebene 1, 2, 4 oder mehr Punkte, je nach längster waagerechter Gruppe derselben Farbe. Wer das Ziel erreicht und allein führt, gewinnt. Treffen mehrere gleichzeitig eine Gewinnreihe, ist es unentschieden.</p>
       <p data-en="In variants outside the classic two-player 2D game, levels 1 to 5 use the strategic move in 0%, 25%, 50%, 75% or 100% of turns. Otherwise, the computer chooses a legal move at random. Level 5 looks ahead but is not unbeatable.">Außer im klassischen 2D-Duell wählt der Computer auf Stufe 1 bis 5 in 0, 25, 50, 75 oder 100 Prozent der Fälle den strategisch besten gefundenen Zug. Sonst zieht er zufällig. Stufe 5 rechnet voraus, ist aber nicht unbesiegbar.</p>
