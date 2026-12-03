@@ -71,3 +71,19 @@
 .cube-view .drop-ghost.confirmed-target{stroke:#fff0a7;fill:#fff0a7;fill-opacity:.35;stroke-width:2.2}
 
 @media(max-width:46rem){.cube-stage .cube-view{height:clamp(16.5rem,77vw,26rem)}}
+
+
+.cube-variant-options,.cube-rule-toggles{display:flex;flex-wrap:wrap;column-gap:.72rem;align-items:center}
+.cube-variant-options{gap:.35rem .7rem}
+.cube-variant-options[hidden],.cube-phase[hidden]{display:none}
+.cube-variant-options label{display:flex;flex-wrap:wrap;align-items:center;gap:.28rem;font-size:.84rem;color:var(--muted)}
+.cube-variant-options select{font-size:.84rem;min-width:0;padding-inline:.46rem}
+.cube-rule-toggles{margin-top:.14rem}
+.cube-phase{padding:.32rem .48rem .4rem;border:1px solid var(--accent);border-radius:.5rem;background:var(--accent-soft)}
+.cube-phase button{margin-left:.35rem}
+.cube-view .plane-clear{fill:#fff0a7;fill-opacity:.32;stroke:#fff0a7;stroke-width:2}
+.cube-view .ball.plane-clear-ball{stroke:#fff0a7;stroke-width:2.8}
+.cube-tilts #cube-tilt-choices[hidden]{display:none}
+.cube-tilts #cube-tilt-confirm[hidden],.cube-tilts [data-tilt][hidden]{display:none}
+
+.cube-visual > :is(#cube-clear-prompt,#cube-tilts){margin:0 0 .45rem}

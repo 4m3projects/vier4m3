@@ -69,7 +69,7 @@ test("2D: angesagter Sieg bleibt auch ohne privaten Verlauf erhalten", () => {
 
 test("3D: Classic und Kippvariante auf dem größten Würfel übersetzen", () => {
   let state = Cube.create({size:7,target:5,variant:"tilt",starter:2,manualWin:true});
-  assert.ok(success("cube",state).hash.length < 540);
+  assert.ok(success("cube",state).hash.length < 570);
   state = Cube.play(state,drop(0,0));
   state = Cube.play(state,tilt("back"));
   assert.deepEqual(success("cube",state).state.last,{type:"tilt",direction:"back",player:1});
@@ -127,5 +127,50 @@ test("Würfelsieg braucht eine echte Reihe und selbst der volle größte Würfel
   const invalid=unbox(result.hash);
   invalid[4][11]=Array.from({length:total},(_,i)=>i%8===0?"1":"0").join("");
   assert.equal(Codec.decode(wire(invalid)),null);
+});
+
+
+
+test("Alte Würfel-Links öffnen sich mit den ursprünglichen Standardregeln", () => {
+  const size=4, board="1"+"0".repeat(63);
+  const old=wire([1,1,2,2,[size,4,0,1,2,1,0,0,0,1,board,""]]);
+  const decoded=Codec.decode(old);
+  assert.ok(decoded);
+  assert.equal(decoded.kind,"cube");
+  assert.deepEqual(decoded.settings,{palette:"mono",starter:2});
+  assert.equal(decoded.state.board[0],1);
+  assert.deepEqual(decoded.state.last,{type:"drop",x:0,y:0,z:0,player:1});
+  assert.deepEqual(
+    [decoded.state.clearPlanes,decoded.state.tiltAngle,decoded.state.tiltPolicy,decoded.state.stage,decoded.state.drawReason,decoded.state.actor],
+    [false,90,"optional","settled",null,0]
+  );
+  assert.equal(unbox(Codec.encode(decoded))[0],2);
+  assert.equal(unbox(success("2d",Board.create()).hash)[0],1);
+});
+
+test("Neue Kippregeln, geräumte Ebenen und keine Spielereignisse im Link", () => {
+  const base=Cube.create({size:4,target:4,variant:"tilt",manualWin:true,clearPlanes:true,tiltAngle:180,tiltPolicy:"required"});
+  const settled={...base,turn:2,turns:16,actor:1,last:null};
+  const restored=success("cube",settled).state;
+  assert.equal(restored.board.filter(Boolean).length,0);
+  assert.deepEqual([restored.tiltAngle,restored.tiltPolicy,restored.clearPlanes],[180,"required",true]);
+  for (const stage of ["dropped","tilted","cleared","pending","animated"]) {
+    assert.equal(Codec.encode({kind:"cube",settings,state:{...settled,stage}}),null);
+  }
+  const withRequiredTiltComplete=Codec.decode(Codec.encode({kind:"cube",settings,state:{...settled,actor:0}}));
+  assert.equal(withRequiredTiltComplete.state.actor,0);
+  const optional={...settled,tiltPolicy:"optional",last:{type:"tilt",direction:"over",player:1}};
+  assert.deepEqual(success("cube",optional).state.last,optional.last);
+  for (const override of [{tiltAngle:45},{tiltPolicy:"always"},{actor:7},{clearPlanes:"yes"},{tiltAngle:90},{drawReason:"unknown"}]) {
+    assert.equal(Codec.encode({kind:"cube",settings,state:{...optional,...override}}),null);
+  }
+  const fullBase={...base,turns:16,board:base.board.map((_,i)=>Math.floor(i/4)%4===0?(i%2)+1:0)};
+  assert.equal(Codec.encode({kind:"cube",settings,state:fullBase}),null);
+  const old=unbox(success("cube",optional).hash);
+  for (const [index,value] of [[12,2],[13,-1],[14,"required"],[15,"1"],[16,2]]) {
+    const data=structuredClone(old);
+    data[4][index]=value;
+    assert.equal(Codec.decode(wire(data)),null);
+  }
 });
 

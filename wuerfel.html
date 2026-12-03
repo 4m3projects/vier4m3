@@ -8,11 +8,11 @@
   <title>Vier4M3 · Würfel</title>
   <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css?v=9">
-  <link rel="stylesheet" href="cube.css?v=6">
-  <script defer src="cube-rules.js?v=2"></script>
-  <script defer src="cube-computer.js?v=2"></script>
-  <script defer src="share-state.js?v=1"></script>
-  <script defer src="cube.js?v=5"></script>
+  <link rel="stylesheet" href="cube.css?v=7">
+  <script defer src="cube-rules.js?v=3"></script>
+  <script defer src="cube-computer.js?v=3"></script>
+  <script defer src="share-state.js?v=2"></script>
+  <script defer src="cube.js?v=6"></script>
 </head>
 <body class="cube-page">
   <header class="top">
@@ -60,9 +60,20 @@
           <select id="cube-level"><option value="1">1 · Zufall</option><option value="2">2 · Leicht</option><option value="3" selected>3 · Mittel</option><option value="4">4 · Schwer</option><option value="5">5 · Stärkster Zug</option></select>
         </label>
       </div>
-      <label class="cube-manual-toggle">
+      <div class="cube-variant-options" id="cube-variant-options" hidden>
+        <label for="cube-tilt-angle">Kippwinkel
+          <select id="cube-tilt-angle"><option value="90">90°</option><option value="180">180°</option></select>
+        </label>
+        <label for="cube-tilt-policy">Wann kippen?
+          <select id="cube-tilt-policy"><option value="optional">Statt Wurf</option><option value="required">Nach jedem Wurf</option></select>
+        </label>
+      </div>
+      <div class="cube-rule-toggles">
+        <label class="cube-manual-toggle"><input type="checkbox" id="cube-clear-planes"> Volle Ebenen räumen</label>
+        <label class="cube-manual-toggle">
         <input type="checkbox" id="cube-manual-win"> Sieg selbst ansagen
-      </label>
+        </label>
+      </div>
       <div class="turn-info cube-turn">
         <span id="cube-marker" class="marker p1" aria-hidden="true"></span>
         <p id="cube-status" role="status" aria-live="polite" aria-atomic="true">Du bist dran.</p>
@@ -73,8 +84,25 @@
         <button type="button" id="cube-pass-turn" hidden>Computer spielen lassen</button>
         <span id="cube-claim-feedback" role="status"></span>
       </div>
+      <div class="cube-claim-actions" id="cube-computer-resume" hidden>
+        <button type="button" id="cube-resume">Computer weiterspielen lassen</button>
+      </div>
       <div class="cube-layout">
         <div class="cube-visual">
+          <div id="cube-clear-prompt" class="cube-phase cube-tilts" role="group" aria-label="Volle waagerechte Ebenen räumen" hidden>
+            <strong id="cube-clear-label"></strong>
+            <button type="button" id="cube-clear-confirm">Ebene räumen</button>
+          </div>
+          <div id="cube-tilts" class="cube-tilts" role="group" aria-label="Würfel kippen" hidden>
+            <strong id="cube-tilt-label">Statt einzuwerfen: Würfel kippen</strong><button type="button" id="cube-tilt-confirm" hidden>Kippen bestätigen</button>
+            <div id="cube-tilt-choices">
+              <button type="button" data-tilt="left" aria-label="Würfel nach links kippen">← links</button>
+              <button type="button" data-tilt="right" aria-label="Würfel nach rechts kippen">rechts →</button>
+              <button type="button" data-tilt="forward" aria-label="Würfel nach vorn kippen">↓ vorn</button>
+              <button type="button" data-tilt="back" aria-label="Würfel nach hinten kippen">↑ hinten</button>
+              <button type="button" id="cube-tilt-flip" data-tilt="over" aria-label="Würfel um 180 Grad kippen">180° kippen</button>
+            </div>
+          </div>
           <div class="cube-stage" id="cube-stage">
             <svg id="cube-view" class="cube-view" viewBox="0 0 640 456" aria-hidden="true"></svg>
           </div>
@@ -90,15 +118,6 @@
           <div class="cube-direct-throw">
             <p id="cube-direct-status" role="status">Tippe eine Spalte auf der Oberseite des Würfels an.</p>
             <button type="button" class="reset" id="cube-direct-confirm" disabled>Kugel einwerfen</button>
-          </div>
-          <div id="cube-tilts" class="cube-tilts" role="group" aria-label="Würfel kippen" hidden>
-            <strong id="cube-tilt-label">Statt einzuwerfen: Würfel kippen</strong><button type="button" id="cube-tilt-confirm" hidden>Kippen bestätigen</button>
-            <div id="cube-tilt-choices">
-              <button type="button" data-tilt="left" aria-label="Würfel nach links kippen">← links</button>
-              <button type="button" data-tilt="right" aria-label="Würfel nach rechts kippen">rechts →</button>
-              <button type="button" data-tilt="forward" aria-label="Würfel nach vorn kippen">↓ vorn</button>
-              <button type="button" data-tilt="back" aria-label="Würfel nach hinten kippen">↑ hinten</button>
-            </div>
           </div>
         </div>
         <div class="cube-panel">
@@ -136,9 +155,11 @@
       </ol>
       <h3>Ansicht und Kippen</h3>
       <p>Ziehe das Würfelbild in eine beliebige Richtung, um es von anderen Seiten zu sehen. Du kannst die vier Pfeile kurz antippen oder zum fortlaufenden Drehen gedrückt halten. Auch die Pfeiltasten funktionieren, wenn die Gruppe „Würfelansicht drehen“ den Fokus hat. Pos1 setzt die Ansicht zurück. Nach jedem Zug kehrt sie automatisch in die Ausgangslage zurück. Die Kugeln bleiben dabei an ihrem Platz. Mit „Ebene ansehen“ hebst du eine waagerechte Schicht hervor.</p>
-      <p>In der Kippvariante kannst du anstelle eines Wurfs den Würfel um 90° kippen. Danach fallen die Kugeln neu. Bei automatischer Siegprüfung kann auch die andere Farbe dadurch gewinnen. Entstehen für beide Farben Reihen, ist es dann unentschieden.</p>
+      <p>In der Kippvariante kann der Würfel um 90° in vier Richtungen oder um 180° auf den Kopf gekippt werden. „Statt Wurf“ bedeutet: Du wirfst eine Kugel ein oder kippst. Bei „Nach jedem Wurf“ bleibt dieselbe Person am Zug, bis das Kippen bestätigt ist. Anders als beim Drehen der Ansicht fallen dabei die Kugeln neu.</p>
+      <h3>Volle Ebenen räumen</h3>
+      <p>Die Option markiert vollständig gefüllte waagerechte Ebenen. Erst mit „Ebene räumen“ verschwinden sie und die Kugeln darüber fallen nach. Es gibt dafür keine Punkte. Eine fertige Gewinnreihe hat bei automatischer Siegprüfung Vorrang. Mit „Sieg selbst ansagen“ kannst du vor dem Räumen oder Kippen noch deine eigene Reihe ansagen.</p>
       <h3>Sieg selbst ansagen</h3>
-      <p>Ist die Option eingeschaltet, zeigt das Spiel keine fertige Reihe an. Sobald du geworfen oder gekippt hast, kannst du mit „Sieg ansagen“ prüfen, ob du eine eigene passende Reihe hast. Sobald jemand den nächsten gültigen Zug macht, ist diese Gelegenheit vorbei. Gegen den Computer gibst du den Zug mit „Computer spielen lassen“ frei. Der Computer kann seinen eigenen Sieg ebenfalls ansagen.</p>
+      <p>Ist die Option eingeschaltet, zeigt das Spiel keine fertige Reihe an. Sobald du geworfen oder gekippt hast, kannst du mit „Sieg ansagen“ prüfen, ob du eine eigene passende Reihe hast. Sobald jemand den nächsten gültigen Zug macht, ist diese Gelegenheit vorbei. Während des Räumens oder des Pflichtkippens gehört der Zug noch derselben Person. Gegen den Computer gibst du den Zug mit „Computer spielen lassen“ frei. Der Computer kann seinen eigenen Sieg ebenfalls ansagen.</p>
       <h3>Partie über einen Link weiterspielen</h3>
       <p>Wähle unten „Teilen“ und kopiere den Link zur aktuellen Partie. Die andere Person öffnet den Link, spielt ihren Zug und sendet dir ihren neuen Partielink zurück. Das ist kein Live-Mehrspielermodus. Der Link enthält nur den aktuellen Spielstand und die Spielregeln, keinen Zugverlauf.</p>
       <h3>Computer und Verlauf</h3>
@@ -185,4 +206,5 @@
   </dialog>
 </body>
 </html>
+
 

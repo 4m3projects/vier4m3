@@ -1,10 +1,10 @@
 (function(root) {
   "use strict";
   if (!root.VierCube && typeof importScripts==="function") {
-    importScripts("./cube-rules.js?v=2");
+    importScripts("./cube-rules.js?v=3");
   }
   const api=typeof module!=="undefined" && module.exports ? require("./cube-rules.js") : root.VierCube;
-  const {geometry,index,landing,legalActions,play,claim,finishBoard,countThreats}=api;
+  const {geometry,index,landing,legalActions,searchPlay,countThreats}=api;
   const MATE=1_000_000;
   const weights=[0,3,18,95,480,2500];
   const clock=()=>typeof performance!=="undefined" ? performance.now() : Date.now();
@@ -39,12 +39,11 @@
     return Math.max(-MATE/4,Math.min(MATE/4,value));
   }
 
-  function ratedMoves(state,actions,depth,check,guard) {
+  function ratedMoves(state,actions,check,guard) {
     const player=state.turn, result=[];
     for (const action of actions) {
       if (check) check();
-      const moved=play(state,action);
-      const next=state.manualWin ? finishBoard(claim(moved,player)) : moved;
+      const next=searchPlay(state,action);
       if (next.winner===player) return [{action,next,win:true,rank:MATE}];
       if (next.winner) result.push({action,next,rank:-MATE});
       else if (next.draw) result.push({action,next,rank:0});
@@ -75,8 +74,31 @@
     const root=state.turn;
     // The full first tactical pass never omits a column, including on 7³:
     // a win or a unique safe move must not be hidden by the search beam.
-    let rated=ratedMoves(state,actions,1,null,true);
-    if (rated[0].win || maxDepth===1) return rated[0].action;
+    const complex=state.clearPlanes||state.variant==="tilt"&&state.tiltPolicy==="required";
+    let rated=ratedMoves(state,actions,null,!complex);
+    if(rated[0]?.win)return rated[0].action;
+    if(complex){
+      // A 7-cube can expose 196 distinct drop+quarter-turn actions. Always
+      // scan each own immediate win; bound the opponent reply scan, preferring
+      // an examined safe action over an unexamined one when time runs out.
+      const examined=[];
+      for(const item of rated){
+        if(item.next.winner || item.next.draw){examined.push(item);continue;}
+        try {
+          check();
+          const danger=countThreats(item.next,item.next.turn,2,check);
+          examined.push({...item,danger,rank:item.rank-danger*(MATE/3)});
+        }catch(error){
+          if(error!==stop)throw error;
+          break;
+        }
+      }
+      const safe=examined.filter(item=>item.rank>-MATE && !item.danger);
+      if(safe.length)rated=safe.sort((a,b)=>b.rank-a.rank);
+      else if(examined.length===rated.length)rated=examined.sort((a,b)=>b.rank-a.rank);
+      else if(examined.length)rated=rated.slice(examined.length).concat(examined.sort((a,b)=>b.rank-a.rank));
+    }
+    if(maxDepth===1)return rated[0]?.action??null;
     const safe=rated.filter(item=>item.rank>-MATE && !item.danger);
     if (safe.length===1) return safe[0].action;
     if (safe.length) rated=safe;
@@ -88,7 +110,7 @@
       if (node.winner) return node.winner===root ? MATE-ply : -MATE+ply;
       if (node.draw) return 0;
       if (depth===0) return score(node,root);
-      const ordered=ratedMoves(node,legalActions(node),depth,check,false);
+      const ordered=ratedMoves(node,legalActions(node),check,false);
       if (ordered[0]?.win) return node.turn===root ? MATE-ply-1 : -MATE+ply+1;
       if (node.turn===root) {
         let v=-Infinity;
@@ -133,4 +155,5 @@
     };
   }
 })(globalThis);
+
 

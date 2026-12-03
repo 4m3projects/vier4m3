@@ -1,15 +1,15 @@
 "use strict";
 
 (function(root) {
-  // Version 1 is a positional, ASCII-only schema. A link contains a single
-  // board snapshot, never UI/history, identity data, or code.
+  // Positional ASCII schemas: v1 2D and legacy cube, v2 extended cube.
+  // One stable board snapshot only, never UI/history, identity data, or code.
   const PREFIX = "#partie=";
   const MAX_TOKEN = 1450;
   const MAX_TURNS = 10_000_000;
   const PALETTES = ["mint", "sun", "mono"];
   const DRAWS = [null, "both", "full"];
   const REASONS = [null, "drop", "clear", "rotate", "rotate-clear", "points", "claim"];
-  const TILTS = ["left", "right", "forward", "back"];
+  const TILTS = ["left", "right", "forward", "back", "over"];
   const fail = () => { throw new Error("Ungültige Spielposition"); };
   const requireThat = value => { if (!value) fail(); };
   const int = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
@@ -151,6 +151,7 @@
   }
   function packCube(s) {
     const { size, last } = s;
+    requireThat(s.stage === undefined || s.stage === "settled");
     requireThat(int(size, 3, 7) && Array.isArray(s.board) && s.board.length === size ** 3 && s.board.every(n => int(n, 0, 2)));
     let lastCode = -1;
     let lastPlayer = 0;
@@ -165,42 +166,61 @@
       flattenPositions(s.winning, size ** 3, p => {
         requireThat(object(p));
         return cubeIndex(size, p.x, p.y, p.z);
-      })];
+      }),
+      flag(s.clearPlanes, true), code(s.tiltAngle ?? 90, [90, 180]), code(s.tiltPolicy ?? "optional", ["optional", "required"]),
+      s.actor ?? 0, code(s.drawReason === undefined ? (s.draw ? (s.winning.length ? "both" : "full") : null) : s.drawReason, DRAWS)];
   }
-  function unpackCube(data) {
-    requireThat(Array.isArray(data) && data.length === 12);
-    const [size, target, tilt, manual, turn, turns, winner, draw, last, lastPlayer, tiles, mask] = data;
-    requireThat(int(size, 3, 7) && int(target, 3, Math.min(5, size)) && [tilt, manual, draw].every(bit));
+  function unpackCube(data, legacy) {
+    requireThat(Array.isArray(data) && data.length === (legacy ? 12 : 17));
+    const [size, target, tilt, manual, turn, turns, winner, draw, last, lastPlayer, tiles, mask,
+      clear = 0, angle = 0, policy = 0, actor = (winner || draw ? lastPlayer : 0),
+      drawReason = (draw ? (mask ? 1 : 2) : 0)] = data;
+    requireThat(int(size, 3, 7) && int(target, 3, Math.min(5, size)) && [tilt, manual, draw, clear, angle, policy].every(bit));
     requireThat(int(turn, 1, 2) && int(turns, 0, MAX_TURNS) && int(winner, 0, 2) && !(winner && draw));
+    requireThat(int(actor, 0, 2) && (turns || actor === 0) && int(drawReason, 0, DRAWS.length - 1));
+    requireThat(Boolean(draw) === (drawReason > 0) && (drawReason !== 1 || !manual));
     const total = size ** 3;
     const board = readTiles(tiles, total);
     const stones = board.filter(Boolean).length;
-    requireThat(stones <= turns && (tilt || stones === turns));
+    requireThat(stones <= turns && (tilt || clear || stones === turns));
+    if (!tilt || policy) requireThat(clear ? (turns - stones) % size ** 2 === 0 : stones === turns);
     requireThat(stones < total || winner || draw);
-    requireThat(int(last, -1, total + (tilt ? 3 : -1)));
+    requireThat(int(last, -1, total + (tilt ? 4 : -1)));
+    if (last >= total) requireThat(angle ? last === total + 4 : last < total + 4);
+    if (clear && !winner && !draw) {
+      // With gravity, any full layer also makes the base full. The base
+      // must be cleared before sharing an ongoing game.
+      let baseFull = true;
+      for (let z = 0; z < size && baseFull; z++) for (let x = 0; x < size; x++) {
+        if (!board[x + size ** 2 * z]) { baseFull = false; break; }
+      }
+      requireThat(!baseFull);
+    }
     requireThat(last < 0 ? lastPlayer === 0 : (turns > 0 && int(lastPlayer, 1, 2)));
     requireThat(last < 0 || last >= total || board[last] === lastPlayer);
     for (let z = 0; z < size; z++) for (let y = 1; y < size; y++) for (let x = 0; x < size; x++) {
       const i = x + size * (y + size * z);
       requireThat(!board[i] || board[i - size]);
     }
-    const winning = readMask(mask, board, winner, Boolean(draw && mask), i => cubePoint(size, i));
+    const winning = readMask(mask, board, winner, drawReason === 1, i => cubePoint(size, i));
     verifyMarkedLines(mask, board, target, winner, [size, size, size]);
     requireThat(!winner || winning.length >= target);
-    requireThat(!draw || (winning.length >= 2 * target || (stones === total && !winning.length)));
+    requireThat(drawReason !== 1 || winning.length >= 2 * target);
+    requireThat(drawReason !== 2 || (stones === total && !winning.length && !clear));
     let lastMove = null;
     if (last >= 0) lastMove = last >= total ? { type: "tilt", direction: TILTS[last - total], player: lastPlayer } :
       { type: "drop", ...cubePoint(size, last), player: lastPlayer };
     return {
       size, target, variant: tilt ? "tilt" : "classic", manualWin: Boolean(manual), turn, turns, winner, draw: Boolean(draw),
-      winning, last: lastMove, board,
+      winning, last: lastMove, board, stage: "settled", actor, drawReason: DRAWS[drawReason],
+      clearPlanes: Boolean(clear), tiltAngle: angle ? 180 : 90, tiltPolicy: policy ? "required" : "optional",
     };
   }
   function unpack(value) {
-    requireThat(Array.isArray(value) && value.length === 5 && value[0] === 1);
-    const [, c, palette, starter, board] = value;
-    requireThat(bit(c) && int(palette, 0, PALETTES.length - 1) && int(starter, 1, 2));
-    return { kind: c ? "cube" : "2d", state: c ? unpackCube(board) : unpack2d(board), settings: { palette: PALETTES[palette], starter } };
+    requireThat(Array.isArray(value) && value.length === 5);
+    const [version, c, palette, starter, board] = value;
+    requireThat((version === 1 || (version === 2 && c === 1)) && bit(c) && int(palette, 0, PALETTES.length - 1) && int(starter, 1, 2));
+    return { kind: c ? "cube" : "2d", state: c ? unpackCube(board, version === 1) : unpack2d(board), settings: { palette: PALETTES[palette], starter } };
   }
   function encode(input) {
     try {
@@ -208,7 +228,7 @@
       const kind = code(input.kind, ["2d", "cube"]);
       const settings = input.settings ?? {};
       requireThat(object(settings));
-      const data = [1, kind, code(settings.palette ?? "mint", PALETTES), settings.starter ?? 1, kind ? packCube(input.state) : pack2d(input.state)];
+      const data = [kind ? 2 : 1, kind, code(settings.palette ?? "mint", PALETTES), settings.starter ?? 1, kind ? packCube(input.state) : pack2d(input.state)];
       unpack(data);
       const token = encode64(JSON.stringify(data));
       requireThat(token.length <= MAX_TOKEN);
@@ -231,4 +251,5 @@
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.VierShareState = api;
 })(globalThis);
+
 
