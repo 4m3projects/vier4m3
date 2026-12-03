@@ -7,15 +7,16 @@
   const columns = $("columns");
   const status = $("status");
   const marker = $("turn-token");
+  const rotateButton=$("rotate");
   let mode = "cpu";
   let variant = "classic";
   let state = VierRules.create(cfg,variant);
   let historyStack=[];
+  let pending=null;
   let flipping=false;
   let stage="";
   let prefix="";
   let settleTimer=0;
-  let rotateTimer=0;
   let turnEpoch=0;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   const palettes={mint:["Türkis","Violett"],sun:["Blau","Orange"],mono:["Weiß","Grau"]};
@@ -49,7 +50,7 @@
     columns.append(b);
     controls.push(b);
     b.addEventListener("click", () => {
-      if (flipping || (mode==="cpu" && state.turn===2)) return;
+      if (flipping || pending || (mode==="cpu" && state.turn===2)) return;
       makeTurn(c);
     });
     b.addEventListener("keydown", event => {
@@ -62,7 +63,13 @@
 
   function render() {
     board.dataset.orientation=String(state.orientation);
-    board.dataset.stage=flipping?"turning":"ready";
+    board.dataset.stage=flipping?"turning":pending?"waiting":"ready";
+    const hasRotate=variant==="rotate";
+    rotateButton.hidden=!hasRotate;
+    rotateButton.setAttribute("aria-disabled",String(!pending));
+    rotateButton.tabIndex=pending?0:-1;
+    $("move-count").classList.toggle("rotate-count",hasRotate);
+    $("hint").textContent=hasRotate?"Spalte antippen. Danach: „Brett drehen“.":"Tippe auf eine Spalte, um deinen Stein einzuwerfen.";
     const wins=new Set(state.winning.map(([r,c])=>r*cfg.columns+c));
     const last=state.last && state.last[0]*cfg.columns+state.last[1];
     cells.forEach((cell, index) => {
@@ -79,15 +86,16 @@
       const column=state.board.map(row=>row[c]).filter(Boolean).reverse().map(p=>palettes[palette][p-1]);
       const taken = column.length ? ", unten nach oben: "+column.join(", ") : ", leer";
       button.setAttribute("aria-label","Spalte "+(c+1)+(left?" · "+left+" frei": " · voll")+taken);
-      button.setAttribute("aria-disabled",String(!left || flipping || !!state.winner || state.draws || (mode==="cpu" && state.turn===2)));
+      button.setAttribute("aria-disabled",String(!left || flipping || !!pending || !!state.winner || state.draws || (mode==="cpu" && state.turn===2)));
     });
     let text;
     if (flipping) text=stage;
+    else if (pending) text=mode==="cpu" && state.turn===2?"Computerzug. Jetzt drehen.":"Stein liegt. Jetzt drehen.";
     else if (state.winner) text=mode==="cpu" ? state.winner===1?"Du gewinnst!":"Der Computer gewinnt." : palettes[palette][state.winner-1]+" gewinnt!";
     else if (state.draws) text=state.drawReason==="both"?"Unentschieden. Nach der Drehung haben beide eine Reihe.":"Unentschieden. Das Feld ist voll.";
     else if (mode==="cpu") text=state.turn===1?"Du bist dran.":"Der Computer ist dran …";
     else text=palettes[palette][state.turn-1]+" ist dran.";
-    if (!flipping && prefix) text=prefix+text;
+    if (!flipping && !pending && prefix) text=prefix+text;
     if(status.textContent!==text) status.textContent=text;
     $("undo").disabled=flipping || !historyStack.length;
     marker.hidden=state.draws;
@@ -98,8 +106,8 @@
   function clearMotion() {
     turnEpoch++;
     clearTimeout(settleTimer);
-    clearTimeout(rotateTimer);
     board.classList.remove("rotating");
+    pending=null;
     flipping=false;
     prefix="";
   }
@@ -111,23 +119,32 @@
     if (mode==="local" || previous.turn===1) historyStack.push(previous);
     prefix="";
     if (!movement.rotated) { finishTurn(movement.settled); return; }
-    const token=++turnEpoch;
-    flipping=true;
-    stage="Stein gesetzt. Das Spielfeld dreht sich …";
+    pending=movement;
     state=movement.dropped;
     render();
-    rotateTimer=setTimeout(()=>{
-      if (token!==turnEpoch) return;
-      if (!reduced.matches) board.classList.add("rotating");
-      settleTimer=setTimeout(()=>{
-        if (token!==turnEpoch) return;
-        board.classList.remove("rotating");
-        flipping=false;
-        prefix="Gedreht. ";
-        finishTurn(movement.settled);
-      },reduced.matches?0:320);
-    },reduced.matches?80:150);
+    if (controls.includes(document.activeElement)) rotateButton.focus({preventScroll:true});
   }
+
+  rotateButton.addEventListener("click",()=>{
+    if (!pending || flipping) return;
+    const movement=pending;
+    pending=null;
+    const token=++turnEpoch;
+    flipping=true;
+    stage="Das Spielfeld dreht sich …";
+    render();
+    if (!reduced.matches) board.classList.add("rotating");
+    settleTimer=setTimeout(()=>{
+      if (token!==turnEpoch) return;
+      board.classList.remove("rotating");
+      flipping=false;
+      prefix="Gedreht. ";
+      finishTurn(movement.settled);
+      if (document.activeElement===rotateButton) {
+        controls[movement.settled.last?.[1]??Math.floor(cfg.columns/2)].focus({preventScroll:true});
+      }
+    },reduced.matches?80:320);
+  });
 
   function finishTurn(next) {
     state=next;
@@ -193,7 +210,7 @@
   $("reset").addEventListener("click",reset);
   $("mode-cpu").addEventListener("click",()=>changeMode("cpu"));
   $("mode-local").addEventListener("click",()=>changeMode("local"));
-  $("level").addEventListener("change",()=>{ if(mode==="cpu" && !flipping && state.turn===2 && !state.winner && !state.draws) schedule(); });
+  $("level").addEventListener("change",()=>{ if(mode==="cpu" && !flipping && !pending && state.turn===2 && !state.winner && !state.draws) schedule(); });
   $("variant").addEventListener("change",()=>{ variant=$("variant").value; reset(); });
   $("undo").addEventListener("click",()=>{
     const trigger=$("undo");
@@ -222,7 +239,7 @@
     const target=$("help-content");
     if (target.dataset.ready) return;
     target.textContent="Hilfe wird geladen …";
-    helpPending ||= fetch("docs/help/topics.json?v=2").then(response=>{
+    helpPending ||= fetch("docs/help/topics.json?v=3").then(response=>{
       if(!response.ok) throw new Error("Hilfe");
       return response.json();
     }).catch(error=>{ helpPending=null; throw error; });
@@ -239,7 +256,7 @@
       target.replaceChildren(heading,list,...paragraphs);
       target.dataset.ready="1";
     }).catch(()=>{
-      target.textContent="Wähle eine Spalte. Vier eigene Steine waagerecht, senkrecht oder diagonal ergeben den Sieg. Die ausführliche Hilfe konnte nicht geladen werden.";
+      target.textContent="Wähle eine Spalte. Vier eigene Steine in einer Reihe ergeben den Sieg. In der Drehvariante geht es nach einem nicht siegreichen Wurf erst mit „Brett drehen“ weiter. Die ausführliche Hilfe konnte nicht geladen werden.";
     });
   }
 

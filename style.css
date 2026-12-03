@@ -60,3 +60,9 @@ fieldset{display:grid;gap:.45rem;background:var(--soft);border:1px solid var(--l
 .arena:has(.board.rotating){overflow:hidden}
 @keyframes board-turn{to{transform:rotate(180deg)}}
 @media(prefers-reduced-motion:reduce){.board.rotating{animation:none}}
+
+.rotate-button{min-height:44px;white-space:nowrap;flex:none;padding:.25rem .55rem;border:1px solid var(--accent);border-radius:.55rem;background:var(--accent-soft);color:var(--accent);font-weight:750;font-size:.83rem}
+.rotate-button[aria-disabled=true]{background:var(--soft);border-color:var(--line);color:var(--muted);opacity:.65}
+.arena:has(.board[data-stage=waiting]) .disc.last{animation:none}
+.turn-info:has(.rotate-button:not([hidden])){min-height:44px;line-height:1.28}
+@media(max-width:26rem){.turn-info #move-count.rotate-count{display:none}.rotate-button{margin-inline-start:auto}}

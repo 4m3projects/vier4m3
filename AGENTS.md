@@ -6,4 +6,4 @@
 - Hilfetexte liegen unter `docs/help/topics.json`, optionale Bilder unter `docs/help/images/`. Hilfetexte erst beim Öffnen laden. Im Dialog bleibt × oben rechts stehen, nur der Inhalt scrollt. Mit Escape schließen und den Fokus zurückgeben.
 - Auf Handy und Desktop beide Modi prüfen: Start, Züge, Gewinn, Neustart und Spielwechsel während des Computerzugs. Veröffentlichte Bedienung an der echten Pages-URL prüfen.
 
-- Bei der Drehvariante immer zuerst den gelegten Stein auf einen Sieg prüfen, danach 180° drehen und Steine setzen lassen. Nach der Drehung beide Farben prüfen. Der Computer muss dieselbe Transition auswerten. Rücknahme darf weder die Drehung noch einen noch wartenden Computerzug zurücklassen.
+- Bei der Drehvariante immer zuerst den gelegten Stein auf einen Sieg prüfen, dann nur nach ausdrücklichem Klick auf „Brett drehen“ um 180° drehen und Steine setzen lassen. Blockiere bis dahin weitere Würfe und Computerzüge, behalte aber die bestätigte Rücknahme und den Neustart bei. Nach der Drehung beide Farben prüfen. Der Computer muss dieselbe Transition auswerten. Rücknahme darf weder die Drehung noch einen noch wartenden Computerzug zurücklassen.

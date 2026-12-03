@@ -7,9 +7,9 @@
   <meta name="theme-color" content="#172844">
   <title>Vier4M3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
   <script defer src="rules.js?v=2"></script>
-  <script defer src="game.js?v=2"></script>
+  <script defer src="game.js?v=3"></script>
 </head>
 <body>
   <header class="top">
@@ -54,6 +54,7 @@
         <span class="marker p1" id="turn-token" aria-hidden="true"></span>
         <p id="status" role="status" aria-live="polite" aria-atomic="true">Du bist dran.</p>
         <span id="move-count" aria-hidden="true">0 / 42</span>
+        <button type="button" class="rotate-button" id="rotate" aria-disabled="true" tabindex="-1" hidden>Brett drehen</button>
       </div>
       <div class="arena">
         <div id="board" class="board" aria-hidden="true"></div>
