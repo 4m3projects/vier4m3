@@ -218,11 +218,12 @@
   }
   function importMatch(){
     const token=location.hash.match(/^#(?:partie4|drei)=([A-Za-z0-9_-]{1,3600})$/)?.[1];
-    const mySeat=Number(new URLSearchParams(location.search).get("seat"));
-    if(!token||!R.seats(4).includes(mySeat))return false;
+    const role=new URLSearchParams(location.search).get("seat"),mySeat=Number(role);
+    const local=role==="0"&&location.hash.startsWith("#partie4=");
+    if(!token||(!local&&!R.seats(4).includes(mySeat)))return false;
     try{
       const data=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(Uint8Array.from(atob(token.replaceAll("-","+").replaceAll("_","/")),c=>c.charCodeAt(0))));
-      return Array.isArray(data)&&(data[0]!==2||data[6]>0)&&boot(data,mySeat);
+      return Array.isArray(data)&&(local?data[0]===2&&data[6]===0:data[0]!==2||data[6]>0)&&boot(data,mySeat);
     }catch{return false;}
   }
   function stripInvite(){
@@ -238,6 +239,12 @@
   }
   for(const button of document.querySelectorAll("[data-open]"))button.addEventListener("click",()=>{
     if(button.dataset.open==="three-invite")showLinks();
+    if(button.dataset.open==="fourme-share-dialog"){
+      cancelComputer();
+      $("fourme-share-mode").hidden=!state||!!seat;
+      $("fourme-share-mode").querySelector('[value="match"]').checked=true;
+      showPageShare();
+    }
     if(button.dataset.open==="three-settings")$("three-theme").value=VierTheme.read();
     modal(button.dataset.open,button);
   });
@@ -248,6 +255,59 @@
     try{await navigator.clipboard.writeText(field.value);status.textContent=t("Kopiert.","Copied.");}
     catch{field.focus();field.select();status.textContent=t("Zum Kopieren markiert.","Selected for copying.");}
   }
+  const pageShare=$("fourme-share-dialog"),shareField=$("fourme-share-link");
+  function gameUrl(){
+    const url=localUrl(new URL(file?.canonicalUrl??"./spiel.html",location.href));
+    url.hash="";url.searchParams.delete("seat");
+    if((state?.c.kind??$("three-kind").value)==="cube")url.searchParams.set("ansicht","3d");
+    return url.href;
+  }
+  function showPageShare(){
+    const shareMatch=!!state&&!seat&&$("fourme-share-mode").querySelector('[value="match"]').checked;
+    const link=shareMatch?encodedLink(0):gameUrl();
+    shareField.value=link??"";
+    $("fourme-share-output").hidden=!link;
+    $("fourme-share-native").hidden=typeof navigator.share!=="function";
+    $("fourme-share-status").textContent="";
+    $("fourme-share-description").textContent=shareMatch
+      ?link?t("Teilt das aktuelle Spielfeld und die Einstellungen als eigenständige Kopie.","Shares a separate copy of the current board and settings."):
+        t("Der aktuelle Spielstand ist zu lang für einen Link. Wähle „Nur das Spiel teilen“ für den allgemeinen Link.","This match is too long for a link. Choose ‘Share only the game’ for the general link.")
+      :t("Teilt den Spiel-Link ohne deinen Spielstand.","Shares the game link without your match.");
+  }
+  $("fourme-share-mode").addEventListener("change",showPageShare);
+  $("fourme-share-copy").addEventListener("click",()=>copy(shareField,$("fourme-share-status")));
+  $("fourme-share-native").addEventListener("click",async()=>{
+    if(!shareField.value||typeof navigator.share!=="function")return;
+    try{await navigator.share({title:"Vier4m3",url:shareField.value});}
+    catch(error){if(error.name!=="AbortError")copy(shareField,$("fourme-share-status"));}
+  });
+  pageShare.addEventListener("close",()=>{shareField.value="";scheduleComputer();});
+
+  const dock=$("fourme-dock"),fullButton=$("fourme-fullscreen"),focusActions=$("fourme-focus-actions");
+  function setFullView(on){
+    el.classList.toggle("fourme-full",on);
+    if(on&&state&&!seat)focusActions.append($("three-moves"));
+    else if($("three-moves").parentElement!==match)match.append($("three-moves"));
+    fullButton.setAttribute("aria-pressed",String(on));
+    const label=on?t("Vollbild beenden","Exit full screen"):t("Vollbild öffnen","Enter full screen");
+    fullButton.setAttribute("aria-label",label);fullButton.title=label;
+  }
+  function leaveFullView(){
+    setFullView(false);
+    if(document.fullscreenElement)void document.exitFullscreen?.().catch(()=>{});
+  }
+  document.addEventListener("fullscreenchange",()=>setFullView(!!document.fullscreenElement));
+  fullButton.addEventListener("click",async()=>{
+    if(el.classList.contains("fourme-full")){leaveFullView();return;}
+    setFullView(true);
+    try{await el.requestFullscreen?.();}catch{} // Compact view also works without native fullscreen.
+  });
+  window.addEventListener("keydown",event=>{
+    if(event.key==="Escape"&&!document.querySelector("dialog[open]")&&!document.fullscreenElement&&el.classList.contains("fourme-full"))leaveFullView();
+  });
+  new ResizeObserver(()=>{
+    el.style.setProperty("--fourme-dock-space",Math.ceil(dock.getBoundingClientRect().height+10)+"px");
+  }).observe(dock);
   function showLinks(){
     const target=$("three-invite-links"), status=$("three-invite-notice");
     target.replaceChildren();status.textContent="";
@@ -313,9 +373,9 @@
   }
   function scheduleComputer(){
     cancelComputer();
-    if(!cpuAllowed(state)||$("three-invite").open)return;
+    if(!cpuAllowed(state)||$("three-invite").open||pageShare.open)return;
     const position=state;
-    const current=()=>state===position&&!$("three-invite").open;
+    const current=()=>state===position&&!$("three-invite").open&&!pageShare.open;
     const play=action=>{if(action&&current())apply(action,false,true);};
     cpuTimer=setTimeout(()=>{
       if(!current())return;
@@ -747,11 +807,14 @@
     el.classList.toggle("three-remote",!!state&&!!seat);
     el.classList.toggle("three-complete",state?.phase==="done");
     renderCodes();
+    $("three-undo").hidden=$("three-redo").hidden=!state||!!seat;
+    if(el.classList.contains("fourme-full")){
+      if(seat)leaveFullView();else setFullView(true);
+    }
     if(!state)return;
     el.dataset.threePalette=state.c.palette;
     const cube=state.c.kind==="cube",done=state.phase==="done";
     $("three-share").hidden=!seat;
-    $("three-undo").hidden=$("three-redo").hidden=!!seat;
     $("three-undo").disabled=!moveHistory.some(x=>!x.computer);
     $("three-redo").disabled=!redoHistory.length;
     VierResult.show($("three-result-title"),$("three-result-points"),done?{
@@ -801,6 +864,10 @@
       n.setAttribute("aria-label",label);
       if(n.hasAttribute("title"))n.title=label;
     }
+    $("fourme-crumb-home").href=t("https://4m3projects.github.io/","https://4m3projects.github.io/en/");
+    $("fourme-crumb-games").href=$("fourme-home").href=t("https://4m3projects.github.io/infos/projekte/spiele/","https://4m3projects.github.io/en/projects/games/");
+    setFullView(el.classList.contains("fourme-full"));
+    if(pageShare.open)showPageShare();
     if(setupError)$("three-error").textContent=t("Dieser Partielink konnte nicht geöffnet werden.","This match link could not be opened.");
   }
   document.addEventListener("vier-language-change",()=>{translate();if(!state)syncSetup();render();if($("three-invite").open)showLinks();});

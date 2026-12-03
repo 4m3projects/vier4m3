@@ -6,19 +6,19 @@
   <title>Vier4m3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css?v=24">
-  <link rel="stylesheet" href="three.css?v=8">
+  <link rel="stylesheet" href="three.css?v=9-dock">
   <script defer src="rules.js?v=9"></script>
   <script defer src="cube-rules.js?v=4"></script>
   <script defer src="language.js?v=6"></script>
   <script defer src="sound.js?v=3"></script>
   <script defer src="round-view.js?v=4"></script>
   <script defer src="fourme-rules.js?v=2"></script>
-  <script defer src="fourme.js?v=10-zoom"></script>
+  <script defer src="fourme.js?v=11-dock"></script>
 </head>
 <body class="three-page">
   <header class="top">
     <div class="top-inner">
-      <nav class="crumbs" aria-label="Brotkrümel"><a href="../">4M3</a><span aria-hidden="true">›</span><span aria-current="page">Vier4m3</span></nav>
+      <nav class="crumbs" aria-label="Brotkrümel" data-aria-en="Breadcrumb"><a id="fourme-crumb-home" href="https://4m3projects.github.io/">4M3</a><span aria-hidden="true">›</span><a id="fourme-crumb-games" href="https://4m3projects.github.io/infos/projekte/spiele/" data-en="Games">Spiele</a><span aria-hidden="true">›</span><span aria-current="page">Vier4m3</span></nav>
       <details class="language-control">
         <summary class="tool language-trigger"><span aria-hidden="true" data-language-flag>🇩🇪</span><span data-language-code>DE</span></summary>
         <ul><li><a href="?lang=de" lang="de" hreflang="de">🇩🇪 Deutsch</a></li><li><a href="?lang=en" lang="en" hreflang="en">🇬🇧 English</a></li></ul>
@@ -80,8 +80,6 @@
         <h2 class="round-outcome" id="three-result-title" hidden></h2>
         <ul class="round-points" id="three-result-points" aria-label="Punktestand" hidden></ul>
         <div class="three-actions controls">
-          <button id="three-undo" type="button" aria-label="Zug zurück" data-aria-en="Undo move" title="Zug zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m0 0 7 7m-7-7 7-7"/></svg></button>
-          <button id="three-redo" type="button" aria-label="Zug vor" data-aria-en="Redo move" title="Zug vor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m0 0-7-7m7 7-7 7"/></svg></button>
           <button id="three-end" type="button" data-en="End match">Partie beenden</button>
           <button data-open="three-invite" id="three-share" type="button" data-en="Share match links" hidden>Partielinks teilen</button>
           <button id="three-next" type="button" data-en="Play again" hidden>Nochmal</button>
@@ -144,13 +142,40 @@
       <p class="friend-message" id="three-notice" role="status"></p>
     </div>
   </section>
-  <nav class="dock" aria-label="Werkzeuge">
+  <nav id="fourme-dock" class="dock" aria-label="Werkzeuge" data-aria-en="Tools">
     <div class="dock-inner">
-      <a class="tool" href="../infos/projekte/spiele/" title="4M3">4M3 ↗</a>
-      <button class="tool" type="button" data-open="three-settings" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 3h4l.5 2.4 1.5.9 2.3-.8 2 3.5-1.8 1.6v1.8l1.8 1.6-2 3.5-2.3-.8-1.5.9-.5 2.4h-4l-.5-2.4-1.5-.9-2.3.8-2-3.5 1.8-1.6v-1.8L3.7 9l2-3.5 2.3.8 1.5-.9z"/><circle cx="12" cy="11.5" r="2.7"/></svg></button>
-      <button class="tool to-right" type="button" data-open="three-download" aria-label="Offline herunterladen" title="Offline herunterladen">↓</button>
+      <a class="tool fourme-global" href="https://4m3projects.github.io/infos/projekte/spiele/" id="fourme-home" aria-label="4M3: Spiele" data-aria-en="4M3: Games" title="4M3: Spiele"><strong>4M3</strong></a>
+      <button class="tool fourme-global" type="button" data-open="three-settings" aria-haspopup="dialog" aria-label="Einstellungen" data-aria-en="Settings" title="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.08A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.08A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.08A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.08A1.7 1.7 0 0 0 19.4 15Z"/></svg></button>
+      <div class="fourme-dock-center">
+        <button id="three-undo" class="tool fourme-history" hidden type="button" aria-label="Zug zurück" data-aria-en="Undo move" title="Zug zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m0 0 7 7m-7-7 7-7"/></svg></button>
+        <button class="tool fourme-global" type="button" data-open="three-download" aria-haspopup="dialog" aria-label="Offline speichern" data-aria-en="Save offline" title="Offline speichern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button>
+        <button id="three-redo" class="tool fourme-history" hidden type="button" aria-label="Zug vor" data-aria-en="Redo move" title="Zug vor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m0 0-7-7m7 7-7 7"/></svg></button>
+      </div>
+      <button class="tool" id="fourme-fullscreen" type="button" aria-pressed="false" aria-label="Vollbild öffnen" title="Vollbild öffnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path class="fourme-expand" d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/><path class="fourme-contract" d="M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"/></svg></button>
+      <button class="tool" type="button" id="fourme-share-page" data-open="fourme-share-dialog" aria-haspopup="dialog" aria-label="Teilen" data-aria-en="Share" title="Teilen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg></button>
     </div>
+    <div id="fourme-focus-actions"></div>
   </nav>
+
+  <dialog id="fourme-share-dialog" aria-labelledby="fourme-share-title">
+    <div class="dialog-head"><h2 id="fourme-share-title" data-en="Share">Teilen</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
+    <div class="dialog-body">
+      <div id="fourme-share-mode" class="fourme-share-options" hidden>
+        <label><input type="radio" name="fourme-share-kind" value="match" checked> <span data-en="Share this match">Diese Partie teilen</span></label>
+        <label><input type="radio" name="fourme-share-kind" value="page"> <span data-en="Share only the game">Nur das Spiel teilen</span></label>
+      </div>
+      <p class="hint" id="fourme-share-description"></p>
+      <div id="fourme-share-output">
+        <label for="fourme-share-link" data-en="Link">Link</label>
+        <input id="fourme-share-link" type="text" readonly>
+        <div class="three-actions controls">
+          <button id="fourme-share-copy" type="button" data-en="Copy link">Link kopieren</button>
+          <button id="fourme-share-native" type="button" data-en="Share …" hidden>Teilen …</button>
+        </div>
+      </div>
+      <p id="fourme-share-status" class="hint" role="status"></p>
+    </div>
+  </dialog>
 
   <dialog id="three-role" aria-labelledby="three-role-title">
     <div class="dialog-head"><h2 id="three-role-title" data-en="Choose your role">Eigene Rolle wählen</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
@@ -176,6 +201,7 @@
       <p data-en="Clearing is always confirmed. With scoring, each piece in a cleared row or layer is worth 1, 2, 4 or more points, depending on its longest horizontal run of the same colour. A unique leader at or above the target wins. Simultaneous lines for different players are a draw.">Räumen wird immer bestätigt. Mit Punkten zählt jeder Stein in einer geräumten Reihe oder Ebene 1, 2, 4 oder mehr Punkte, je nach längster waagerechter Gruppe derselben Farbe. Wer das Ziel erreicht und allein führt, gewinnt. Treffen mehrere gleichzeitig eine Gewinnreihe, ist es unentschieden.</p>
       <p data-en="In variants outside the classic two-player 2D game, levels 1 to 5 use the strategic move in 0%, 25%, 50%, 75% or 100% of turns. Otherwise, the computer chooses a legal move at random. Level 5 looks ahead but is not unbeatable.">Außer im klassischen 2D-Duell wählt der Computer auf Stufe 1 bis 5 in 0, 25, 50, 75 oder 100 Prozent der Fälle den strategisch besten gefundenen Zug. Sonst zieht er zufällig. Stufe 5 rechnet voraus, ist aber nicht unbesiegbar.</p>
       <p data-en="After your move, copy or share the code. Tap ‘Sent’ only after sending it in your chat. The other player enters it once they receive it. ‘Sent’ is a reminder on this device, not a delivery confirmation.">Kopiere oder teile nach deinem Zug den Code. Tippe erst auf „Gesendet“, wenn du ihn im Chat verschickt hast. Die andere Person trägt ihn auf ihrem Gerät ein. Das Häkchen ist eine Merkhilfe, keine Empfangsbestätigung.</p>
+      <p data-en="Use Share in the bottom bar to share the game link. In a local match, the current board and rules are selected by default. In a messenger match, use the separate match links and move codes.">Über „Teilen“ unten verschickst du den Spiel-Link. Bei einer lokalen Partie sind das aktuelle Brett und die Regeln vorausgewählt. In einer Messenger-Partie nutzt ihr weiter die persönlichen Partielinks und Zugcodes.</p>
       <p data-en="If the page reloads, your match, role and unsent codes are restored in the same browser tab. To continue on another tab or device, use a fresh match link. ‘End match’ clears the saved match.">Beim Neuladen bleibt deine Partie im selben Browser-Tab erhalten, samt Rolle und noch nicht gesendeten Codes. Für einen anderen Tab oder ein anderes Gerät brauchst du einen frischen Partielink. „Partie beenden“ löscht den gespeicherten Stand.</p>
       <p data-en="When playing via messenger, the host configures the match and sends each person a separate link. The host’s device calculates the computer moves; share those codes with everyone too. Every action can be replayed via a code. Always paste the full copied code; it checks the move and previous position. No account or automatic sync.">Beim Spielen per Messenger richtet eine Person die Partie ein und schickt jedem Mitspieler seinen Link. Das Gerät des Spielleiters berechnet die Computerzüge; auch diese Codes gehen an alle. Alle Aktionen gibt es als Code. Tragt immer den vollständigen kopierten Code ein; er prüft den Zug und den vorherigen Spielstand. Kein Konto und keine automatische Synchronisierung.</p>
     </div>
