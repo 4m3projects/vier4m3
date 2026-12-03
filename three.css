@@ -159,3 +159,7 @@ html.three-active,html.fourme-full{scroll-padding-top:var(--fourme-head-space,64
 #three-cube .three-top-label{pointer-events:none}
 #three-cube .three-top-label rect{fill:#244870;stroke:#9bffdf;stroke-width:1.6}
 #three-cube .three-top-label text{fill:#f4fffb;letter-spacing:1px}
+.three-grid button{touch-action:pan-y;-webkit-touch-callout:none;user-select:none}
+#three-cube{-webkit-touch-callout:none}
+.three-grid button[data-holding-drop]{outline:3px solid var(--accent);outline-offset:-3px}
+#three-cube[data-holding-drop] .three-mouth.current{fill-opacity:.80;stroke-width:4}
