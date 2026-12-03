@@ -6,6 +6,7 @@
   const setup=$("three-setup"), match=$("three-match"), out=$("three-out"), input=$("three-in");
   const board=$("three-board"), grid=$("three-grid"), svg=$("three-cube");
   const storageKey="4forme.setup.v1", instantKey="vier4m3.fourme.instant.v1";
+  const resumeKey="vier4m3.match.v1";
   const de=new Map([...document.querySelectorAll("[data-en]")].map(node=>[node,node.textContent]));
   const deAria=new Map([...document.querySelectorAll("[data-aria-en]")].map(node=>[node,node.getAttribute("aria-label")]));
   const partButtons=[...document.querySelectorAll("[data-action]")];
@@ -126,8 +127,61 @@
     else for(let i=0;i<2;i++)words[i]=Math.random()*2**32;
     return Array.from(words,n=>n.toString(36).padStart(7,"0")).join("");
   }
-  function boot(data,mySeat){
-    const rebuilt=R.restore(data);
+  // Session storage is scoped to the tab, and the marker belongs to this
+  // history entry only. A different invitation must never inherit these moves.
+  const resumeUrl=()=>location.pathname+"?seat="+(new URLSearchParams(location.search).get("seat")??"")+location.hash;
+  function forgetMatch(){
+    try{sessionStorage.removeItem(resumeKey);}catch{}
+  }
+  function saveMatch(){
+    if(!state||!frame)return;
+    try{
+      const historyState=history.state??{};
+      const marker=historyState.vierMatch??randomId();
+      if(!historyState.vierMatch)history.replaceState({...historyState,vierMatch:marker},"");
+      sessionStorage.setItem(resumeKey,JSON.stringify({
+        marker,url:resumeUrl(),frame,seat,redo:redoHistory.map(item=>item.action).reverse(),
+        pending:burst.map(item=>item.code),sent:lastSent.map(item=>item.code),offered:offered.map(item=>item.code),showingSent
+      }));
+    }catch{}
+  }
+  function readMatch(){
+    try{
+      const saved=JSON.parse(sessionStorage.getItem(resumeKey));
+      if(!saved||!saved.marker||saved.marker!==history.state?.vierMatch||saved.url!==resumeUrl())return false;
+      const {frame:data,seat:mySeat,redo,pending,sent,offered:copied,showingSent:showSent}=saved;
+      if(!Array.isArray(data)||!Array.isArray(data[5])||!Number.isInteger(mySeat)||mySeat<0||mySeat>4||
+        !Array.isArray(redo)||!Array.isArray(pending)||!Array.isArray(sent)||!Array.isArray(copied)||
+        redo.length+data[5].length>10000||mySeat&&redo.length||pending.length>data[5].length||
+        sent.length>16||copied.length>16)return false;
+      const initial=data.slice();initial[5]=[];
+      let pos=R.restore(initial),rebuilt=pos;
+      if(!pos||mySeat&&!R.humans(pos.state.c).includes(mySeat))return false;
+      const played=[],future=[],ownCodes=new Set();
+      for(const [i,action] of [...data[5],...redo].entries()){
+        const next=R.step(pos.state,action);
+        if(!next)return false;
+        const owner=R.owner(pos.state,action),computer=R.isComputer(pos.state.c,owner);
+        const after={state:next,hash:R.checksum(action+";",pos.hash)};
+        if(i<data[5].length){
+          if(!mySeat)played.push({...pos,computer});
+          else if(R.controller(pos.state.c,data[6]??0,owner)===mySeat)ownCodes.add(action+"-"+R.key(pos.hash,pos.state,action));
+          rebuilt=after;
+        }else future.push({...after,action,computer});
+        pos=after;
+      }
+      if(![...pending,...sent].every(code=>ownCodes.has(code)))return false;
+      const queue=pending.map(code=>({code})),previous=sent.map(code=>({code}));
+      const copying=copied.map(code=>queue.find(item=>item.code===code)??previous.find(item=>item.code===code));
+      if(copying.some(item=>!item))return false;
+      return boot(data,mySeat,{
+        rebuilt,moveHistory:played,redoHistory:future.reverse(),burst:queue,lastSent:previous,
+        offered:copying,showingSent:showSent===true&&!!previous.length
+      });
+    }catch{return false;}
+  }
+  function boot(data,mySeat,resumed=null){
+    const rebuilt=resumed?.rebuilt??R.restore(data);
     if(!rebuilt)return false;
     setupError=false;$("three-error").hidden=true;
     const c=rebuilt.state.c;
@@ -135,6 +189,8 @@
     cancelComputer();
     frame=data;state=rebuilt.state;hash=rebuilt.hash;seat=mySeat;host=data[6]??0;lastStarter=data[2];
     burst=[];offered=[];lastSent=[];showingSent=false;moveHistory=[];redoHistory=[];notice=null;feedback=null;input.value="";selection=null;yaw=yawStart;pitch=pitchStart;
+    if(resumed)({burst,offered,lastSent,showingSent,moveHistory,redoHistory}=resumed);
+    saveMatch();
     render();
     window.scrollTo({top:0,behavior:"instant"});
     $("three-status").focus({preventScroll:true});
@@ -221,7 +277,7 @@
   });
   $("three-end").addEventListener("click",()=>{
     cancelComputer();
-    applySetup(frame[3],frame[4]);state=null;seat=host=0;stripInvite();render();
+    applySetup(frame[3],frame[4]);state=null;seat=host=0;forgetMatch();stripInvite();render();
     window.scrollTo({top:0,behavior:"instant"});$("fourme-count").focus({preventScroll:true});
   });
   $("three-next").addEventListener("click",()=>{
@@ -294,6 +350,7 @@
     if(seat&&!incoming){burst.push({code});showingSent=false;}
     state=next;frame[5].push(action);hash=R.checksum(action+";",hash);selection=null;notice=null;feedback=null;
     if(before.turn!==state.turn){yaw=yawStart;pitch=pitchStart;}
+    saveMatch();
     if(/^[A-G]?[1-8]$/.test(action))VierSound.drop();
     render();
     scheduleComputer();
@@ -311,7 +368,7 @@
       state=saved.state;hash=saved.hash;
       if(back&&!saved.computer)break;
     } while(from.length&&(back||from.at(-1).computer));
-    selection=null;yaw=yawStart;pitch=pitchStart;feedback=null;render();
+    selection=null;yaw=yawStart;pitch=pitchStart;feedback=null;saveMatch();render();
     if(!back)scheduleComputer();
   }
   $("three-undo").addEventListener("click",()=>traverse(true));
@@ -367,13 +424,13 @@
   const displayedMoves=()=>burst.length?burst.slice(0,16):showingSent?lastSent:[];
   $("three-copy").addEventListener("click",()=>{
     if(codePhase()!=="send")return;
-    offered=displayedMoves();
+    offered=displayedMoves();saveMatch();
     copy(out,$("three-notice"));
   });
   $("fourme-share-code").addEventListener("click",async()=>{
     if(codePhase()!=="send"||typeof navigator.share!=="function")return;
     const moves=displayedMoves();
-    offered=moves;
+    offered=moves;saveMatch();
     try{await navigator.share({text:moves.map(m=>m.code).join(" ")});}
     catch(error){if(error.name!=="AbortError"&&codePhase()==="send")copy(out,$("three-notice"));}
   });
@@ -388,7 +445,7 @@
       lastSent=sent;
     }
     offered=[];showingSent=false;
-    notice=["Als gesendet markiert.","Marked as sent."];
+    notice=["Als gesendet markiert.","Marked as sent."];saveMatch();
     render();
     if(codePhase()==="send")$("three-copy").focus({preventScroll:true});
     else if(codePhase()==="receive"){
@@ -398,7 +455,7 @@
   });
   $("fourme-resend").addEventListener("click",()=>{
     if(!lastSent.length||codePhase()==="send")return;
-    showingSent=true;offered=[];notice=null;render();
+    showingSent=true;offered=[];notice=null;saveMatch();render();
     $("three-copy").focus({preventScroll:true});
   });
   function renderCodes(){
@@ -717,7 +774,7 @@
     translate();
   }
   window.addEventListener("hashchange",()=>{if(/^#(?:partie4|drei)=/.test(location.hash))importOrRender();});
-  importOrRender();
+  if(readMatch())translate();else importOrRender();
   if(!state&&(params.get("hilfe")==="1"||params.get("help")==="1")){
     document.querySelector('[data-open="three-help"]').click();
   }
