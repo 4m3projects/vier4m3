@@ -6,7 +6,9 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const canonicalUrl = "https://4m3projects.github.io/vier4m3/";
 const outputName = "Vier4M3-offline.html";
-const staticScripts = ["theme.js", "rules.js", "rotation.js", "game.js"];
+const cubeCanonicalUrl = canonicalUrl + "wuerfel.html";
+const cubeOutputName = "Vier4M3-Wuerfel-offline.html";
+const readAsset = file => fs.readFileSync(path.join(root, file), "utf8");
 
 function inlineSafe(source, tag) {
   // Avoid accidentally ending the HTML element inside script/style text.
@@ -31,25 +33,40 @@ function workerBody(read) {
   return [read("rules.js"), read("rotation.js"), source].join("\n;\n");
 }
 
-function buildOffline(read = file => fs.readFileSync(path.join(root, file), "utf8")) {
+function cubeWorkerBody(read) {
+  // The rules precede the classic worker. Replace only its known same-site import;
+  // an unexpected additional dependency must fail the build instead of going online.
+  const source = read("cube-computer.js").replace(
+    /\bimportScripts\(\s*["'](?:\.\/)?cube-rules\.js(?:\?[^"']*)?["']\s*\);?/g, "void 0;"
+  );
+  if (/\bimportScripts\s*\(|\bimport\s*[(\s"'{]/.test(source)) {
+    throw new Error("Offline-Würfel-Worker enthält einen nicht eingebetteten Import");
+  }
+  return [read("cube-rules.js"), source].join("\n;\n");
+}
+
+function buildPage(read, page) {
   const links = new Map([
     ["../", "https://4m3projects.github.io/"],
     ["../infos/projekte/spiele/", "https://4m3projects.github.io/infos/projekte/spiele/"],
     ["../infos/projekte/hilfe/", "https://4m3projects.github.io/infos/projekte/hilfe/"],
+    ["./", page.currentIsCube ? canonicalUrl : "#"],
+    ["./index.html", page.currentIsCube ? canonicalUrl : "#"],
+    ["./wuerfel.html", page.currentIsCube ? "#" : cubeCanonicalUrl],
+    ["./" + outputName, canonicalUrl + outputName],
+    ["./" + cubeOutputName, canonicalUrl + cubeOutputName],
   ]);
-  let html = read("index.html");
-  const help = JSON.parse(read("docs/help/topics.json"));
-  const config = { canonicalUrl, help, workerSource: workerBody(read) };
-  const assets = [];
-  let cssCount = 0;
-  html = html.replace(/<link\s+rel="stylesheet"\s+href="style\.css(?:\?[^"]*)?"\s*>/g, () => {
-    cssCount++;
-    const css = read("style.css");
+  let html = read(page.html);
+  const styles = [];
+  html = html.replace(/<link\s+rel="stylesheet"\s+href="([a-z-]+\.css)(?:\?[^"]*)?"\s*>/g, (_, file) => {
+    styles.push(file);
+    const css = read(file);
     if (/@import\b|\burl\(\s*(?!["\']?data:)/i.test(css)) throw new Error("Offline-CSS würde Ressourcen nachladen");
     return "<style>\n" + inlineSafe(css, "style") + "\n</style>";
   });
+  const assets = [];
   const scripts = [];
-  html = html.replace(/<script\s+(defer\s+)?src="([a-z]+\.js)(?:\?[^"]*)?"\s*><\/script>/g, (_, defer, file) => {
+  html = html.replace(/<script\s+(defer\s+)?src="([a-z-]+\.js)(?:\?[^"]*)?"\s*><\/script>/g, (_, defer, file) => {
     assets.push(file);
     const script = "<script>\n" + inlineSafe(read(file), "script") + "\n</script>";
     if (!defer) return script;
@@ -57,14 +74,14 @@ function buildOffline(read = file => fs.readFileSync(path.join(root, file), "utf
     scripts.push(script);
     return "";
   });
-  if (cssCount !== 1 || assets.join(",") !== staticScripts.join(",") || scripts.length !== 3 ||
-      !html.includes("</head>") || !html.includes("</body>")) {
-    throw new Error("Offline-Build: Unerwartete CSS-/Skriptstruktur im Spiel-HTML");
+  if (styles.join(",") !== page.styles.join(",") || assets.join(",") !== page.scripts.join(",") ||
+      scripts.length !== page.scripts.length - 1 || !html.includes("</head>") || !html.includes("</body>")) {
+    throw new Error("Offline-Build: Unerwartete CSS-/Skriptstruktur im Spiel-HTML: " + page.html);
   }
-  const assignment = "<script>\nglobalThis.VierOffline = Object.freeze(" + jsonLiteral(config) + ");\n</script>";
+  const assignment = "<script>\nglobalThis.VierOffline = Object.freeze(" + jsonLiteral(page.config) + ");\n</script>";
   html = html.replace("</head>", () => assignment + "\n</head>")
     .replace("</body>", () => scripts.join("\n") + "\n</body>")
-    .replace(/(<a\b[^>]*\bhref=")(\.\.\/[^"]*)"/g, (original, prefix, href) => {
+    .replace(/(<a\b[^>]*\shref=")(\.\.?\/[^"]*)"/g, (_, prefix, href) => {
       if (!links.has(href)) throw new Error("Offline-Build: unbekannte 4M3-Navigation " + href);
       return prefix + links.get(href) + '"';
     });
@@ -74,10 +91,32 @@ function buildOffline(read = file => fs.readFileSync(path.join(root, file), "utf
   return html;
 }
 
-if (require.main === module) {
-  const output = path.resolve(process.argv[2] || outputName);
-  fs.mkdirSync(path.dirname(output), { recursive: true });
-  fs.writeFileSync(output, buildOffline(), "utf8");
+function buildOffline(read = readAsset) {
+  return buildPage(read, {
+    html: "index.html",
+    styles: ["style.css"],
+    scripts: ["theme.js", "rules.js", "rotation.js", "game.js"],
+    config: { canonicalUrl, help: JSON.parse(read("docs/help/topics.json")), workerSource: workerBody(read) },
+    currentIsCube: false,
+  });
 }
 
-module.exports = { buildOffline, workerBody, canonicalUrl, outputName };
+function buildCubeOffline(read = readAsset) {
+  return buildPage(read, {
+    html: "wuerfel.html",
+    styles: ["style.css", "cube.css"],
+    scripts: ["theme.js", "cube-rules.js", "cube-computer.js", "cube.js"],
+    config: { canonicalUrl: cubeCanonicalUrl, workerSource: cubeWorkerBody(read) },
+    currentIsCube: true,
+  });
+}
+
+if (require.main === module) {
+  const [first, second] = process.argv.slice(2);
+  const cube = first === "--cube";
+  const output = path.resolve((cube ? second : first) || (cube ? cubeOutputName : outputName));
+  fs.mkdirSync(path.dirname(output), { recursive: true });
+  fs.writeFileSync(output, cube ? buildCubeOffline() : buildOffline(), "utf8");
+}
+
+module.exports = { buildOffline, workerBody, canonicalUrl, outputName, buildCubeOffline, cubeWorkerBody, cubeCanonicalUrl, cubeOutputName };

@@ -24,3 +24,8 @@
 
 - Zurück/Vor arbeiten mit bereits erreichten Ständen einschließlich offener Bestätigung, Punktestand, Orientierung und Brettmaßen. Ein erneuter Zug verwirft den Vorwärtsverlauf. Beim Computer gehört die bereits gespielte Antwort zur gleichen Rücknahmeeinheit; weder Computer-Eröffnung noch Wiederherstellung dürfen heimlich neu ausgespielt werden. Keine dauerhafte Speicherung des Verlaufs.
 - Im eigenständigen Offline-Dokument Hilfe, Worker-Code und Ziel für Teilen über die eingebettete VierOffline-Schnittstelle verwenden. Offline keine zusätzliche Datei zum Start benötigen und den Download-Knopf dort ausblenden.
+
+## Würfelmodus
+
+- Halte die reine Ansichtsdrehung und das physische Kippen getrennt. Nur Kippen darf den Spielzustand und die Schwerkraft ändern. Prüfe Gewinnreihen in allen 13 eindeutigen Richtungen, Kollisionen, Fall und Tastatur-/Touch-Bedienung. Die Browserfassung und ihr Offline-Download dürfen keine externen Spielanfragen senden.
+

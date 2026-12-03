@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="de" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Vier4M3 im Würfel: Wirf Kugeln ein und finde Reihen im Raum.">
+  <meta name="theme-color" content="#172844">
+  <title>Vier4M3 · Würfel</title>
+  <script src="theme.js?v=2"></script>
+  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="cube.css?v=1">
+  <script defer src="cube-rules.js?v=1"></script>
+  <script defer src="cube-computer.js?v=1"></script>
+  <script defer src="cube.js?v=1"></script>
+</head>
+<body class="cube-page">
+  <header class="top">
+    <div class="top-inner">
+      <nav class="crumbs" aria-label="Brotkrümel">
+        <a href="../" aria-label="4M3-Startseite">4M3</a><span aria-hidden="true">›</span><a href="../infos/projekte/spiele/">Spiele</a><span aria-hidden="true">›</span><a href="./">Vier4M3</a><span aria-hidden="true">›</span><span aria-current="page">Würfel</span>
+      </nav>
+      <button class="tool help-open" type="button" id="cube-help-open" aria-label="Hilfe" title="Hilfe" aria-haspopup="dialog">?</button>
+      <button class="tool focus-only exit" type="button" id="cube-focus-exit" aria-label="Vollbild verlassen" title="Vollbild verlassen">×</button>
+    </div>
+  </header>
+  <main>
+    <section class="intro">
+      <p class="eyebrow">4M3 SPIELE · 3D</p>
+      <h1>Vier4M3 <span>Würfel</span></h1>
+      <p>Bring deine Kugeln zu einer geraden Reihe im Raum zusammen.</p>
+    </section>
+    <nav class="game-view-switch cube-tabs" aria-label="Spielform">
+      <a href="./">2D-Spiel</a><a href="./wuerfel.html" aria-current="page">3D-Würfel</a>
+    </nav>
+    <noscript><p>Zum Spielen muss JavaScript im Browser aktiviert sein.</p></noscript>
+    <section class="game" aria-label="Vier4M3 im Würfel spielen">
+      <div class="controls cube-controls">
+        <div class="modes" role="group" aria-label="Spielmodus">
+          <button type="button" id="cube-mode-cpu" aria-pressed="true">Gegen Computer</button>
+          <button type="button" id="cube-mode-local" aria-pressed="false">Zu zweit</button>
+        </div>
+        <button type="button" class="reset" id="cube-reset">Neues Spiel</button>
+      </div>
+      <div class="cube-options">
+        <label for="cube-size">Kantenlänge
+          <select id="cube-size"><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option></select>
+        </label>
+        <label for="cube-target">Zum Sieg
+          <select id="cube-target"><option>3</option><option selected>4</option><option>5</option></select>
+        </label>
+        <label for="cube-variant">Regel
+          <select id="cube-variant"><option value="classic">Klassisch</option><option value="tilt">Kippvariante</option></select>
+        </label>
+        <label for="cube-starter" id="cube-starter-wrap">Beginnt
+          <select id="cube-starter"><option value="1">Ich</option><option value="2">Computer</option></select>
+        </label>
+        <label for="cube-level" id="cube-level-wrap">Schwierigkeit
+          <select id="cube-level"><option value="1">1 · Zufall</option><option value="2">2 · Leicht</option><option value="3" selected>3 · Mittel</option><option value="4">4 · Schwer</option><option value="5">5 · Stärkster Zug</option></select>
+        </label>
+      </div>
+      <div class="turn-info cube-turn">
+        <span id="cube-marker" class="marker p1" aria-hidden="true"></span>
+        <p id="cube-status" role="status" aria-live="polite" aria-atomic="true">Du bist dran.</p>
+        <span id="cube-count" aria-hidden="true">0 / 64</span>
+      </div>
+      <div class="cube-layout">
+        <div class="cube-visual">
+          <div class="cube-stage" id="cube-stage">
+            <svg id="cube-view" class="cube-view" viewBox="0 0 640 456" aria-hidden="true"></svg>
+            <div class="cube-view-actions" role="group" aria-label="Ansicht seitlich drehen">
+              <button type="button" id="cube-view-left" aria-label="Ansicht nach links drehen" title="Ansicht nach links drehen">↶</button>
+              <button type="button" id="cube-view-right" aria-label="Ansicht nach rechts drehen" title="Ansicht nach rechts drehen">↷</button>
+            </div>
+            <span class="cube-view-note">Seitlich ziehen · nur die Ansicht</span>
+          </div>
+          <div id="cube-tilts" class="cube-tilts" role="group" aria-label="Würfel kippen" hidden>
+            <strong id="cube-tilt-label">Statt einzuwerfen: Würfel kippen</strong><button type="button" id="cube-tilt-confirm" hidden>Kippen bestätigen</button>
+            <div id="cube-tilt-choices">
+              <button type="button" data-tilt="left" aria-label="Würfel nach links kippen">← links</button>
+              <button type="button" data-tilt="right" aria-label="Würfel nach rechts kippen">rechts →</button>
+              <button type="button" data-tilt="forward" aria-label="Würfel nach vorn kippen">↓ vorn</button>
+              <button type="button" data-tilt="back" aria-label="Würfel nach hinten kippen">↑ hinten</button>
+            </div>
+          </div>
+        </div>
+        <div class="cube-panel">
+          <h2>Kugel einwerfen</h2>
+          <p id="cube-grid-hint">Draufsicht: Tippe auf eine Spalte von A1 bis zur letzten Ecke. Die Kugel fällt nach unten.</p>
+          <div id="cube-drop-grid" role="group" aria-label="Wurfspalten" aria-describedby="cube-grid-hint"></div>
+          <label for="cube-layer" class="cube-layer">Ebene ansehen
+            <select id="cube-layer"><option value="all">Alle Ebenen</option></select>
+          </label>
+          <p id="cube-layer-hint" class="hint">Die Ebenenansicht ändert nur, welche Kugeln hervorgehoben sind.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <nav class="dock" aria-label="Werkzeuge">
+    <div class="dock-inner">
+      <a class="tool" href="../infos/projekte/spiele/" aria-label="4M3: Spiele" title="Zur Spieleübersicht"><strong>4M3</strong></a>
+      <button class="tool" type="button" id="settings-open" aria-label="Einstellungen" title="Einstellungen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 3h4l.5 2.4 1.5.9 2.3-.8 2 3.5-1.8 1.6v1.8l1.8 1.6-2 3.5-2.3-.8-1.5.9-.5 2.4h-4l-.5-2.4-1.5-.9-2.3.8-2-3.5 1.8-1.6v-1.8L3.7 9l2-3.5 2.3.8 1.5-.9z"/><circle cx="12" cy="11.5" r="2.7"/></svg></button>
+      <button class="tool history-button" type="button" id="cube-undo" aria-label="Zug zurück" title="Zug zurück" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l-5 5 5 5M4 10h10a5 5 0 010 10h-2" fill="none"/></svg></button>
+      <button class="tool" type="button" id="cube-download-open" aria-label="Offline herunterladen" title="Offline herunterladen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" fill="none"/></svg></button>
+      <button class="tool history-button" type="button" id="cube-redo" aria-label="Zug vor" title="Zug vor" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5m5-5H10a5 5 0 000 10h2" fill="none"/></svg></button>
+      <button class="tool to-right" type="button" id="cube-focus-open" aria-label="Vollbild" title="Vollbild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+      <button class="tool" type="button" id="cube-share-open" aria-label="Teilen" title="Teilen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.7 7.6-4.4m-7.6 7 7.6 4.4"/></svg></button>
+    </div>
+  </nav>
+
+  <dialog id="cube-help" aria-labelledby="cube-help-title">
+    <div class="dialog-head"><h2 id="cube-help-title">Hilfe</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
+    <div class="dialog-body">
+      <h3>So spielst du im Würfel</h3>
+      <ol>
+        <li>Wähle unter „Kantenlänge“, wie viele Plätze der Würfel pro Kante hat, und unter „Zum Sieg“ das Reihenziel.</li>
+        <li>Wähle im Raster eine Wurfspalte. Die Kugel landet auf dem tiefsten freien Platz der Spalte.</li>
+        <li>Bring deine Kugeln aneinander angrenzend in eine gerade Reihe. Waagerechte, senkrechte, Ebenen- und Raumdiagonalen zählen.</li>
+      </ol>
+      <h3>Ansicht und Kippen</h3>
+      <p>Ziehe das Würfelbild seitlich oder tippe auf ↶ und ↷. Das bewegt nur die Ansicht. Mit „Ebene ansehen“ hebst du eine waagerechte Schicht hervor.</p>
+      <p>In der Kippvariante kannst du anstelle eines Wurfs den Würfel um 90° kippen. Danach fallen die Kugeln neu. Auch die andere Farbe kann dadurch gewinnen; entstehen für beide Farben Reihen, ist es unentschieden.</p>
+      <h3>Computer und Verlauf</h3>
+      <p>Gegen den Computer gibt es fünf Schwierigkeitsstufen. Das Spiel läuft ohne Anmeldung im Browser. Unter der Partie kannst du Züge zurücknehmen und wieder vorholen.</p>
+    </div>
+  </dialog>
+  <dialog id="cube-settings" aria-labelledby="cube-settings-title">
+    <div class="dialog-head"><h2 id="cube-settings-title">Einstellungen</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
+    <div class="dialog-body">
+      <fieldset><legend>Darstellung</legend>
+        <label><input name="theme" type="radio" value="system"> System</label>
+        <label><input name="theme" type="radio" value="light"> Hell</label>
+        <label><input name="theme" type="radio" value="dark"> Dunkel</label>
+      </fieldset>
+      <fieldset><legend>Kugelfarben</legend>
+        <label><input name="palette" type="radio" value="mint"> Türkis und Violett</label>
+        <label><input name="palette" type="radio" value="sun"> Blau und Orange</label>
+        <label><input name="palette" type="radio" value="mono"> Weiß und Schwarz</label>
+      </fieldset>
+      <p>Diese Einstellungen gelten auch für das 2D-Spiel.</p>
+    </div>
+  </dialog>
+  <dialog id="cube-download" aria-labelledby="cube-download-title">
+    <div class="dialog-head"><h2 id="cube-download-title">Würfel offline spielen</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
+    <div class="dialog-body">
+      <p>Du lädst eine einzelne HTML-Datei herunter. Öffne sie anschließend im Browser, um den Würfel auch ohne Internet zu spielen. Deine laufende Partie wird nicht mitgespeichert.</p>
+      <a id="cube-download-confirm" class="download-link" href="./Vier4M3-Wuerfel-offline.html" download="Vier4M3-Wuerfel.html">Jetzt herunterladen</a>
+    </div>
+  </dialog>
+  <dialog id="cube-share" aria-labelledby="cube-share-title">
+    <div class="dialog-head"><h2 id="cube-share-title">Würfel teilen</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
+    <div class="dialog-body">
+      <p>Teile einen Link zur Spielseite. Deine laufende Partie bleibt auf diesem Gerät.</p>
+      <label for="cube-share-url">Link</label><input id="cube-share-url" type="url" readonly>
+      <div class="share-actions"><button type="button" id="cube-share-copy">Link kopieren</button><button type="button" id="cube-native-share" hidden>Weitergeben …</button></div>
+      <p id="cube-share-status" role="status"></p>
+    </div>
+  </dialog>
+</body>
+</html>
+

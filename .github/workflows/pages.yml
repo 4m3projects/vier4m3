@@ -16,12 +16,15 @@ jobs:
       artifact: ${{ steps.pack.outputs.name }}
     steps:
       - uses: actions/checkout@v4
-      - run: node --test rules.test.js scripts/build-offline.test.cjs
+      - run: node --test rules.test.js cube-rules.test.js scripts/build-offline.test.cjs
       - run: |
           node --check game.js
           node --check computer.js
           node --check rotation.js
           node --check theme.js
+          node --check cube-rules.js
+          node --check cube-computer.js
+          node --check cube.js
           node -e "JSON.parse(require('node:fs').readFileSync('docs/help/topics.json','utf8'))"
       - id: pack
         if: github.event_name != 'pull_request'
@@ -29,8 +32,10 @@ jobs:
           echo "name=github-pages-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
           mkdir -p public/docs
           cp index.html style.css theme.js rules.js rotation.js game.js computer.js public/
+          cp wuerfel.html cube.css cube-rules.js cube-computer.js cube.js public/
           cp -r docs/help public/docs/
           node scripts/build-offline.cjs public/Vier4M3-offline.html
+          node scripts/build-offline.cjs --cube public/Vier4M3-Wuerfel-offline.html
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:
