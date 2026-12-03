@@ -39,9 +39,11 @@
   const tiltNames={left:"links",right:"rechts",forward:"vorn",back:"hinten",over:"auf den Kopf"};
   const chooseGrid=$("cube-drop-grid");
   const gridInstant=$("cube-grid-instant");
-  const gridKey="vier4m3.cube-grid-instant.v1";
-  gridInstant.checked=read(gridKey)!=="off";
+  const gridKey="vier4m3.cube-grid-instant.v2";
+  gridInstant.checked=read(gridKey)==="on";
+  let gridRequest=0;
   gridInstant.addEventListener("change",()=>{
+    ++gridRequest;
     save(gridKey,gridInstant.checked?"on":"off");
     render();
   });
@@ -284,6 +286,45 @@
       return;
     }
     selectedDrop={x,z};render();
+    return selectedDrop;
+  }
+  function cubeScrollPlan(){
+    const visual=window.visualViewport;
+    const edge=visual?.offsetTop||0;
+    const top=Math.max(edge,document.querySelector(".top").getBoundingClientRect().bottom)+8;
+    const bottom=Math.min(edge+(visual?.height??innerHeight),document.querySelector(".dock").getBoundingClientRect().top)-8;
+    const cube=stage.getBoundingClientRect();
+    const button=$("cube-direct-confirm");
+    const end=button.closest(".dock")?cube.bottom:Math.max(cube.bottom,button.getBoundingClientRect().bottom);
+    const scrolling=document.scrollingElement;
+    // Keep the cube and confirmation between the sticky header and the dock.
+    const delta=cube.top>=top&&end<=bottom?0:
+      end-cube.top<=bottom-top?cube.top-top:end-bottom;
+    const y=Math.min(Math.max(window.scrollY+delta,0),Math.max(0,scrolling.scrollHeight-scrolling.clientHeight));
+    const visible=Math.min(cube.bottom,bottom)-Math.max(cube.top,top)>=Math.min(96,cube.height);
+    return {y,visible};
+  }
+  function chooseFromGrid(x,z,keyboard){
+    const token=++gridRequest, wanted=selectDrop(x,z);
+    if(!wanted)return;
+    const position=state, instant=gridInstant.checked;
+    let {y}=cubeScrollPlan();
+    if(Math.abs(y-window.scrollY)>2)window.scrollTo({top:y,behavior:noMotion.matches?"instant":"smooth"});
+    if(!instant){
+      if(keyboard)$("cube-direct-confirm").focus({preventScroll:true});
+      return;
+    }
+    const start=performance.now();
+    let visibleFrames=0;
+    function finish(now){
+      if(token!==gridRequest||state!==position||selectedDrop!==wanted||!available()||!gridInstant.checked)return;
+      if(Math.abs(y-window.scrollY)<=2&&cubeScrollPlan().visible){
+        if(++visibleFrames>=2){confirmDrop();return;}
+      }else visibleFrames=0;
+      // If the user interrupted scrolling, keep the preview rather than silently dropping.
+      if(now-start<1050)requestAnimationFrame(finish);
+    }
+    requestAnimationFrame(finish);
   }
   function confirmDrop(){
     if(!selectedDrop||!available()||spot(selectedDrop.x,selectedDrop.z)>=size)return;
@@ -316,10 +357,7 @@
       b.addEventListener("mouseleave",()=>{if(document.activeElement!==b){camera.selected=null;queueDraw();}});
       b.addEventListener("focus",preview);
       b.addEventListener("blur",()=>{camera.selected=null;queueDraw();});
-      b.addEventListener("click",()=>{
-        if(gridInstant.checked)human({type:"drop",x,z});
-        else selectDrop(x,z);
-      });
+      b.addEventListener("click",e=>chooseFromGrid(x,z,e.detail===0));
       b.addEventListener("keydown",event=>{
         const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
         if(!dir)return;
@@ -349,7 +387,7 @@
     $("cube-grid-throw").hidden=gridInstant.checked;
     $("cube-grid-confirm").disabled=!selectedDrop;
     $("cube-grid-hint").textContent=gridInstant.checked?
-      t("Tippe z. B. auf A1, um direkt einzuwerfen.","Tap A1, for example, to drop immediately."):
+      t("Tippe z. B. auf A1. Der Würfel rückt ins Bild, dann fällt die Kugel.","Tap A1, for example. The cube scrolls into view, then the ball drops."):
       t("Tippe auf eine Spalte und bestätige mit „Kugel einwerfen“.","Select a column, then confirm with “Drop ball”.");
     $("cube-grid-status").textContent=selectedDrop?directMessage:"";
     const count=state.board.reduce((n,p)=>p?n+1:n,0);
