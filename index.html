@@ -7,13 +7,14 @@
   <meta name="theme-color" content="#172844">
   <title>Vier4M3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
   <script defer src="rules.js?v=8"></script>
   <script defer src="rotation.js?v=1"></script>
   <script defer src="share-state.js?v=2"></script>
   <script defer src="focus-actions.js?v=2"></script>
-  <script defer src="sound.js?v=1"></script>
-  <script defer src="game.js?v=18"></script>
+  <script defer src="language.js?v=1"></script>
+  <script defer src="sound.js?v=2"></script>
+  <script defer src="game.js?v=19"></script>
 </head>
 <body>
   <header class="top">
@@ -30,6 +31,10 @@
           <input id="sound-volume" type="range" min="0" max="100" step="1" value="45">
         </div>
       </div>
+      <details class="language-control">
+        <summary class="tool language-trigger" aria-label="Sprache · DE" title="Sprache"><span aria-hidden="true" data-language-flag>🇩🇪</span><span data-language-code>DE</span></summary>
+        <ul><li><a href="?lang=de" lang="de" hreflang="de" aria-current="true"><span aria-hidden="true">🇩🇪</span> Deutsch</a></li><li><a href="?lang=en" lang="en" hreflang="en"><span aria-hidden="true">🇬🇧</span> English</a></li></ul>
+      </details>
       <button class="tool help-open" type="button" aria-label="Hilfe öffnen" title="Hilfe öffnen" aria-haspopup="dialog" id="help-open">?</button>
       <button class="tool exit focus-only" type="button" id="focus-exit" aria-label="Vollbild beenden" title="Vollbild beenden">×</button>
     </div>

@@ -32,6 +32,7 @@ test("eingebettete Hilfe und CPU arbeiten ohne importScripts oder Netzwerk", () 
   const { VierOffline: config } = vm.runInNewContext(bootstrap[1] + "\nglobalThis");
   assert.equal(config.canonicalUrl, canonicalUrl);
   assert.deepEqual(JSON.parse(JSON.stringify(config.help)), JSON.parse(read("docs/help/topics.json")));
+  assert.deepEqual(JSON.parse(JSON.stringify(config.helpEn)), JSON.parse(read("docs/help/topics-en.json")));
   for (const [variant, flags] of [["classic",{}],["rotate",{}],["rotate",{angle:90,rotationPolicy:"optional"}],["classic",{clearRows:true}]]) {
     const replies = [];
     const scope = {

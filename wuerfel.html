@@ -7,14 +7,15 @@
   <meta name="theme-color" content="#172844">
   <title>Vier4M3 · Würfel</title>
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
   <link rel="stylesheet" href="cube.css?v=9">
   <script defer src="cube-rules.js?v=3"></script>
   <script defer src="cube-computer.js?v=3"></script>
   <script defer src="share-state.js?v=2"></script>
   <script defer src="focus-actions.js?v=2"></script>
-  <script defer src="sound.js?v=1"></script>
-  <script defer src="cube.js?v=10"></script>
+  <script defer src="language.js?v=1"></script>
+  <script defer src="sound.js?v=2"></script>
+  <script defer src="cube.js?v=11"></script>
 </head>
 <body class="cube-page">
   <header class="top">
@@ -31,6 +32,10 @@
           <input id="sound-volume" type="range" min="0" max="100" step="1" value="45">
         </div>
       </div>
+      <details class="language-control">
+        <summary class="tool language-trigger" aria-label="Sprache · DE" title="Sprache"><span aria-hidden="true" data-language-flag>🇩🇪</span><span data-language-code>DE</span></summary>
+        <ul><li><a href="?lang=de" lang="de" hreflang="de" aria-current="true"><span aria-hidden="true">🇩🇪</span> Deutsch</a></li><li><a href="?lang=en" lang="en" hreflang="en"><span aria-hidden="true">🇬🇧</span> English</a></li></ul>
+      </details>
       <button class="tool help-open" type="button" id="cube-help-open" aria-label="Hilfe" title="Hilfe" aria-haspopup="dialog">?</button>
       <button class="tool focus-only exit" type="button" id="cube-focus-exit" aria-label="Vollbild verlassen" title="Vollbild verlassen">×</button>
     </div>
@@ -175,7 +180,7 @@
       <h3>Sieg selbst ansagen</h3>
       <p>Ist die Option eingeschaltet, zeigt das Spiel keine fertige Reihe an. Sobald du geworfen oder gekippt hast, kannst du mit „Sieg ansagen“ prüfen, ob du eine eigene passende Reihe hast. Sobald jemand den nächsten gültigen Zug macht, ist diese Gelegenheit vorbei. Während des Räumens oder des Pflichtkippens gehört der Zug noch derselben Person. Gegen den Computer gibst du den Zug mit „Computer spielen lassen“ frei. Der Computer kann seinen eigenen Sieg ebenfalls ansagen.</p>
       <h3>Partie über einen Link weiterspielen</h3>
-      <p>Tippe auf den Lautsprecher neben dem Fragezeichen, um den Landeton an- oder auszuschalten. Halte ihn gedrückt oder drücke bei fokussiertem Symbol Pfeil nach unten, um die Lautstärke einzustellen.</p>
+      <p>Tippe auf den Lautsprecher neben der Sprachauswahl, um den Landeton an- oder auszuschalten. Halte ihn gedrückt oder drücke bei fokussiertem Symbol Pfeil nach unten, um die Lautstärke einzustellen.</p>
       <p>Im Vollbild findest du unten Vor und Zurück sowie die gerade verfügbaren Aktionen zum Kippen, Räumen, Einwerfen und Sieg ansagen. Die Pfeile unter „Ansicht“ drehen nur den Blick auf den Würfel. Im Vollbild sind sie ebenfalls in der unteren Leiste. „Kippen“ ändert dagegen die Lage der Kugeln.</p>
       <p>Wähle unten „Teilen“ und kopiere den Link zur aktuellen Partie. Die andere Person öffnet den Link, spielt ihren Zug und sendet dir ihren neuen Partielink zurück. Das ist kein Live-Mehrspielermodus. Die aktuelle Partie ist vorausgewählt. Der Partielink enthält Spielstand und Spielregeln, keinen Zugverlauf. Mit „Nur das Spiel teilen“ verschickst du den allgemeinen Link.</p>
       <h3>Computer und Verlauf</h3>

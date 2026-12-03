@@ -95,8 +95,8 @@ function buildOffline(read = readAsset) {
   return buildPage(read, {
     html: "index.html",
     styles: ["style.css"],
-    scripts: ["theme.js", "rules.js", "rotation.js", "share-state.js", "focus-actions.js", "sound.js", "game.js"],
-    config: { canonicalUrl, help: JSON.parse(read("docs/help/topics.json")), workerSource: workerBody(read) },
+    scripts: ["theme.js", "rules.js", "rotation.js", "share-state.js", "focus-actions.js", "language.js", "sound.js", "game.js"],
+    config: { canonicalUrl, help: JSON.parse(read("docs/help/topics.json")), helpEn: JSON.parse(read("docs/help/topics-en.json")), workerSource: workerBody(read) },
     currentIsCube: false,
   });
 }
@@ -105,7 +105,7 @@ function buildCubeOffline(read = readAsset) {
   return buildPage(read, {
     html: "wuerfel.html",
     styles: ["style.css", "cube.css"],
-    scripts: ["theme.js", "cube-rules.js", "cube-computer.js", "share-state.js", "focus-actions.js", "sound.js", "cube.js"],
+    scripts: ["theme.js", "cube-rules.js", "cube-computer.js", "share-state.js", "focus-actions.js", "language.js", "sound.js", "cube.js"],
     config: { canonicalUrl: cubeCanonicalUrl, workerSource: cubeWorkerBody(read) },
     currentIsCube: true,
   });

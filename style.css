@@ -129,3 +129,12 @@ fieldset{display:grid;gap:.45rem;background:var(--soft);border:1px solid var(--l
 .sound-panel label{display:flex;justify-content:space-between;gap:.45rem;font-weight:650;font-size:.88rem}
 .sound-panel input{display:block;width:100%;margin:.2rem 0 0;min-height:36px;accent-color:var(--accent)}
 .top:has(.sound-panel:not([hidden])){z-index:4}
+
+/* Page language sits alongside sound and help without changing the dock. */
+.language-control{position:relative;flex:none}
+.language-trigger{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;gap:.2rem;font-size:.68rem;font-weight:750;cursor:pointer;list-style:none}
+.language-trigger::-webkit-details-marker{display:none}
+.language-control ul{position:absolute;inset-block-start:100%;inset-inline-end:0;z-index:6;min-width:9rem;margin:.25rem 0 0;padding:.3rem;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:.65rem;box-shadow:0 6px 20px #0004}
+.language-control a{display:flex;align-items:center;gap:.45rem;min-height:44px;padding:.3rem .5rem;border-radius:.35rem;color:var(--ink);text-decoration:none}
+.language-control a:hover,.language-control a[aria-current]{background:var(--accent-soft);color:var(--accent)}
+.focus-mode .language-control{display:none}
