@@ -7,6 +7,8 @@ const root = path.resolve(__dirname, "..");
 const canonicalUrl = "https://4m3projects.github.io/vier4m3/";
 const outputName = "Vier4M3-offline.html";
 const cubeCanonicalUrl = canonicalUrl + "wuerfel.html";
+const fourMeCanonicalUrl=canonicalUrl+"spiel.html";
+const fourMeOutputName="4-for-Me-offline.html";
 const threeCanonicalUrl=canonicalUrl+"zu-dritt.html";
 const threeOutputName="Vier4M3-Zu-dritt-offline.html";
 const cubeOutputName = "Vier4M3-Wuerfel-offline.html";
@@ -55,6 +57,7 @@ function buildPage(read, page) {
     ["./", (page.currentIsCube||page.currentIsThree) ? canonicalUrl : "#"],
     ["./index.html", (page.currentIsCube||page.currentIsThree) ? canonicalUrl : "#"],
     ["./zu-dritt.html", page.currentIsThree ? "#" : threeCanonicalUrl],
+    ["./"+fourMeOutputName, canonicalUrl+fourMeOutputName],
     ["./"+threeOutputName, canonicalUrl+threeOutputName],
     ["./wuerfel.html", page.currentIsCube ? "#" : cubeCanonicalUrl],
     ["./" + outputName, canonicalUrl + outputName],
@@ -125,12 +128,21 @@ function buildThreeOffline(read=readAsset) {
   });
 }
 
-if (require.main === module) {
-  const [first, second] = process.argv.slice(2);
-  const cube = first === "--cube", three=first === "--three";
-  const output = path.resolve(((cube||three) ? second : first) || (cube ? cubeOutputName : three ? threeOutputName : outputName));
-  fs.mkdirSync(path.dirname(output), { recursive: true });
-  fs.writeFileSync(output, cube ? buildCubeOffline() : three ? buildThreeOffline() : buildOffline(), "utf8");
+function buildFourMeOffline(read=readAsset) {
+  return buildPage(read,{
+    html:"spiel.html",
+    styles:["style.css","three.css"],
+    scripts:["theme.js","rules.js","cube-rules.js","language.js","sound.js","round-view.js","fourme-rules.js","fourme.js"],
+    config:{canonicalUrl:fourMeCanonicalUrl},
+  });
 }
 
-module.exports = { buildOffline, workerBody, canonicalUrl, outputName, buildCubeOffline, cubeWorkerBody, cubeCanonicalUrl, cubeOutputName, buildThreeOffline };
+if (require.main === module) {
+  const [first, second] = process.argv.slice(2);
+  const cube = first === "--cube", three=first === "--three", fourMe=first==="--fourme";
+  const output = path.resolve(((cube||three||fourMe) ? second : first) || (cube ? cubeOutputName : three ? threeOutputName : fourMe ? fourMeOutputName : outputName));
+  fs.mkdirSync(path.dirname(output), { recursive: true });
+  fs.writeFileSync(output, cube ? buildCubeOffline() : three ? buildThreeOffline() : fourMe ? buildFourMeOffline() : buildOffline(), "utf8");
+}
+
+module.exports = { buildOffline, workerBody, canonicalUrl, outputName, buildCubeOffline, cubeWorkerBody, cubeCanonicalUrl, cubeOutputName, buildThreeOffline, buildFourMeOffline };

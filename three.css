@@ -50,3 +50,9 @@ html.three-remote{scroll-padding-bottom:calc(var(--three-code-height,9rem) + .5r
 .three-active:not(.three-remote) body{padding-bottom:.55rem}
 :root[data-three-palette=sun] .three-page{--three-p1:#8ccbff;--three-p2:#ffb36e;--three-p3:#a1e599}
 :root[data-three-palette=mono] .three-page{--three-p1:#fff;--three-p2:#9baac0;--three-p3:#ff9ac8}
+.fourme-setup-first{background:var(--soft);border:1px solid var(--line);border-radius:.7rem;padding:.45rem}
+.three-page{--three-p4:#8ecdff}
+.three-p4{--three-color:var(--three-p4)}
+:root[data-three-palette=sun] .three-page{--three-p4:#f79cce}
+:root[data-three-palette=mono] .three-page{--three-p4:#8fddc5}
+#fourme-copy-group{justify-self:start;min-height:44px;background:var(--soft);border:1px solid var(--line);border-radius:.4rem;padding:.2rem .45rem;font-weight:700;color:var(--ink)}

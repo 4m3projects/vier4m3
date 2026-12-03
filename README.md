@@ -46,3 +46,11 @@ Brett und Würfel beherrschen 3/4/5 in einer Reihe, Drehen/Kippen um 90° oder 1
 
 
 Nach dem Ergebnis könnt ihr mit „Nochmal“ ohne neue Einrichtung dieselben Regeln und Spieler verwenden. Bei Zugcode-Partien tippt jede Person erst nach dem abgeschlossenen Spiel auf „Nochmal“; die neue Runde hat automatisch passende, von der vorherigen Runde getrennte Zugcodes. Bei aktiver Punktewertung zeigt das Ergebnis zusätzlich die Punktreihenfolge mit geteilten Rängen bei Gleichstand. Ein Sieg durch eine Reihe bleibt davon unabhängig.
+
+## 4 for Me: gemeinsamer Einstieg
+
+Der Projektlink öffnet die gemeinsame Einrichtung (`spiel.html`) mit genau zwei Reitern: 2D oder 3D. Auswahl: zwei bis vier Plätze, davon optional bis zu alle bis auf einen mit Computer. Ein Gruppenspiel braucht mindestens zwei Menschen. Im Gruppenspiel berechnet nur das Gerät des Spielleiters die Computerzüge; alle Züge werden als Einzelcodes oder als vollständige aufeinanderfolgende Folge im Messenger weitergegeben. Computercodes sind keine Netzwerkübertragung. Auf anderen Geräten wird die KI nicht gestartet.
+
+2D: Mit zwei Personen sind 3/4/5 möglich; mit mehr Personen 3. 3D: zu zweit 3/4/5 je nach Würfelgröße; zu dritt 3 oder ab Würfelgröße 5 auch 4; zu viert 3. Drehen/Kippen und Räumen bleiben unabhängig von der Spielerzahl möglich. Bei fünf auf dem Brett und bei vier Spielern ist das 2D-Feld größer. Die Offline-Fassung ist `4-for-Me-offline.html`.
+
+Der Veröffentlichungsschritt erhält die bisherigen Zwei-Spieler-Partielinks über eigene Kompatibilitätsseiten. Alte Dreierlinks werden im neuen Einstieg gelesen. Die früheren Einzel-HTML-Dateien bleiben für schon geteilte Links verfügbar. Die neue KI für Mehrspieler ist taktisch und keine Zusage optimalen Spiels.
