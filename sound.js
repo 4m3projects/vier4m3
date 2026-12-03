@@ -3,11 +3,11 @@
   const key = "vier4m3.sound.v1";
   const control = document.getElementById("sound-control");
   const button = document.getElementById("sound-toggle");
-  const panel = document.getElementById("sound-panel");
+  const status = document.getElementById("sound-status");
   const slider = document.getElementById("sound-volume");
   const value = document.getElementById("sound-value");
   const Audio = globalThis.AudioContext || globalThis.webkitAudioContext;
-  let context, resuming, hold = 0, pointer = null, suppressPointerClick = false;
+  let context, resuming;
 
   function read() {
     try {
@@ -23,6 +23,7 @@
 
   function render() {
     button.setAttribute("aria-pressed", String(prefs.enabled));
+    status.textContent = prefs.enabled ? globalThis.VierLanguage.t("An", "On") : globalThis.VierLanguage.t("Aus", "Off");
     slider.value = prefs.volume;
     slider.setAttribute("aria-valuetext", `${prefs.volume} ${globalThis.VierLanguage.t("Prozent","percent")}`);
     value.textContent = `${prefs.volume} %`;
@@ -71,72 +72,15 @@
   }
   globalThis.VierSound = {drop};
 
-  function openVolume() {
-    panel.hidden = false;
-    button.setAttribute("aria-expanded", "true");
-    slider.focus({preventScroll: true});
-  }
-  function closeVolume(returnFocus = false) {
-    if (panel.hidden) return;
-    panel.hidden = true;
-    button.setAttribute("aria-expanded", "false");
-    if (returnFocus) button.focus({preventScroll: true});
-  }
-  function cancelHold() {
-    clearTimeout(hold);
-    hold = 0;
-    pointer = null;
-  }
-
-  button.addEventListener("pointerdown", event => {
-    if (!event.isPrimary || event.button !== 0) return;
-    cancelHold();
-    suppressPointerClick = false;
-    pointer = {id: event.pointerId, x: event.clientX, y: event.clientY};
-    try { button.setPointerCapture(event.pointerId); } catch {}
-    hold = setTimeout(() => {
-      if (!pointer) return;
-      suppressPointerClick = true;
-      openVolume();
-    }, 500);
-  });
-  button.addEventListener("pointermove", event => {
-    if (event.pointerId === pointer?.id && Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) > 12) cancelHold();
-  });
-  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-    button.addEventListener(type, event => { if (event.pointerId === pointer?.id) cancelHold(); });
-  }
-  window.addEventListener("blur", cancelHold);
-  button.addEventListener("contextmenu", event => event.preventDefault());
   button.addEventListener("click", event => {
-    if (suppressPointerClick && (event.detail > 0 || event.pointerType)) {
-      suppressPointerClick = false;
-      if (!panel.hidden) slider.focus({preventScroll: true});
-      return;
-    }
     prefs.enabled = !prefs.enabled;
     if (prefs.enabled && !prefs.volume) prefs.volume = prefs.previous;
     save();
     if (event.isTrusted) unlock();
   });
-  button.addEventListener("keydown", event => {
-    if (event.key !== "ArrowDown") return;
-    event.preventDefault();
-    openVolume();
-  });
-  control.addEventListener("keydown", event => {
-    if (event.key !== "Escape" || panel.hidden) return;
-    event.preventDefault();
-    event.stopPropagation();
-    closeVolume(true);
-  });
-  control.addEventListener("focusout", event => {
-    if (!pointer && !suppressPointerClick && !control.contains(event.relatedTarget)) closeVolume();
-  });
-  document.addEventListener("pointerdown", event => { if (!control.contains(event.target)) closeVolume(); });
   slider.addEventListener("input", () => {
     prefs.volume = Number(slider.value);
-    prefs.enabled = prefs.volume > 0;
+    if (!prefs.volume) prefs.enabled = false;
     if (prefs.volume) prefs.previous = prefs.volume;
     save();
   });

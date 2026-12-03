@@ -673,7 +673,7 @@
     const locale=currentLanguage();
     if (target.dataset.ready===locale) return;
     target.textContent=t("Hilfe wird geladen …","Loading help…");
-    helpPending[locale] ||= (offline?Promise.resolve(locale==="en"?offline.helpEn:offline.help):fetch(`docs/help/${locale==="en"?"topics-en":"topics"}.json?v=17`).then(response=>{
+    helpPending[locale] ||= (offline?Promise.resolve(locale==="en"?offline.helpEn:offline.help):fetch(`docs/help/${locale==="en"?"topics-en":"topics"}.json?v=18`).then(response=>{
       if(!response.ok) throw new Error("Hilfe");
       return response.json();
     })).catch(error=>{ delete helpPending[locale]; throw error; });
