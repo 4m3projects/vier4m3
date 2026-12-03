@@ -121,7 +121,7 @@ html.three-active:not(.three-remote){scroll-padding-bottom:var(--fourme-dock-spa
 .fourme-focus-head{position:fixed;z-index:4;inset:0 0 auto;background:var(--surface);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
 .fourme-gamebar-inner{gap:.38rem;flex-wrap:nowrap}
 .fourme-gamebar-inner>.tool:last-child{margin-inline-start:auto}
-.fourme-turn-chip+.tool:not([hidden]){margin-inline-start:auto}
+#fourme-fullscreen-exit:not([hidden]){margin-inline-start:auto}
 #fourme-fullscreen-exit:not([hidden])+.tool{margin-inline-start:0}
 .three-active .three-page main,.fourme-full .three-page main{padding-block-start:var(--fourme-head-space,calc(64px + env(safe-area-inset-top)))}
 html.three-active,html.fourme-full{scroll-padding-top:var(--fourme-head-space,64px)}
@@ -143,11 +143,19 @@ html.three-active,html.fourme-full{scroll-padding-top:var(--fourme-head-space,64
 #fourme-title-mode{color:inherit}
 #fourme-game-actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.22rem .32rem;width:min(100%,52rem);margin-inline:auto;padding:.1rem .5rem .3rem}
 #fourme-game-actions #three-moves{margin:0;gap:.22rem .32rem;justify-content:center}
-#fourme-game-actions button{min-height:44px;min-width:44px;padding:.18rem .48rem;border:1px solid var(--line);border-radius:.5rem;background:var(--soft);color:var(--ink);font-weight:750}
-#fourme-game-actions button:not(:disabled):hover{background:var(--accent-soft);color:var(--accent)}
-#fourme-game-actions #three-throw{margin:0;border-color:var(--accent)}
+#fourme-game-actions button,#fourme-main-action button{min-height:44px;min-width:44px;padding:.18rem .48rem;border:1px solid var(--line);border-radius:.5rem;background:var(--soft);color:var(--ink);font-weight:750}
+#fourme-game-actions button:not(:disabled):hover,#fourme-main-action button:not(:disabled):hover{background:var(--accent-soft);color:var(--accent)}
+#fourme-main-action button{margin:0;border-color:var(--accent)}
 #fourme-game-actions .rotation-action{font-size:.92rem;line-height:1}
 .quiet-turn{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .compact-match-state{position:relative;margin:0!important;padding:0!important}
 .three-layer-control .three-layer-toggle{font-size:.8rem}
 .three-layer-control[data-shown=false]>:is(select,button:not(.three-layer-toggle)){display:none}
+
+#fourme-main-action-inline{flex:none}
+#fourme-main-action-inline:not(:has(> :not([hidden]))){display:none}
+#three-cube .three-top-face{fill:#4dc7b6;fill-opacity:.13;stroke:#9bffdf;stroke-width:2.4;pointer-events:none}
+#three-cube .three-top-face.away{fill-opacity:.08;stroke-dasharray:6 4}
+#three-cube .three-top-label{pointer-events:none}
+#three-cube .three-top-label rect{fill:#244870;stroke:#9bffdf;stroke-width:1.6}
+#three-cube .three-top-label text{fill:#f4fffb;letter-spacing:1px}
