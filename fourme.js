@@ -12,8 +12,8 @@
   const partButtons=[...document.querySelectorAll("[data-action]")];
   const yawStart=.55, pitchStart=.48, minZoom=.65, maxZoom=2.2, zoomStep=.15;
   const cubePointers=new Map();
-  const layerSelect=$("three-layer");
-  let zoom=1, pinch=null, multiTouch=false, activeLayer=null, layerSize=0;
+  const layerSelect=$("three-layer"),columnSelect=$("three-column-layer");
+  let zoom=1, pinch=null, multiTouch=false, activeLayer=null, columnLayer=null, layerSize=0;
   let frame=null,state=null,seat=0,host=0,hash=0,notice=null,feedback=null;
   let burst=[],offered=[],lastSent=[],showingSent=false,cpuTimer=0,cpuWorker=null,selection=null, yaw=yawStart, pitch=pitchStart, dragging=null, drawRequest=0;
   let lastStarter=0, setupError=false, moveHistory=[], redoHistory=[];
@@ -194,7 +194,7 @@
     burst=[];offered=[];lastSent=[];showingSent=false;moveHistory=[];redoHistory=[];notice=null;feedback=null;input.value="";selection=null;yaw=yawStart;pitch=pitchStart;
     if(resumed)({burst,offered,lastSent,showingSent,moveHistory,redoHistory}=resumed);
     saveMatch();
-    cubePointers.clear();pinch=null;multiTouch=false;dragging=null;activeLayer=null;setZoom(1);
+    cubePointers.clear();pinch=null;multiTouch=false;dragging=null;activeLayer=columnLayer=null;setZoom(1);
     render();
     window.scrollTo({top:0,behavior:"instant"});
     $("three-status").focus({preventScroll:true});
@@ -286,17 +286,22 @@
 
   const dock=$("fourme-dock"),fullButton=$("fourme-fullscreen"),focusActions=$("fourme-focus-actions");
   function setFullView(on){
+    const focusHead=$("fourme-focus-head"),exit=$("fourme-fullscreen-exit");
+    const focusExit=on&&focusHead.hidden&&document.activeElement===fullButton;
+    const focusStart=!on&&focusHead.contains(document.activeElement);
     el.classList.toggle("fourme-full",on);
+    focusHead.hidden=!on;
+    if(focusExit)exit.focus({preventScroll:true});
+    if(focusStart)fullButton.focus({preventScroll:true});
     if(on&&state&&!seat)focusActions.append($("three-moves"));
     else if($("three-moves").parentElement!==match)match.append($("three-moves"));
     fullButton.setAttribute("aria-pressed",String(on));
-    const label=on?t("Vollbild beenden","Exit full screen"):t("Vollbild öffnen","Enter full screen");
-    fullButton.setAttribute("aria-label",label);fullButton.title=label;
   }
   function leaveFullView(){
     setFullView(false);
     if(document.fullscreenElement)void document.exitFullscreen?.().catch(()=>{});
   }
+  $("fourme-fullscreen-exit").addEventListener("click",leaveFullView);
   document.addEventListener("fullscreenchange",()=>setFullView(!!document.fullscreenElement));
   fullButton.addEventListener("click",async()=>{
     if(el.classList.contains("fourme-full")){leaveFullView();return;}
@@ -616,31 +621,39 @@
     const depth=xx*Math.sin(yaw)+zz*Math.cos(yaw);
     return [320+scale*a,220-scale*(yy*Math.cos(pitch)+depth*Math.sin(pitch)),depth*Math.cos(pitch)-yy*Math.sin(pitch)];
   }
-  function selectLayer(level){
+  const letter=x=>String.fromCharCode(65+x);
+  function selectLayer(level,vertical=false){
     if(!state||state.c.kind!=="cube")return;
     if(level!==null&&(!Number.isInteger(level)||level<0||level>=state.size))return;
-    activeLayer=level;
-    layerSelect.value=level===null?"":String(level+1);
+    if(vertical)columnLayer=level;else activeLayer=level;
+    syncLayers(state.size);
     scheduleDraw();
   }
   layerSelect.addEventListener("change",()=>selectLayer(layerSelect.value===""?null:Number(layerSelect.value)-1));
-  function stepLayer(delta){
+  columnSelect.addEventListener("change",()=>selectLayer(columnSelect.value===""?null:columnSelect.value.charCodeAt(0)-65,true));
+  function stepLayer(delta,vertical=false){
     if(!state||state.c.kind!=="cube")return;
     const count=state.size+1;
-    const current=activeLayer===null?0:activeLayer+1;
+    const layer=vertical?columnLayer:activeLayer;
+    const current=layer===null?0:layer+1;
     const next=(current+delta+count)%count;
-    selectLayer(next===0?null:next-1);
+    selectLayer(next===0?null:next-1,vertical);
   }
   $("three-layer-prev").addEventListener("click",()=>stepLayer(-1));
   $("three-layer-next").addEventListener("click",()=>stepLayer(1));
+  $("three-column-prev").addEventListener("click",()=>stepLayer(-1,true));
+  $("three-column-next").addEventListener("click",()=>stepLayer(1,true));
   function syncLayers(n){
     if(layerSize!==n){
       layerSize=n;
-      layerSelect.options.length=1;
-      for(let y=1;y<=n;y++)layerSelect.add(new Option(String(y),String(y)));
+      layerSelect.options.length=columnSelect.options.length=1;
+      for(let y=0;y<n;y++){
+        layerSelect.add(new Option(String(y+1),String(y+1)));
+        columnSelect.add(new Option(letter(y),letter(y)));
+      }
     }
-    $("three-layer-total").textContent=t("von "+n,"of "+n);
     layerSelect.value=activeLayer===null?"":String(activeLayer+1);
+    columnSelect.value=columnLayer===null?"":letter(columnLayer);
   }
   function drawCube(){
     if(!state||state.c.kind!=="cube")return;
@@ -652,7 +665,7 @@
     svg.replaceChildren();
     const scene=shape("g",{transform:`translate(320 220) scale(${zoom}) translate(-320 -220)`},svg);
     const add=(tag,attrs)=>shape(tag,attrs,scene);
-    const net=activeLayer===null?1:.45;
+    const bothOff=activeLayer===null&&columnLayer===null,net=bothOff?1:.45;
     for(const y of [-.5,s])add("polygon",{points:plane(y),class:"three-net",opacity:net});
     for(const [x,z] of corners)add("polyline",{points:poly([[x,-.5,z],[x,s,z]]),class:"three-net",opacity:net});
     for(const x of idx)for(const z of idx)add("polyline",{points:poly([[x,-.5,z],[x,s,z]]),class:"three-net",opacity:.32*net});
@@ -665,12 +678,21 @@
         add("polyline",{points:poly([[-.5,y,at],[s,y,at]]),class:"three-layer-grid"});
       }
     }
+    if(columnLayer!==null){
+      const x=columnLayer;
+      add("polygon",{points:poly([[x,-.5,-.5],[x,s,-.5],[x,s,s],[x,-.5,s]]),class:"three-column-plane"});
+      for(let line=0;line<n-1;line++){
+        const at=line+.5;
+        add("polyline",{points:poly([[x,at,-.5],[x,at,s]]),class:"three-column-grid"});
+        add("polyline",{points:poly([[x,-.5,at],[x,s,at]]),class:"three-column-grid"});
+      }
+    }
     if(state.phase==="clear")for(const y of R.fullSlices(state))add("polygon",{points:plane(y),class:"three-clear"});
     const balls=[];
     const wins=new Set(state.wins.map(v=>v.join(",")));
     for(const x of idx)for(const y of idx)for(const z of idx){
       const p=Cube.at(state,x,y,z);
-      if(p)balls.push({tile:project(x,y,z),p,layer:y,win:wins.has([x,y,z].join(","))});
+      if(p)balls.push({tile:project(x,y,z),p,layer:y,column:x,win:wins.has([x,y,z].join(","))});
     }
     if(selection){
       const point=R.landing(state,selection);
@@ -678,10 +700,10 @@
     }
     balls.sort((a,b)=>a.tile[2]-b.tile[2]);
     const radius=82/n;
-    for(const {tile:[x,y],p,layer,win,ghost} of balls){
+    for(const {tile:[x,y],p,layer,column,win,ghost} of balls){
       const hit=ghost?{"pointer-events":"none"}:{"data-layer":layer,"data-stone":""};
-      const focused=!ghost&&activeLayer!==null&&layer===activeLayer;
-      const dimmed=!ghost&&activeLayer!==null&&!focused;
+      const focused=!ghost&&!bothOff&&(layer===activeLayer||column===columnLayer);
+      const dimmed=!ghost&&!bothOff&&!focused;
       add("circle",{cx:x,cy:y,r:radius,class:"three-ball three-p"+p+(win?" three-hot":"")+
         (focused?" three-on-layer":dimmed?" three-off-layer":""),opacity:ghost?.44:dimmed?.55:1,...hit});
       add("text",{x,y,"font-size":Math.max(10,65/n),opacity:dimmed?.64:1}).textContent=p;
@@ -706,6 +728,21 @@
         add("text",{x:x+30,y:h,class:"three-layer-number"}).textContent=y+1;
       }
     }
+    // Put letter guides just outside the bottom-most screen edge parallel to X.
+    const [edgeY,edgeZ]=corners.reduce((lowest,p)=>project(0,p[0],p[1])[1]>project(0,lowest[0],lowest[1])[1]?p:lowest);
+    const [ax,ay]=project(-.5,edgeY,edgeZ),[bx,by]=project(s,edgeY,edgeZ);
+    const length=Math.hypot(bx-ax,by-ay);
+    if(length/n>=21){
+      let dx=-(by-ay)/length,dy=(bx-ax)/length;
+      if(dx*((ax+bx)/2-320)+dy*((ay+by)/2-220)<0){dx=-dx;dy=-dy;}
+      for(const col of idx){
+        const [x,y]=project(col,edgeY,edgeZ),px=x+28*dx,py=y+28*dy;
+        add("line",{x1:x,y1:y,x2:x+17*dx,y2:y+17*dy,class:"three-layer-leader"});
+        add("circle",{cx:px,cy:py,r:Math.min(16,.40*length/n),class:"three-layer-mark three-column-mark"+(col===columnLayer?" current":""),"data-column-layer":col});
+        add("text",{x:px,y:py,class:"three-layer-number"}).textContent=letter(col);
+      }
+    }
+
   }
   function scheduleDraw(){
     if(drawRequest)return;
@@ -756,7 +793,7 @@
     cubePointers.set(e.pointerId,point);
     svg.setPointerCapture?.(e.pointerId);
     if(cubePointers.size===1&&!multiTouch){
-      dragging={id:e.pointerId,...point,moved:false,code:e.target.dataset.cell,layer:e.target.dataset.layer,state};
+      dragging={id:e.pointerId,...point,moved:false,code:e.target.dataset.cell,layer:e.target.dataset.layer,columnLayer:e.target.dataset.columnLayer,state};
     }else if(cubePointers.size===2){
       multiTouch=true;dragging=null;
       pinch={distance:Math.max(1,pointerDistance([...cubePointers.values()])),zoom};
@@ -783,13 +820,17 @@
       pinch={distance:Math.max(1,pointerDistance([...cubePointers.values()])),zoom};
     }else pinch=null;
     if(!cubePointers.size)multiTouch=false;
-    if(tap?.layer!==undefined)selectLayer(Number(tap.layer));
+    if(tap?.columnLayer!==undefined)selectLayer(Number(tap.columnLayer),true);
+    else if(tap?.layer!==undefined)selectLayer(Number(tap.layer));
     else if(tap?.code)selectCell(tap.code);
   }
   for(const event of ["pointerup","pointercancel","lostpointercapture"])svg.addEventListener(event,finishPointer);
   let gridSize=0;
   function selectCell(code,fromGrid=false){
-    if(!state||state.phase!=="drop"||!mayAct(code)||!R.landing(state,code))return;
+    if(!state||state.phase!=="drop"||!mayAct(code))return;
+    const point=R.landing(state,code);
+    if(!point)return;
+    [columnLayer,activeLayer]=point;
     if(fromGrid&&$("fourme-instant").checked){
       $("three-cube").scrollIntoView({block:"nearest",behavior:"instant"});
       apply(code);
