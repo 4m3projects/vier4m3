@@ -8,6 +8,7 @@
   const status = $("status");
   const marker = $("turn-token");
   const rotateButton=$("rotate");
+  const clearRowButton=$("clear-row");
   const settingsKey="vier4m3.game-settings.v1";
   let savedSettings=null;
   try { savedSettings=JSON.parse(localStorage.getItem(settingsKey)); } catch {}
@@ -21,6 +22,7 @@
   let state=newState();
   let historyStack=[];
   let pending=null;
+  let pendingClear=null;
   let flipping=false;
   let stage="";
   let prefix="";
@@ -58,7 +60,7 @@
     columns.append(b);
     controls.push(b);
     b.addEventListener("click", () => {
-      if (flipping || pending || (mode==="cpu" && state.turn===2)) return;
+      if (flipping || pending || pendingClear || (mode==="cpu" && state.turn===2)) return;
       makeTurn(c);
     });
     b.addEventListener("keydown", event => {
@@ -71,11 +73,15 @@
 
   function render() {
     board.dataset.orientation=String(state.orientation);
-    board.dataset.stage=flipping?"turning":pending?"waiting":"ready";
+    board.dataset.stage=flipping?"turning":pendingClear?"clearing":pending?"waiting":"ready";
     const hasRotate=variant==="rotate";
-    rotateButton.hidden=!hasRotate;
+    rotateButton.hidden=!hasRotate||!!pendingClear;
     rotateButton.setAttribute("aria-disabled",String(!pending));
     rotateButton.tabIndex=pending?0:-1;
+    clearRowButton.hidden=!pendingClear;
+    clearRowButton.textContent=pendingClear?.event.count>1?"Reihen räumen":"Reihe räumen";
+    $("move-count").classList.toggle("await-clear",!!pendingClear);
+    status.parentElement.classList.toggle("row-actions",clearRows);
     $("move-count").classList.toggle("rotate-count",hasRotate);
     $("hint").textContent=hasRotate?"Spalte antippen. Danach: „Brett drehen“.":"Tippe auf eine Spalte, um deinen Stein einzuwerfen.";
     $("scoreboard").hidden=state.pointLimit===null;
@@ -83,11 +89,13 @@
     $("score-two").textContent=palettes[palette][1]+": "+state.scores[1];
     $("score-target-view").textContent="Ziel: "+goal;
     const wins=new Set(state.winning.map(([r,c])=>r*cfg.columns+c));
+    const fullRows=new Set(pendingClear?.event.rows??[]);
     const last=state.last && state.last[0]*cfg.columns+state.last[1];
     cells.forEach((cell, index) => {
       const r=Math.floor(index/cfg.columns);
       const c=index%cfg.columns;
       const p=state.board[r][c];
+      cell.classList.toggle("clear-ready",fullRows.has(r));
       if (!p) { cell.replaceChildren(); return; }
       const disc=cell.firstElementChild || document.createElement("span");
       disc.className="disc p"+p+(wins.has(index)?" win":"")+(last===index?" last":"");
@@ -98,10 +106,14 @@
       const column=state.board.map(row=>row[c]).filter(Boolean).reverse().map(p=>palettes[palette][p-1]);
       const taken = column.length ? ", unten nach oben: "+column.join(", ") : ", leer";
       button.setAttribute("aria-label","Spalte "+(c+1)+(left?" · "+left+" frei": " · voll")+taken);
-      button.setAttribute("aria-disabled",String(!left || flipping || !!pending || !!state.winner || state.draws || (mode==="cpu" && state.turn===2)));
+      button.setAttribute("aria-disabled",String(!left || flipping || !!pending || !!pendingClear || !!state.winner || state.draws || (mode==="cpu" && state.turn===2)));
     });
     let text;
     if (flipping) text=stage;
+    else if (pendingClear) {
+      const by=mode==="cpu"?(pendingClear.player===1?"Du hast":"Der Computer hat"):(palettes[palette][pendingClear.player-1]+" hat");
+      text=by+(pendingClear.event.count===1?" die Reihe gefüllt.":" die Reihen gefüllt.");
+    }
     else if (pending) text=pending.beforeClear?clearMessage(pending.beforeClear)+"Jetzt drehen.":mode==="cpu" && state.turn===2?"Computerzug. Jetzt drehen.":"Stein liegt. Jetzt drehen.";
     else if (state.winner) {
       const byPoints=state.finishReason==="points";
@@ -111,7 +123,7 @@
     else if (state.draws) text=state.drawReason==="both"?"Unentschieden. Beide haben eine Viererreihe.":"Unentschieden. Das Feld ist voll.";
     else if (mode==="cpu") text=state.turn===1?"Du bist dran.":"Der Computer ist dran …";
     else text=palettes[palette][state.turn-1]+" ist dran.";
-    if (!flipping && !pending && prefix) text=prefix+text;
+    if (!flipping && !pending && !pendingClear && prefix) text=prefix+text;
     if(status.textContent!==text) status.textContent=text;
     $("undo").disabled=flipping || !historyStack.length;
     marker.hidden=state.draws;
@@ -134,8 +146,19 @@
     clearTimeout(settleTimer);
     board.classList.remove("rotating");
     pending=null;
+    pendingClear=null;
     flipping=false;
     prefix="";
+  }
+
+  function waitForClear(movement,afterRotation=false) {
+    const event=afterRotation?movement.afterClear:movement.beforeClear;
+    const snapshot=afterRotation?movement.afterClearState:movement.beforeClearState;
+    const focus=controls.includes(document.activeElement)||document.activeElement===rotateButton;
+    pendingClear={movement,event,afterRotation,player:snapshot.turn};
+    state=snapshot;
+    render();
+    if(focus)clearRowButton.focus({preventScroll:true});
   }
 
   function makeTurn(c) {
@@ -144,6 +167,11 @@
     if (!movement) return;
     if (mode==="local" || previous.turn===1) historyStack.push(previous);
     prefix="";
+    if(movement.beforeClear) { waitForClear(movement);return; }
+    afterDrop(movement);
+  }
+
+  function afterDrop(movement) {
     if (!movement.rotated) { prefix=clearMessage(movement.beforeClear);finishTurn(movement.settled); return; }
     pending=movement;
     state=movement.dropped;
@@ -151,8 +179,25 @@
     if (controls.includes(document.activeElement)) rotateButton.focus({preventScroll:true});
   }
 
+  clearRowButton.addEventListener("click",()=>{
+    if(!pendingClear||flipping)return;
+    const {movement,event,afterRotation}=pendingClear;
+    const focus=document.activeElement===clearRowButton;
+    pendingClear=null;
+    if(afterRotation){
+      prefix="Gedreht. "+clearMessage(event);
+      finishTurn(movement.settled);
+    }else {
+      afterDrop(movement);
+    }
+    if(focus){
+      if(pending)rotateButton.focus({preventScroll:true});
+      else controls[state.last?.[1]??Math.floor(cfg.columns/2)].focus({preventScroll:true});
+    }
+  });
+
   rotateButton.addEventListener("click",()=>{
-    if (!pending || flipping) return;
+    if (!pending || pendingClear || flipping) return;
     const movement=pending;
     pending=null;
     const token=++turnEpoch;
@@ -164,7 +209,8 @@
       if (token!==turnEpoch) return;
       board.classList.remove("rotating");
       flipping=false;
-      prefix="Gedreht. "+clearMessage(movement.afterClear);
+      if(movement.afterClear) { waitForClear(movement,true);return; }
+      prefix="Gedreht. ";
       finishTurn(movement.settled);
       if (document.activeElement===rotateButton) {
         controls[movement.settled.last?.[1]??Math.floor(cfg.columns/2)].focus({preventScroll:true});
@@ -212,7 +258,7 @@
         return VierRules.computer(position,position.variant==="rotate"?2:3);
       }
       try {
-        cpuWork=new Worker("computer.js?v=5");
+        cpuWork=new Worker("computer.js?v=6");
         cpuWork.onmessage=event=>{
           if(epoch!==revision) return;
           const {col,done}=event.data;
@@ -282,7 +328,7 @@
     if(!validLevel(choice)) { syncOptions(); return; }
     level=choice;
     saveSettings();
-    if(mode==="cpu" && !flipping && !pending && state.turn===2 && !state.winner && !state.draws) schedule();
+    if(mode==="cpu" && !flipping && !pending && !pendingClear && state.turn===2 && !state.winner && !state.draws) schedule();
   });
   $("variant").addEventListener("change",()=>{
     const choice=$("variant").value;
@@ -390,7 +436,7 @@
     const target=$("help-content");
     if (target.dataset.ready) return;
     target.textContent="Hilfe wird geladen …";
-    helpPending ||= fetch("docs/help/topics.json?v=7").then(response=>{
+    helpPending ||= fetch("docs/help/topics.json?v=8").then(response=>{
       if(!response.ok) throw new Error("Hilfe");
       return response.json();
     }).catch(error=>{ helpPending=null; throw error; });

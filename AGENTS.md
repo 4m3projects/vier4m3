@@ -15,3 +15,5 @@
 - Für das Abräumen Vorrang von Viererreihen, Reihenpunkte, Punkteziel und Schwerkraft nach jedem Übergang mit Regeln und UI testen. Die KI mit Abräumen muss echte Regelübergänge und Punktstände durchsuchen; die feste kompakte KI ohne Abräumen dafür nicht verwenden. Runde über 42 Gesamtzüge darf Suche/Anzeige nicht beenden.
 
 - Im Computermodus ist der Starter eine lokale Auswahl, keine Farbzuordnung. Startet der Computer, warte in der Drehvariante auch nach seinem Eröffnungswurf auf „Brett drehen“. Rücknahme darf erst nach einem eigenen Zug greifen und muss die Computer-Eröffnung stehen lassen.
+
+- Beim Reihenräumen bleibt zunächst der unveränderte volle Brettzustand sichtbar und nur die wirklich gefüllten Reihen sind markiert. Erst „Reihe räumen“ bestätigt Schwerkraft und Punkte; bis dahin keine weiteren Würfe, Computerzüge oder Rotation. Rücknahme und Neustart dürfen aus der Wartestufe zurückführen.

@@ -212,7 +212,7 @@ function withRows(prefix,variant="classic",options={}){
 test("Volle Reihe: Einzelsteine, Paare und Dreiergruppen werden je Farbe gewertet",()=>{
   const state=withRows([0,3,1,4,2,6]);
   const step=game.prepare(state,5);
-  assert.deepEqual(step.beforeClear,{count:1,points:[13,5]});
+  assert.deepEqual(step.beforeClear,{count:1,points:[13,5],rows:[5]});
   assert.deepEqual(step.settled.scores,[13,5]);
   assert.equal(step.settled.stones,0);
   assert.equal(step.settled.moves,7);
@@ -310,4 +310,51 @@ test("Drehsuche erkennt den Startvorteil unabhängig von der Farbe",()=>{
   const result=rotation.createSearch(state).at(6);
   assert.ok(result.solved&&result.score>10000);
   assert.ok(game.landing(state,result.col)>=0);
+});
+
+test("Nachbarspalte kann die übrige Lücke nicht räumen; erst echter Lückenwurf erzeugt Vorschau",()=>{
+  const state=withRows([0,1,2,3,4,6]);
+  const beside=game.prepare(state,4);
+  assert.equal(beside.beforeClear,null);
+  assert.equal(beside.beforeClearState,null);
+  assert.deepEqual(beside.settled.board[5],[1,2,1,2,1,0,2]);
+  assert.deepEqual(beside.settled.last,[4,4]);
+  assert.deepEqual(beside.settled.scores,[0,0]);
+
+  const lastGap=game.prepare(beside.settled,5);
+  assert.deepEqual(lastGap.beforeClear,{count:1,points:[3,6],rows:[5]});
+  assert.deepEqual(lastGap.beforeClearState.board[5],[1,2,1,2,1,2,2]);
+  assert.deepEqual(lastGap.beforeClearState.scores,[0,0]);
+  assert.equal(lastGap.beforeClearState.turn,2);
+  assert.deepEqual(lastGap.settled.board[5],[0,0,0,0,1,0,0]);
+  assert.deepEqual(lastGap.settled.scores,[3,6]);
+});
+test("Drehvariante bietet zuerst eine intakte volle Reihe, dann das geräumte Brett zum Drehen",()=>{
+  const state=withRows([0,3,1,2,2,0],"rotate");
+  const step=game.prepare(state,5);
+  assert.equal(step.rotated,true);
+  assert.deepEqual(step.beforeClearState.board[5],[1,1,1,2,2,1,2]);
+  assert.deepEqual(step.beforeClearState.scores,[0,0]);
+  assert.equal(step.beforeClearState.orientation,0);
+  assert.deepEqual(step.dropped.scores,[13,5]);
+  assert.equal(step.dropped.stones,0);
+  assert.equal(step.dropped.orientation,0);
+  assert.equal(step.settled.orientation,180);
+});
+test("Eine Drehung erzeugt in erreichbaren Abräumstellungen keine volle Reihe aus leeren Spalten",()=>{
+  let seed=4444, checked=0;
+  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)|0;return (seed>>>0)/4294967296;};
+  for(let i=0;i<60;i++){
+    let state=game.create(game.CLASSIC,"rotate",true,{points:false});
+    for(let n=0;n<120&&!state.winner&&!state.draws;n++){
+      const turn=game.prepare(state,game.randomMove(state,random));
+      if(turn.rotated){
+        assert.ok(Array.from({length:7},(_,c)=>turn.dropped.board.every(row=>!row[c])).some(Boolean));
+        assert.ok(!turn.afterClear);
+        checked++;
+      }
+      state=turn.settled;
+    }
+  }
+  assert.ok(checked>200);
 });
