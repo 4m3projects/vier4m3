@@ -1,0 +1,7 @@
+# Vier4M3: Hinweise für Änderungen
+
+- Folge dem [4M3-Projektstandard](https://github.com/4m3projects/4m3projects.github.io/blob/main/docs/4m3-projektstandard.md).
+- Vier4M3 bleibt browserbasiert. Keine externen Spieldienste, Konten, Tracking, Schriftarten oder Skripte hinzufügen. Der Link unter „Teilen“ teilt nur die Spielseite.
+- Neue Regelvarianten als klar getrennte Spieloptionen ergänzen und mit `node --test rules.test.js` abdecken. Offline-fähige Spielzüge und die Suche im Web Worker nicht blockieren. Beim Neustart laufende Computerzüge abbrechen.
+- Hilfetexte liegen unter `docs/help/topics.json`, optionale Bilder unter `docs/help/images/`. Hilfetexte erst beim Öffnen laden. Im Dialog bleibt × oben rechts stehen, nur der Inhalt scrollt. Mit Escape schließen und den Fokus zurückgeben.
+- Auf Handy und Desktop beide Modi prüfen: Start, Züge, Gewinn, Neustart und Spielwechsel während des Computerzugs. Veröffentlichte Bedienung an der echten Pages-URL prüfen.

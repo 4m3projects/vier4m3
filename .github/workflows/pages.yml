@@ -1,0 +1,64 @@
+name: Vier4M3 testen und veröffentlichen
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vier4m3-pages-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      artifact: ${{ steps.pack.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test rules.test.js
+      - run: |
+          node --check game.js
+          node --check computer.js
+          node --check theme.js
+          node -e "JSON.parse(require('node:fs').readFileSync('docs/help/topics.json','utf8'))"
+      - id: pack
+        if: github.event_name != 'pull_request'
+        run: |
+          echo "name=github-pages-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+          mkdir -p public/docs
+          cp index.html style.css theme.js rules.js game.js computer.js public/
+          cp -r docs/help public/docs/
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: public
+          name: ${{ steps.pack.outputs.name }}
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Auf das Veröffentlichungspaket warten
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: ${{ needs.build.outputs.artifact }}
+        run: |
+          for i in {1..12}; do
+            count=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts" -f name="$ARTIFACT" --method GET --jq '.artifacts | map(select(.expired == false)) | length') || count=0
+            if [ "$count" = 1 ]; then exit 0; fi
+            sleep 5
+          done
+          echo "Veröffentlichungspaket nicht eindeutig verfügbar: $ARTIFACT" >&2
+          exit 1
+      - id: deploy
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}
