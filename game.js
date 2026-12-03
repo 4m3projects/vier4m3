@@ -2,6 +2,7 @@
 
 (() => {
   const $ = id => document.getElementById(id);
+  const offline=globalThis.VierOffline;
   const cfg = VierRules.CLASSIC;
   const board = $("board");
   const columns = $("columns");
@@ -24,6 +25,8 @@
   let goal=validGoal(savedSettings?.goal)?savedSettings.goal:300;
   let state=newState();
   let historyStack=[];
+  let futureStack=[];
+  let activeRotation=null;
   let pending=null;
   let pendingClear=null;
   let flipping=false;
@@ -38,6 +41,7 @@
   try { const saved=localStorage.getItem(paletteKey); if(Object.hasOwn(palettes,saved)) palette=saved; } catch {}
   document.documentElement.dataset.palette=palette;
   let cpuWork = null;
+  let workerObjectUrl=null;
   let delay = 0;
   let deadline = 0;
   let revision = 0;
@@ -159,7 +163,8 @@
     else text=palettes[palette][state.turn-1]+" ist dran.";
     if (!flipping && !pending && !pendingClear && prefix) text=prefix+text;
     if(status.textContent!==text) status.textContent=text;
-    $("undo").disabled=flipping || !historyStack.length;
+    $("undo").disabled=!historyStack.length;
+    $("redo").disabled=!futureStack.length;
     marker.hidden=state.draws;
     marker.className="marker p"+(state.winner||state.turn);
     $("move-count").textContent=state.stones+" / "+(state.rows*state.columns);
@@ -177,6 +182,7 @@
 
   function clearMotion() {
     turnEpoch++;
+    activeRotation=null;
     clearTimeout(settleTimer);
     board.classList.remove("rotating");
     pending=null;
@@ -203,7 +209,7 @@
       movement={...movement,alternatives};
     }
     if (!movement) return;
-    if (mode==="local" || previous.turn===1) historyStack.push(previous);
+    if (mode==="local" || previous.turn===1) rememberTurn();
     prefix="";
     if(movement.beforeClear) { waitForClear(movement);return; }
     afterDrop(movement);
@@ -236,6 +242,7 @@
 
   function beginRotation(movement) {
     pending=null;
+    activeRotation=movement;
     const token=++turnEpoch;
     flipping=true;
     stage="Das Spielfeld dreht sich "+directionText(movement.direction)+" …";
@@ -246,6 +253,7 @@
       if(token!==turnEpoch)return;
       board.classList.remove("rotating");
       flipping=false;
+      activeRotation=null;
       if(movement.afterClear){waitForClear(movement,true);return;}
       const focus=Array.from(rotateButtons.values()).includes(document.activeElement);
       prefix="Gedreht. ";
@@ -263,7 +271,7 @@
       }else {
         const movement=VierRules.prepareAction(state,{type:"rotate",direction});
         if(!movement)return;
-        historyStack.push(state); // Only a human can initiate an optional turn through this button.
+        rememberTurn(); // Only a human can initiate an optional turn through this button.
         prefix="";
         beginRotation(movement);
       }
@@ -282,6 +290,7 @@
     clearTimeout(deadline);
     cpuWork?.terminate();
     cpuWork=null;
+    if(workerObjectUrl){URL.revokeObjectURL(workerObjectUrl);workerObjectUrl=null;}
   }
 
   function schedule() {
@@ -325,7 +334,13 @@
         return VierRules.computer(position,position.variant==="rotate"?2:3);
       }
       try {
-        cpuWork=new Worker("computer.js?v=8");
+        let workerUrl="computer.js?v=8";
+        if(offline) {
+          if(!offline.workerSource)throw new Error("Offline-Suchcode fehlt");
+          workerObjectUrl=URL.createObjectURL(new Blob([offline.workerSource],{type:"text/javascript"}));
+          workerUrl=workerObjectUrl;
+        }
+        cpuWork=new Worker(workerUrl);
         cpuWork.onmessage=event=>{
           if(epoch!==revision) return;
           const {col,action,done}=event.data;
@@ -346,6 +361,7 @@
     cancel();
     clearMotion();
     historyStack=[];
+    futureStack=[];
     state=newState();
     render();
     openingTurn();
@@ -499,26 +515,49 @@
   swipe.addEventListener("pointercancel",stopSwipe);
   swipe.addEventListener("lostpointercapture",stopSwipe);
 
-  $("undo").addEventListener("click",()=>{
-    const trigger=$("undo");
-    if (trigger.disabled) return;
-    const dialog=$("undo-dialog");
-    const snapshot=historyStack;
-    $("undo-description").textContent=mode==="cpu"
-      ?"Du kehrst zum Stand vor deinem letzten Zug zurück. Eine Antwort des Computers wird ebenfalls zurückgenommen."
-      :"Das Brett wird auf den Stand vor dem letzten Zug zurückgesetzt. Danach ist dieselbe Person erneut am Zug.";
-    dialog.returnValue="cancel";
-    dialog.addEventListener("close",()=>{
-      if (dialog.returnValue!=="undo" || historyStack!==snapshot || !historyStack.length) return;
-      cancel();
-      clearMotion();
-      state=historyStack.pop();
-      prefix="Zug zurückgenommen. ";
-      render();
-      (trigger.disabled?controls[0]:trigger).focus({preventScroll:true});
-    },{once:true});
-    modal("undo-dialog",trigger);
-  });
+  function frame() {
+    // A direction already clicked is a committed part of the move, even if
+    // we undo during its visual animation. Store its actual resulting state.
+    if(activeRotation) {
+      const completed=activeRotation;
+      if(completed.afterClear) return {
+        state:completed.afterClearState,pending:null,prefix:"",
+        pendingClear:{
+          movement:completed,event:completed.afterClear,afterRotation:true,
+          player:completed.afterClearState.turn
+        }
+      };
+      return {state:completed.settled,pending:null,pendingClear:null,prefix:"Gedreht. "};
+    }
+    return {state,pending,pendingClear,prefix};
+  }
+  function rememberTurn(){
+    historyStack.push(frame());
+    futureStack.length=0;
+  }
+  function resumeFrame(restored,message){
+    cancel();
+    clearMotion();
+    state=restored.state;
+    pending=restored.pending;
+    pendingClear=restored.pendingClear;
+    prefix=message;
+    render();
+    if(mode==="cpu"&&state.turn===2&&!pending&&!pendingClear&&!state.winner&&!state.draws)schedule();
+  }
+  function moveInHistory(back){
+    const from=back?historyStack:futureStack;
+    const to=back?futureStack:historyStack;
+    if(!from.length)return;
+    const button=$(back?"undo":"redo");
+    const focus=document.activeElement===button;
+    to.push(frame());
+    resumeFrame(from.pop(),back?"Zug zurück. ":"Zug wiederhergestellt. ");
+    if(focus&&button.disabled)$(back?"redo":"undo").focus({preventScroll:true});
+  }
+  $("undo").addEventListener("click",()=>moveInHistory(true));
+  $("redo").addEventListener("click",()=>moveInHistory(false));
+
   syncOptions();
   render();
   openingTurn();
@@ -528,10 +567,10 @@
     const target=$("help-content");
     if (target.dataset.ready) return;
     target.textContent="Hilfe wird geladen …";
-    helpPending ||= fetch("docs/help/topics.json?v=10").then(response=>{
+    helpPending ||= (offline?Promise.resolve(offline.help):fetch("docs/help/topics.json?v=11").then(response=>{
       if(!response.ok) throw new Error("Hilfe");
       return response.json();
-    }).catch(error=>{ helpPending=null; throw error; });
+    })).catch(error=>{ helpPending=null; throw error; });
     helpPending.then(({title,steps,notes})=>{
       const heading=document.createElement("h3");
       heading.textContent=title;
@@ -604,13 +643,16 @@
     if(event.key==="Escape"&&!document.querySelector("dialog[open]")) exitFocus();
   });
 
+  const download=$("download-open");
+  download.hidden=Boolean(offline);
+  download.addEventListener("click",()=>modal("download-dialog",download));
+
   const share=$("share-open");
   const link=$("share-url");
   const sharer=$("native-share");
   const shareStatus=$("share-status");
   share.addEventListener("click",()=>{
-    const clean = new URL("./", location.href);
-    link.value=clean.href;
+    link.value=offline?.canonicalUrl??new URL("./", location.href).href;
     sharer.hidden=typeof navigator.share!=="function";
     shareStatus.textContent="";
     modal("share-dialog",share);

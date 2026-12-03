@@ -21,3 +21,6 @@
 - 90° tauscht Spalten und Reihen, 180° behält beides. Bestehende Steine durch Koordinatenrotation und Schwerkraft erhalten, nie dafür resetten. Optional drehen statt werfen verbraucht eine Spieleraktion, ohne einen Stein hinzuzufügen. Der klassische Modus und die optimierte Pflichtdrehung bei 180° behalten ihre ursprüngliche KI. Neue Fälle durchsuchen vollständige Aktionen und bestätigen die gewählte Computer-Drehrichtung sichtbar.
 
 - Ziel einer Partie sind genau die angebotenen 3, 4 oder 5 in einer Reihe, Standard 4; längere Reihen zählen mit. Das Brett startet unabhängig davon mit 7 × 6. Nur Ziel 4 nutzt die auf vier passende Bitboard-KI. Bei Ziel 5 dürfen volle Reihen Vierergruppen enthalten, die beim Räumen 32 Punkte geben.
+
+- Zurück/Vor arbeiten mit bereits erreichten Ständen einschließlich offener Bestätigung, Punktestand, Orientierung und Brettmaßen. Ein erneuter Zug verwirft den Vorwärtsverlauf. Beim Computer gehört die bereits gespielte Antwort zur gleichen Rücknahmeeinheit; weder Computer-Eröffnung noch Wiederherstellung dürfen heimlich neu ausgespielt werden. Keine dauerhafte Speicherung des Verlaufs.
+- Im eigenständigen Offline-Dokument Hilfe, Worker-Code und Ziel für Teilen über die eingebettete VierOffline-Schnittstelle verwenden. Offline keine zusätzliche Datei zum Start benötigen und den Download-Knopf dort ausblenden.

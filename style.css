@@ -92,3 +92,9 @@ fieldset{display:grid;gap:.45rem;background:var(--soft);border:1px solid var(--l
 .rotation-options select{min-width:0}
 .turn-info:has(#rotate-left:not([hidden]),#rotate-right:not([hidden])){min-height:44px}
 @media(max-width:23rem){.turn-info #rotate-left,.turn-info #rotate-right{padding-inline:.38rem;font-size:.77rem}}
+
+.dock-inner .history-button:disabled{opacity:.48}
+.download-link{display:inline-flex;align-items:center;min-height:44px;padding:.3rem .6rem;border-radius:.5rem;border:1px solid var(--accent);background:var(--accent-soft);font-weight:750}
+@media(max-width:25rem){
+  .dock-inner{gap:1px;overflow-x:auto;padding-inline:max(2px,env(safe-area-inset-left)) max(2px,env(safe-area-inset-right))}
+}
