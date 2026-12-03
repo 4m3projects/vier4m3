@@ -631,11 +631,13 @@
   }
   const shownSlices={height:true,vertical:true};
   function renderSliceSwitches(){
+    const isCube=state?.c.kind==="cube";
+    $("three-slice-switches").hidden=!isCube;
+    $("three-slice-pickers").hidden=!isCube||(!shownSlices.height&&!shownSlices.vertical);
     for(const axis of ["height","vertical"]){
       const button=$("three-"+axis+"-visible"),shown=shownSlices[axis];
       button.setAttribute("aria-checked",String(shown));
-      button.textContent=shown?t("An","On"):t("Aus","Off");
-      button.parentElement.dataset.shown=String(shown);
+      $("three-"+axis+"-picker").hidden=!isCube||!shown;
     }
   }
   for(const axis of ["height","vertical"]){
@@ -643,7 +645,7 @@
     $("three-"+axis+"-visible").addEventListener("click",()=>{
       shownSlices[axis]=!shownSlices[axis];
       try{localStorage.setItem(layerSwitchKey+"."+axis,shownSlices[axis]?"on":"off");}catch{}
-      renderSliceSwitches();scheduleDraw();
+      renderSliceSwitches();syncActionRow();scheduleDraw();
     });
   }
   renderSliceSwitches();
@@ -797,17 +799,26 @@
     if(direction==="L"||direction==="R")adjustOrbit(direction==="L"?-step:step,0);
     else adjustOrbit(0,direction==="F"?step:-step);
   }
-  for(const b of document.querySelectorAll("[data-view]")){
+  function repeatButton(button,step,repeat=step,interval=110){
     let startTimer=0,repeatTimer=0,repeated=false;
-    const stop=()=>{clearTimeout(startTimer);clearInterval(repeatTimer);};
-    b.addEventListener("click",()=>{if(!repeated)camera(b.dataset.view);repeated=false;});
-    b.addEventListener("pointerdown",e=>{
-      if(!e.isPrimary||e.button!==0)return;
-      repeated=false;b.setPointerCapture?.(e.pointerId);
-      startTimer=setTimeout(()=>{repeated=true;repeatTimer=setInterval(()=>camera(b.dataset.view,.075),32);},290);
+    const stop=()=>{clearTimeout(startTimer);clearInterval(repeatTimer);startTimer=repeatTimer=0;};
+    button.addEventListener("click",event=>{if(!repeated||event.detail===0)step();repeated=false;});
+    button.addEventListener("pointerdown",event=>{
+      if(!event.isPrimary||event.button!==0||button.disabled)return;
+      stop();repeated=false;
+      button.setPointerCapture?.(event.pointerId);
+      startTimer=setTimeout(()=>{
+        repeated=true;
+        const tick=()=>{if(button.disabled||button.getClientRects().length===0){stop();return;}repeat();if(button.disabled)stop();};
+        repeatTimer=setInterval(tick,interval);
+        tick();
+      },310);
     });
-    for(const event of ["pointercancel","pointerup","lostpointercapture"])b.addEventListener(event,stop);
+    for(const event of ["pointercancel","pointerup","lostpointercapture"])button.addEventListener(event,stop);
+    button.addEventListener("contextmenu",event=>{if(startTimer||repeatTimer||repeated)event.preventDefault();});
+    window.addEventListener("blur",stop);
   }
+  for(const b of document.querySelectorAll("[data-view]"))repeatButton(b,()=>camera(b.dataset.view),()=>camera(b.dataset.view,.075),32);
   function setZoom(scale){
     const value=Math.max(minZoom,Math.min(maxZoom,scale));
     $("three-zoom-reset").textContent=Math.round(value*100)+"%";
@@ -815,12 +826,13 @@
     $("three-zoom-in").disabled=value>=maxZoom;
     if(value!==zoom){zoom=value;scheduleDraw();}
   }
-  $("three-zoom-out").addEventListener("click",()=>setZoom((Math.round(zoom*100)-zoomStep*100)/100));
-  $("three-zoom-in").addEventListener("click",()=>setZoom((Math.round(zoom*100)+zoomStep*100)/100));
+  repeatButton($("three-zoom-out"),()=>setZoom((Math.round(zoom*100)-zoomStep*100)/100));
+  repeatButton($("three-zoom-in"),()=>setZoom((Math.round(zoom*100)+zoomStep*100)/100));
   $("three-zoom-reset").addEventListener("click",()=>setZoom(1));
 
   $("three-home-view").addEventListener("click",()=>{
     yaw=yawStart;pitch=pitchStart;setZoom(1);scheduleDraw();
+    svg.scrollIntoView({block:"start",behavior:"instant"});
   });
 
   const holdDelay=520,holdTolerance=8;
@@ -960,8 +972,8 @@
       const focused=primary.contains(document.activeElement)?document.activeElement:null;
       parent.prepend(primary);focused?.focus({preventScroll:true});
     }
-    primary.hidden=!state||(throwButton.hidden&&$("three-next").hidden);
-    actionRow.hidden=!state||($("three-moves").hidden&&(parent!==actionRow||primary.hidden));
+    primary.hidden=!state||(throwButton.hidden&&$("three-next").hidden&&$("three-slice-switches").hidden);
+    actionRow.hidden=!state||($("three-moves").hidden&&$("three-slice-pickers").hidden&&(parent!==actionRow||primary.hidden));
   }
   function renderTurn(message,done){
     const header=$("fourme-match-state"), identity=$("three-seat"), hint=$("fourme-turn-hint");
@@ -1020,7 +1032,7 @@
     el.classList.toggle("three-remote",!!state&&!!seat);
     el.classList.toggle("three-complete",state?.phase==="done");
     renderCodes();
-    syncGamebar();syncActionRow();
+    syncGamebar();renderSliceSwitches();syncActionRow();
     $("three-undo").hidden=$("three-redo").hidden=!state||!!seat;
     if(el.classList.contains("fourme-full")){
       if(seat)leaveFullView();else setFullView(true);
