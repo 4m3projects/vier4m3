@@ -3,7 +3,7 @@
   "steps": [
     "Wähle „Gegen Computer“ oder „Zu zweit“. Zu zweit wechselt ihr euch am selben Gerät ab.",
     "Gegen den Computer entscheidest du bei „Wer beginnt?“, wer den ersten Stein legt. Das ändert nicht deine Farbe. In der Drehvariante tippst du auch nach einem Computer-Eröffnungszug zuerst auf „Brett drehen“.",
-    "Unter „Spielvariante“ wählst du „Klassisch“ oder „Mit Drehung“. Beim Wechsel beginnt eine neue Partie.",
+    "Unter „Spielvariante“ wählst du „Klassisch“ oder „Mit Drehung“. Beim Wechsel beginnt eine neue Partie. Wenn du „Mit Drehung“ wählst, kannst du auch Drehwinkel und Drehregel einstellen.",
     "Bei „Volle Reihen räumen“ bleibt eine volle Reihe zunächst stehen und wird markiert. Erst wenn du „Reihe räumen“ antippst, verschwindet sie, die Steine darüber sinken und Punkte werden gutgeschrieben. Das gilt auch beim Computer. Vier gleiche Steine haben immer Vorrang.",
     "Tippe auf eine Spalte. Der Stein fällt an die unterste freie Stelle. Eine volle Spalte nimmt keinen Stein mehr an.",
     "Vier eigene Steine waagerecht, senkrecht oder diagonal gewinnen. Ist das Feld voll und niemand hat gewonnen, endet die Runde unentschieden.",
@@ -11,8 +11,8 @@
     "Mit „Letzten Zug zurück“ kannst du die Rücknahme bestätigen. Gegen den Computer kehrst du zum Stand vor deinem letzten eigenen Zug zurück, auch wenn der Computer schon geantwortet hat. Wenn der Computer begonnen hat, bleibt sein erster Stein auf dem Brett."
   ],
   "notes": [
-    "Mit Drehung: Gewinnt der neue Stein sofort, endet die Runde ohne Drehung. Sonst bleibt das Brett stehen, damit du dir die Position ansehen kannst. Tippe auf „Brett drehen“: Das Brett dreht sich um 180°, und alle Steine fallen nach unten. Das gilt auch für Würfe des Computers. Entsteht danach genau eine Gewinnerfarbe, gewinnt sie; haben beide eine Viererreihe, ist es unentschieden. Wenn zuerst eine Reihe voll wird, räume sie ab, bevor du drehst.",
-    "Die fünf Computerstufen suchen in 0, 25, 50, 75 oder 100 Prozent ihrer Züge nach einem starken Zug. Sonst wählen sie gleichmäßig aus den freien Spalten. Die Dreh-KI prüft auch Gewinnreihen nach dem Drehen und sucht mehrere Züge voraus. Sie ist nicht unbesiegbar: Im Drehmodus ohne Abräumen ist die startende Person im Vorteil.",
+    "„Nach jedem Wurf“: Führt der Wurf sofort zur Viererreihe, endet die Runde. Sonst wartet das Brett auf die Drehung. „Statt eines Wurfs“: Du darfst einen Stein einwerfen oder drehen; beides zählt jeweils als ein ganzer Zug. Bei 90° kannst du nach links oder rechts drehen. Das Feld wechselt dabei zwischen sieben und sechs Spalten, und die vorhandenen Steine fallen nach unten. Der Computer zeigt seine gewählte Drehung an und wartet auf deinen Klick. Nach einer Drehung kann jede Farbe gewinnen; bei zwei Viererreihen ist es unentschieden. Wenn eine Reihe voll wird, räume sie zuerst ab.",
+    "Die fünf Computerstufen suchen in 0, 25, 50, 75 oder 100 Prozent ihrer Züge nach einem starken Zug. Sonst wählen sie gleichmäßig aus allen erlaubten Zügen. Die Dreh-KI prüft auch Gewinnreihen nach dem Drehen und sucht mehrere Züge voraus. Sie ist nicht unbesiegbar: Bei 180° nach jedem Wurf ohne Abräumen ist die startende Person im Vorteil.",
     "Mit Tab erreichst du das Brett. Mit Links/Rechts wechselst du die Spalte, mit Eingabe oder Leertaste wirfst du einen Stein ein.",
     "Teilen verschickt nur den Link zum Spiel. Es werden keine Spielzüge übertragen.",
     "Unter „Einstellungen“ kannst du die Spielfarben wechseln. Kreis und Raute unterscheiden die Steine auch ohne Farberkennung.",

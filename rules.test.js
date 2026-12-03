@@ -358,3 +358,70 @@ test("Eine Drehung erzeugt in erreichbaren Abräumstellungen keine volle Reihe a
   }
   assert.ok(checked>200);
 });
+
+test("90° dreht in beide Richtungen, tauscht Maße und lässt Steine nach unten fallen",()=>{
+  const state=game.create(game.CLASSIC,"rotate",false,{angle:90});
+  for(const [direction,col,orientation] of [[90,0,90],[-90,5,270]]){
+    const t=game.prepareAction(state,{type:"drop",col:0,direction});
+    assert.equal(t.dropped.columns,7);
+    assert.deepEqual(t.dropped.last,[5,0]);
+    assert.deepEqual([t.settled.rows,t.settled.columns],[7,6]);
+    assert.deepEqual(t.settled.last,[6,col]);
+    assert.equal(t.settled.board[6][col],1);
+    assert.equal(t.settled.stones,1);
+    assert.equal(t.settled.orientation,orientation);
+    assert.equal(t.settled.turn,2);
+  }
+  assert.equal(state.stones,0);
+  assert.equal(game.prepareAction(state,{type:"rotate",direction:90}),null);
+});
+test("Drehen statt Werfen verbraucht eine Runde und behält alle Steine; Wiederholung bleibt erlaubt",()=>{
+  const state=game.create(game.CLASSIC,"rotate",false,{angle:90,rotationPolicy:"optional"});
+  const placed=game.prepareAction(state,{type:"drop",col:0});
+  assert.equal(placed.rotated,false);
+  assert.equal(placed.settled.orientation,0);
+  assert.equal(placed.settled.turn,2);
+  let current=placed.settled;
+  for(let i=0;i<66;i++){
+    const step=game.prepareAction(current,{type:"rotate",direction:i%2?90:-90});
+    assert.ok(step.rotationOnly);
+    current=step.settled;
+    assert.equal(current.stones,1);
+    assert.equal(current.winner,0);
+    assert.equal(current.draws,false);
+  }
+  assert.equal(current.moves,67);
+  assert.equal(current.turn,2);
+  assert.deepEqual([current.rows,current.columns,current.orientation],[6,7,0]);
+  assert.equal(current.board.flat().filter(Boolean).length,1);
+  assert.equal(current.board[5].includes(1),true);
+});
+test("90° kann neu eine volle Reihe erzeugen: Vorschau, Abräumen und Punkte passen zu 6 Spalten",()=>{
+  let state=game.create(game.CLASSIC,"rotate",true,{angle:90,rotationPolicy:"optional",goal:3});
+  for(let i=0;i<6;i++)state=game.prepareAction(state,{type:"drop",col:0}).settled;
+  const step=game.prepareAction(state,{type:"rotate",direction:90});
+  assert.equal(step.rotationOnly,true);
+  assert.deepEqual(step.afterClear,{count:1,points:[3,3],rows:[6]});
+  assert.deepEqual(step.afterClearState.board[6],[1,2,1,2,1,2]);
+  assert.deepEqual(step.afterClearState.scores,[0,0]);
+  assert.deepEqual(step.settled.scores,[3,3]);
+  assert.equal(step.settled.stones,0);
+  assert.equal(step.settled.turn,2);
+  assert.equal(step.settled.winner,0);
+});
+test("Aktionssuche unterscheidet 90°-Richtungen und kann ohne neuen Stein gewinnen",()=>{
+  const drop=(col,direction)=>({type:"drop",col,...(direction==null?{}:{direction})});
+  const rotate=direction=>({type:"rotate",direction});
+  const required=[drop(4,-90),drop(0,90),drop(5,-90),drop(0,90),drop(0,90),drop(5,-90),drop(2,-90),drop(2,-90),drop(1,-90),drop(1,-90),drop(2,90),drop(4,90),drop(3,90)];
+  const optional=[drop(3),drop(6),rotate(-90),drop(4),drop(5),rotate(-90),drop(6),drop(0),drop(2),drop(0),drop(0),rotate(90)];
+  for(const [policy,path,win] of [["required",required,drop(1,90)],["optional",optional,rotate(90)]]){
+    const state=path.reduce((s,a)=>game.prepareAction(s,a).settled,game.create(game.CLASSIC,"rotate",false,{angle:90,rotationPolicy:policy}));
+    const choices=game.actions(state).filter(a=>game.prepareAction(state,a).settled.winner===state.turn);
+    assert.deepEqual(choices,[win]);
+    const search=game.createActionSearch(state);
+    const result=search.at(2);
+    assert.equal(result.solved,true);
+    assert.deepEqual(result.action,win);
+    assert.equal(search.at(4,{maxNodes:0}),null);
+  }
+});

@@ -7,7 +7,7 @@
   const columns = $("columns");
   const status = $("status");
   const marker = $("turn-token");
-  const rotateButton=$("rotate");
+  const rotateButtons=new Map([[180,$("rotate")],[-90,$("rotate-left")],[90,$("rotate-right")]]);
   const clearRowButton=$("clear-row");
   const settingsKey="vier4m3.game-settings.v1";
   let savedSettings=null;
@@ -15,6 +15,8 @@
   let mode=savedSettings?.mode==="local"?"local":"cpu";
   let starter=savedSettings?.starter==="cpu"?"cpu":"human";
   let variant=savedSettings?.variant==="rotate"?"rotate":"classic";
+  let angle=savedSettings?.angle===90?90:180;
+  let rotationPolicy=savedSettings?.rotationPolicy==="optional"?"optional":"required";
   let level=validLevel(savedSettings?.level)?savedSettings.level:3;
   let clearRows=savedSettings?.clearRows===true;
   let points=savedSettings?.points!==false;
@@ -40,60 +42,84 @@
   let revision = 0;
   const cells = [];
   const controls = [];
-  board.style.setProperty("--cols", cfg.columns);
-  columns.style.setProperty("--cols", cfg.columns);
-  for (let r=0; r<cfg.rows; r++) for (let c=0; c<cfg.columns; c++) {
-    const cell = document.createElement("span");
-    cell.className = "cell";
-    board.append(cell);
-    cells.push(cell);
+  let gridSize="";
+  function ensureGrid() {
+    const {rows,columns:count}=state;
+    const size=rows+"x"+count;
+    if(gridSize===size)return;
+    gridSize=size;
+    board.dataset.rows=String(rows);
+    board.dataset.columns=String(count);
+    board.style.setProperty("--cols",count);
+    columns.style.setProperty("--cols",count);
+    board.replaceChildren();
+    columns.replaceChildren();
+    cells.length=0;controls.length=0;
+    for(let i=0;i<rows*count;i++){
+      const cell=document.createElement("span");
+      cell.className="cell";board.append(cell);cells.push(cell);
+    }
+    for(let c=0;c<count;c++){
+      const button=document.createElement("button");
+      button.className="column";button.type="button";
+      const number=document.createElement("span");
+      number.textContent=String(c+1);number.setAttribute("aria-hidden","true");
+      button.append(number);columns.append(button);controls.push(button);
+      button.addEventListener("click",()=>{
+        if(flipping||pending||pendingClear||(mode==="cpu"&&state.turn===2))return;
+        makeTurn(c);
+      });
+      button.addEventListener("keydown",event=>{
+        const byKey={"ArrowLeft":(c+count-1)%count,"ArrowRight":(c+1)%count,Home:0,End:count-1};
+        if(!Object.hasOwn(byKey,event.key))return;
+        event.preventDefault();controls[byKey[event.key]].focus();
+      });
+    }
   }
 
-  for (let c=0;c<cfg.columns;c++) {
-    const b = document.createElement("button");
-    b.className = "column";
-    b.type = "button";
-    const columnNumber=document.createElement("span");
-    columnNumber.textContent=String(c+1);
-    columnNumber.setAttribute("aria-hidden","true");
-    b.append(columnNumber);
-    columns.append(b);
-    controls.push(b);
-    b.addEventListener("click", () => {
-      if (flipping || pending || pendingClear || (mode==="cpu" && state.turn===2)) return;
-      makeTurn(c);
-    });
-    b.addEventListener("keydown", event => {
-      const byKey={"ArrowLeft":(c+cfg.columns-1)%cfg.columns,"ArrowRight":(c+1)%cfg.columns,Home:0,End:cfg.columns-1};
-      if (!Object.hasOwn(byKey,event.key)) return;
-      event.preventDefault();
-      controls[byKey[event.key]].focus();
-    });
+  function directionText(direction) {
+    return direction===-90?"links":direction===90?"rechts":"um 180°";
+  }
+  function nextRotationButtons() {
+    if(pending)return pending.alternatives?.map(move=>move.direction)??[pending.direction];
+    if(variant==="rotate"&&rotationPolicy==="optional"&&!flipping&&!pendingClear&&!state.winner&&!state.draws&&(mode==="local"||state.turn!==2)){
+      return VierRules.rotationDirections(state);
+    }
+    return [];
+  }
+  function focusRotation() {
+    rotateButtons.get(nextRotationButtons()[0])?.focus({preventScroll:true});
   }
 
   function render() {
+    ensureGrid();
+    const width=state.columns;
     board.dataset.orientation=String(state.orientation);
     board.dataset.stage=flipping?"turning":pendingClear?"clearing":pending?"waiting":"ready";
     const hasRotate=variant==="rotate";
-    rotateButton.hidden=!hasRotate||!!pendingClear;
-    rotateButton.setAttribute("aria-disabled",String(!pending));
-    rotateButton.tabIndex=pending?0:-1;
+    const options=nextRotationButtons();
+    const shown=pending?options:VierRules.rotationDirections(state);
+    for(const [direction,button] of rotateButtons){
+      button.hidden=!hasRotate||!!pendingClear||!shown.includes(direction);
+      button.setAttribute("aria-disabled",String(!options.includes(direction)));
+      button.tabIndex=options.includes(direction)?0:-1;
+    }
     clearRowButton.hidden=!pendingClear;
     clearRowButton.textContent=pendingClear?.event.count>1?"Reihen räumen":"Reihe räumen";
     $("move-count").classList.toggle("await-clear",!!pendingClear);
     status.parentElement.classList.toggle("row-actions",clearRows);
     $("move-count").classList.toggle("rotate-count",hasRotate);
-    $("hint").textContent=hasRotate?"Spalte antippen. Danach: „Brett drehen“.":"Tippe auf eine Spalte, um deinen Stein einzuwerfen.";
+    $("hint").textContent=hasRotate?(rotationPolicy==="optional"?"Eine Spalte wählen oder statt eines Wurfs drehen.":"Eine Spalte wählen und anschließend drehen."):"Tippe auf eine Spalte, um deinen Stein einzuwerfen.";
     $("scoreboard").hidden=state.pointLimit===null;
     $("score-one").textContent=palettes[palette][0]+": "+state.scores[0];
     $("score-two").textContent=palettes[palette][1]+": "+state.scores[1];
     $("score-target-view").textContent="Ziel: "+goal;
-    const wins=new Set(state.winning.map(([r,c])=>r*cfg.columns+c));
+    const wins=new Set(state.winning.map(([r,c])=>r*width+c));
     const fullRows=new Set(pendingClear?.event.rows??[]);
-    const last=state.last && state.last[0]*cfg.columns+state.last[1];
+    const last=state.last && state.last[0]*width+state.last[1];
     cells.forEach((cell, index) => {
-      const r=Math.floor(index/cfg.columns);
-      const c=index%cfg.columns;
+      const r=Math.floor(index/width);
+      const c=index%width;
       const p=state.board[r][c];
       cell.classList.toggle("clear-ready",fullRows.has(r));
       if (!p) { cell.replaceChildren(); return; }
@@ -114,7 +140,13 @@
       const by=mode==="cpu"?(pendingClear.player===1?"Du hast":"Der Computer hat"):(palettes[palette][pendingClear.player-1]+" hat");
       text=by+(pendingClear.event.count===1?" die Reihe gefüllt.":" die Reihen gefüllt.");
     }
-    else if (pending) text=pending.beforeClear?clearMessage(pending.beforeClear)+"Jetzt drehen.":mode==="cpu" && state.turn===2?"Computerzug. Jetzt drehen.":"Stein liegt. Jetzt drehen.";
+    else if(pending){
+      const computer=mode==="cpu"&&state.turn===2;
+      if(pending.rotationOnly) text="Computer möchte "+directionText(pending.direction)+" drehen.";
+      else if(angle===90&&computer) text="Computerzug. Jetzt "+directionText(pending.direction)+" drehen.";
+      else if(pending.beforeClear) text=clearMessage(pending.beforeClear)+"Jetzt drehen.";
+      else text=computer?"Computerzug. Jetzt drehen.":"Stein liegt. Jetzt drehen.";
+    }
     else if (state.winner) {
       const byPoints=state.finishReason==="points";
       if(mode==="cpu") text=state.winner===1?(byPoints?"Du gewinnst nach Punkten!":"Du gewinnst!"):(byPoints?"Der Computer gewinnt nach Punkten.":"Der Computer gewinnt.");
@@ -128,7 +160,7 @@
     $("undo").disabled=flipping || !historyStack.length;
     marker.hidden=state.draws;
     marker.className="marker p"+(state.winner||state.turn);
-    $("move-count").textContent=(clearRows?state.stones:state.moves)+" / "+(cfg.rows*cfg.columns);
+    $("move-count").textContent=state.stones+" / "+(state.rows*state.columns);
   }
 
   function clearMessage(event) {
@@ -137,7 +169,7 @@
   }
 
   function newState() {
-    return VierRules.create(cfg,variant,clearRows,{points,goal,startingPlayer:mode==="cpu" && starter==="cpu"?2:1});
+    return VierRules.create(cfg,variant,clearRows,{points,goal,angle,rotationPolicy,startingPlayer:mode==="cpu" && starter==="cpu"?2:1});
   }
   function openingTurn() { if(mode==="cpu" && state.turn===2) schedule(); }
 
@@ -154,16 +186,20 @@
   function waitForClear(movement,afterRotation=false) {
     const event=afterRotation?movement.afterClear:movement.beforeClear;
     const snapshot=afterRotation?movement.afterClearState:movement.beforeClearState;
-    const focus=controls.includes(document.activeElement)||document.activeElement===rotateButton;
+    const focus=controls.includes(document.activeElement)||Array.from(rotateButtons.values()).includes(document.activeElement);
     pendingClear={movement,event,afterRotation,player:snapshot.turn};
     state=snapshot;
     render();
     if(focus)clearRowButton.focus({preventScroll:true});
   }
 
-  function makeTurn(c) {
+  function makeTurn(c,direction) {
     const previous=state;
-    const movement=VierRules.prepare(state,c);
+    let movement=VierRules.prepare(state,c,direction);
+    if(movement?.rotated&&angle===90&&direction==null){
+      const alternatives=VierRules.rotationDirections(state).map(d=>VierRules.prepare(state,c,d));
+      movement={...movement,alternatives};
+    }
     if (!movement) return;
     if (mode==="local" || previous.turn===1) historyStack.push(previous);
     prefix="";
@@ -176,7 +212,7 @@
     pending=movement;
     state=movement.dropped;
     render();
-    if (controls.includes(document.activeElement)) rotateButton.focus({preventScroll:true});
+    if (controls.includes(document.activeElement)) focusRotation();
   }
 
   clearRowButton.addEventListener("click",()=>{
@@ -191,32 +227,46 @@
       afterDrop(movement);
     }
     if(focus){
-      if(pending)rotateButton.focus({preventScroll:true});
-      else controls[state.last?.[1]??Math.floor(cfg.columns/2)].focus({preventScroll:true});
+      if(pending)focusRotation();
+      else controls[state.last?.[1]??Math.floor(state.columns/2)].focus({preventScroll:true});
     }
   });
 
-  rotateButton.addEventListener("click",()=>{
-    if (!pending || pendingClear || flipping) return;
-    const movement=pending;
+  function beginRotation(movement) {
     pending=null;
     const token=++turnEpoch;
     flipping=true;
-    stage="Das Spielfeld dreht sich …";
+    stage="Das Spielfeld dreht sich "+directionText(movement.direction)+" …";
+    board.style.setProperty("--turn-angle",movement.direction+"deg");
     render();
-    if (!reduced.matches) board.classList.add("rotating");
+    if(!reduced.matches)board.classList.add("rotating");
     settleTimer=setTimeout(()=>{
-      if (token!==turnEpoch) return;
+      if(token!==turnEpoch)return;
       board.classList.remove("rotating");
       flipping=false;
-      if(movement.afterClear) { waitForClear(movement,true);return; }
+      if(movement.afterClear){waitForClear(movement,true);return;}
+      const focus=Array.from(rotateButtons.values()).includes(document.activeElement);
       prefix="Gedreht. ";
       finishTurn(movement.settled);
-      if (document.activeElement===rotateButton) {
-        controls[movement.settled.last?.[1]??Math.floor(cfg.columns/2)].focus({preventScroll:true});
-      }
+      if(focus)controls[state.last?.[1]??Math.floor(state.columns/2)].focus({preventScroll:true});
     },reduced.matches?80:320);
-  });
+  }
+
+  for(const [direction,button] of rotateButtons){
+    button.addEventListener("click",()=>{
+      if(flipping||pendingClear||!nextRotationButtons().includes(direction))return;
+      if(pending){
+        const movement=pending.alternatives?.find(move=>move.direction===direction)??pending;
+        beginRotation(movement);
+      }else {
+        const movement=VierRules.prepareAction(state,{type:"rotate",direction});
+        if(!movement)return;
+        historyStack.push(state); // Only a human can initiate an optional turn through this button.
+        prefix="";
+        beginRotation(movement);
+      }
+    });
+  }
 
   function finishTurn(next) {
     state=next;
@@ -236,17 +286,32 @@
     cancel();
     const epoch=revision;
     const position=state;
+    const advanced=VierRules.advancedRotation(position);
+    const possible=advanced?VierRules.actions(position):[];
+    const matchAction=action=>possible.find(a=>a.type===action?.type&&a.col===action.col&&a.direction===action.direction);
     delay=setTimeout(() => {
       if(epoch!==revision) return;
-      function finish(col) {
+      function finish(choice) {
         if(epoch!==revision || mode!=="cpu" || state!==position || position.turn!==2) return;
         cancel();
-        makeTurn(col);
+        if(!advanced){makeTurn(choice);return;}
+        const action=matchAction(choice);
+        if(!action)return;
+        if(action.type==="drop"){makeTurn(action.col,action.direction);return;}
+        pending=VierRules.prepareAction(state,action);
+        render();
+        if(controls.includes(document.activeElement))focusRotation();
       }
-      if (!VierRules.isStrategic(level)) { finish(VierRules.randomMove(position)); return; }
+      if(!VierRules.isStrategic(level)){
+        finish(advanced?possible[Math.floor(Math.random()*possible.length)]:VierRules.randomMove(position));return;
+      }
       let candidate=null;
       function heuristic() {
         if(candidate!==null)return candidate;
+        if(advanced){
+          const result=VierRules.createActionSearch(position).at(1,{deadline:performance.now()+20,maxNodes:90});
+          return matchAction(result?.action)??possible[0];
+        }
         if(position.clearRows) {
           const result=VierRules.createClearSearch(position).at(1,{deadline:performance.now()+20,maxNodes:800});
           if(result?.col!=null)return result.col;
@@ -258,11 +323,12 @@
         return VierRules.computer(position,position.variant==="rotate"?2:3);
       }
       try {
-        cpuWork=new Worker("computer.js?v=6");
+        cpuWork=new Worker("computer.js?v=7");
         cpuWork.onmessage=event=>{
           if(epoch!==revision) return;
-          const {col,done}=event.data;
-          if(VierRules.landing(position,col)>=0) candidate=col;
+          const {col,action,done}=event.data;
+          if(advanced)candidate=matchAction(action)??candidate;
+          else if(VierRules.landing(position,col)>=0) candidate=col;
           if(done) finish(heuristic());
         };
         cpuWork.onerror=()=>finish(heuristic());
@@ -289,7 +355,7 @@
     return Number.isInteger(value) && value>=1 && value<=9999;
   }
   function saveSettings() {
-    try { localStorage.setItem(settingsKey,JSON.stringify({mode,variant,level,clearRows,points,goal,starter})); } catch {}
+    try { localStorage.setItem(settingsKey,JSON.stringify({mode,variant,angle,rotationPolicy,level,clearRows,points,goal,starter})); } catch {}
   }
   function syncOptions() {
     $("mode-cpu").setAttribute("aria-pressed",String(mode==="cpu"));
@@ -298,6 +364,9 @@
     $("starter-wrap").hidden=mode!=="cpu";
     $("starter").value=starter;
     $("variant").value=variant;
+    $("rotation-options").hidden=variant!=="rotate";
+    $("rotate-angle").value=String(angle);
+    $("rotate-policy").value=rotationPolicy;
     $("level").value=String(level);
     $("clear-rows").checked=clearRows;
     $("rows-options").hidden=!clearRows;
@@ -335,8 +404,21 @@
     if (choice!=="classic" && choice!=="rotate") { syncOptions(); return; }
     if (choice===variant) return;
     variant=choice;
+    syncOptions();
     saveSettings();
     reset();
+  });
+  $("rotate-angle").addEventListener("change",()=>{
+    const choice=Number($("rotate-angle").value);
+    if(![90,180].includes(choice)){syncOptions();return;}
+    if(choice===angle)return;
+    angle=choice;saveSettings();reset();
+  });
+  $("rotate-policy").addEventListener("change",()=>{
+    const choice=$("rotate-policy").value;
+    if(choice!=="optional"&&choice!=="required"){syncOptions();return;}
+    if(choice===rotationPolicy)return;
+    rotationPolicy=choice;saveSettings();reset();
   });
   $("clear-rows").addEventListener("change",()=>{
     clearRows=$("clear-rows").checked;
@@ -436,7 +518,7 @@
     const target=$("help-content");
     if (target.dataset.ready) return;
     target.textContent="Hilfe wird geladen …";
-    helpPending ||= fetch("docs/help/topics.json?v=8").then(response=>{
+    helpPending ||= fetch("docs/help/topics.json?v=9").then(response=>{
       if(!response.ok) throw new Error("Hilfe");
       return response.json();
     }).catch(error=>{ helpPending=null; throw error; });
