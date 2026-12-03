@@ -50,12 +50,18 @@
     const targets=R.targets(kind,count,size),chosen=Number($("three-target").value);
     $("three-size-label").hidden=!cube;
     $("fourme-instant-label").hidden=!cube;
-    $("fourme-clear-label").textContent=cube?t("Volle Ebenen räumen","Clear full layers"):t("Volle Reihen räumen","Clear full rows");
+    const quarterTurn=$("three-rotation").value!=="off"&&$("three-angle").value==="90";
+    $("fourme-clear-label").textContent=cube?
+      (quarterTurn?t("Volle Ebenen räumen","Clear full layers"):t("Volle Ebene räumen","Clear full layer")):
+      (quarterTurn?t("Volle Reihen räumen","Clear full rows"):t("Volle Reihe räumen","Clear full row"));
     const clearHint=$("fourme-clear-hint");
     clearHint.hidden=$("three-clear").value==="off";
     clearHint.textContent=cube?
       t("Ist eine waagerechte Ebene voll, könnt ihr sie räumen. Die Kugeln darüber fallen nach unten.","When a horizontal layer fills up, you can clear it. The balls above drop down."):
       t("Ist eine Reihe voll, könnt ihr sie räumen. Die Steine darüber rutschen nach unten.","When a row fills up, you can clear it. The pieces above drop down.");
+    if(quarterTurn)clearHint.textContent+=" "+(cube?
+      t("Beim Kippen können mehrere Ebenen gleichzeitig voll werden.","Tilting can fill several layers at once."):
+      t("Beim Drehen können mehrere Reihen gleichzeitig voll werden.","Rotating can fill several rows at once."));
 
     $("three-angle-label").hidden=$("three-rotation").value==="off";
     $("three-goal-label").hidden=$("three-clear").value!=="points";
