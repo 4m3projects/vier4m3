@@ -132,8 +132,6 @@ html.three-active,html.fourme-full{scroll-padding-top:var(--fourme-head-space,64
 .fourme-turn-chip .turn-name{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fourme-focus-head .tool{flex:none}
 #fourme-fullscreen-exit svg{fill:none}
-#fourme-focus-actions:not(:has(#three-moves > button:not([hidden]))){display:none}
-#fourme-focus-actions #three-moves{width:min(100%,52rem);margin-inline:auto;padding:.22rem .5rem .42rem;justify-content:center}
 #fourme-share-link{width:100%;margin-block:.2rem .55rem}
 .fourme-share-options{display:grid;gap:.22rem}
 .fourme-share-options label{display:flex;align-items:center;gap:.45rem;min-height:44px}
@@ -141,6 +139,15 @@ html.three-active,html.fourme-full{scroll-padding-top:var(--fourme-head-space,64
   .three-page .crumbs{gap:.3rem;font-size:.88rem}
 }
 
-.three-layer-toolbar{display:flex;justify-content:flex-end}
-.three-layer-switch{display:inline-flex;align-items:center;gap:.35rem;min-height:44px;font-size:.88rem;font-weight:700;cursor:pointer}
-.three-layer-switch input{width:1.15rem;height:1.15rem;accent-color:var(--accent)}
+
+#fourme-title-mode{color:inherit}
+#fourme-game-actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.22rem .32rem;width:min(100%,52rem);margin-inline:auto;padding:.1rem .5rem .3rem}
+#fourme-game-actions #three-moves{margin:0;gap:.22rem .32rem;justify-content:center}
+#fourme-game-actions button{min-height:44px;min-width:44px;padding:.18rem .48rem;border:1px solid var(--line);border-radius:.5rem;background:var(--soft);color:var(--ink);font-weight:750}
+#fourme-game-actions button:not(:disabled):hover{background:var(--accent-soft);color:var(--accent)}
+#fourme-game-actions #three-throw{margin:0;border-color:var(--accent)}
+#fourme-game-actions .rotation-action{font-size:.92rem;line-height:1}
+.quiet-turn{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.compact-match-state{position:relative;margin:0!important;padding:0!important}
+.three-layer-control .three-layer-toggle{font-size:.8rem}
+.three-layer-control[data-shown=false]>:is(select,button:not(.three-layer-toggle)){display:none}
