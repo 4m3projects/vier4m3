@@ -206,15 +206,14 @@ html.code-match:has(.friend-panel:not([hidden])){scroll-padding-bottom:calc(var(
 .round-complete :is(#status,#cube-status),.three-complete #three-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .three-complete #three-players{display:none}
 
-/* A brief decorative celebration, anchored to the result and never clickable. */
-.round-outcome{position:relative}
-.round-confetti{position:absolute;inset:-.65rem 0 auto;height:6.25rem;overflow:hidden;pointer-events:none;z-index:1}
-.round-confetti i{position:absolute;left:var(--piece-x);top:3px;width:5px;height:var(--piece-length);background:var(--piece-colour);border-radius:1px;opacity:0;animation:round-confetti-fall 1.2s var(--piece-delay) ease-out both}
+/* Viewport-wide, without dimming the page or intercepting controls. */
+.round-confetti{position:fixed;inset:0;display:block;overflow:hidden;pointer-events:none;z-index:10}
+.round-confetti i{position:absolute;left:var(--piece-x);top:var(--piece-y);width:5px;height:var(--piece-length);background:var(--piece-colour);border-radius:1px;opacity:0;animation:round-confetti-fall 1.55s var(--piece-delay) ease-out both}
 .round-confetti i:nth-child(3n){border-radius:50%;width:7px;height:7px}
 @keyframes round-confetti-fall{
-  0%{opacity:0;transform:translate(0,-8px) rotate(0deg)}
+  0%{opacity:0;transform:translate(0,-6px) rotate(0deg)}
   15%{opacity:.95}
-  68%{opacity:.8}
-  100%{opacity:0;transform:translate(var(--piece-drift),90px) rotate(var(--piece-spin))}
+  72%{opacity:.8}
+  100%{opacity:0;transform:translate(var(--piece-drift),18vh) rotate(var(--piece-spin))}
 }
 @media(prefers-reduced-motion:reduce){.round-confetti{display:none}.round-confetti i{animation:none}}

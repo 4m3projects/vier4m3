@@ -6,23 +6,36 @@
   let ready=document.readyState==="complete";
   document.addEventListener("DOMContentLoaded",()=>{ready=true;},{once:true});
 
-  function celebrate(title){
+  let celebration=null;
+  function clearCelebration(){
+    if(!celebration)return;
+    celebration.remove();
+    celebration=null;
+  }
+  motion.addEventListener("change",()=>{if(motion.matches)clearCelebration();});
+  function celebrate(){
+    clearCelebration();
     const confetti=document.createElement("span");
     confetti.className="round-confetti";
     confetti.setAttribute("aria-hidden","true");
     const colours=["#15a393","#a067df","#f4bf35","#3d75d8","#ef7069","#55b770"];
-    for(let i=0;i<30;i++){
+    // Spread both axes, including the sides of a narrow game board on wide screens.
+    const columns=innerWidth<600?8:12, rows=7;
+    for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
+      const i=row*columns+col;
       const piece=document.createElement("i");
-      piece.style.setProperty("--piece-colour",colours[i%colours.length]);
-      piece.style.setProperty("--piece-x",(8+(i*19.7)%84)+"%");
+      piece.style.setProperty("--piece-colour",colours[(i+row)%colours.length]);
+      piece.style.setProperty("--piece-x",(100*(col+.16+((i*73)%67)/100)/columns)+"%");
+      piece.style.setProperty("--piece-y",(100*(row+.1+((i*37)%59)/100)/rows)+"%");
       piece.style.setProperty("--piece-drift",((i*37)%120-60)+"px");
       piece.style.setProperty("--piece-spin",((i*109)%940-470)+"deg");
-      piece.style.setProperty("--piece-delay",(i*23)%180+"ms");
+      piece.style.setProperty("--piece-delay",(i*23)%240+"ms");
       piece.style.setProperty("--piece-length",8+(i%5)+"px");
       confetti.append(piece);
     }
-    title.append(confetti);
-    setTimeout(()=>confetti.remove(),1450);
+    (document.fullscreenElement||document.body).append(confetti);
+    celebration=confetti;
+    setTimeout(()=>{if(celebration===confetti)clearCelebration();},1900);
   }
 
   // The outcome and the point order are separate: a line can win against a higher score.
@@ -31,14 +44,14 @@
     const newWinner=winnerId&&shownWinners.get(title)!==winnerId;
     shownWinners.set(title,winnerId);
     title.hidden=list.hidden=!visible;
-    if(!visible){if(title.textContent||title.firstChild)title.replaceChildren();list.replaceChildren();return;}
+    if(!visible){clearCelebration();if(title.textContent||title.firstChild)title.replaceChildren();list.replaceChildren();return;}
     const {winner,winnerName,reason,points,you}=data;
     const headline=winner?(you?(reason==="points"?t("Du gewinnst nach Punkten!","You win on points!"):t("Du gewinnst!","You win!")):reason==="points"?t(winnerName+" gewinnt nach Punkten!",winnerName+" wins on points!") :
       t(winnerName+" gewinnt!",winnerName+" wins!")):
       reason==="both"?t("Unentschieden: mehrere Gewinnreihen","Draw: multiple winning lines"):
       t("Unentschieden","Draw");
     if(title.textContent!==headline)title.textContent=headline;
-    if(newWinner&&ready&&!motion.matches)celebrate(title);
+    if(newWinner&&ready&&!motion.matches)celebrate();
     list.hidden=!points?.length;
     if(!points?.length){list.replaceChildren();return;}
     const ordered=points.slice().sort((a,b)=>b.points-a.points||a.player-b.player);
