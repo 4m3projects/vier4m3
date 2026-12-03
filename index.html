@@ -7,10 +7,10 @@
   <meta name="theme-color" content="#172844">
   <title>Vier4M3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
   <script defer src="rules.js?v=7"></script>
   <script defer src="rotation.js?v=1"></script>
-  <script defer src="game.js?v=11"></script>
+  <script defer src="game.js?v=12"></script>
 </head>
 <body>
   <header class="top">
@@ -34,7 +34,7 @@
           <button type="button" id="mode-cpu" aria-pressed="true">Gegen Computer</button>
           <button type="button" id="mode-local" aria-pressed="false">Zu zweit</button>
         </div>
-        <div class="game-actions"><button type="button" id="undo" aria-haspopup="dialog" disabled>Letzten Zug zurück</button><button type="button" class="reset" id="reset">Neues Spiel</button></div>
+        <div class="game-actions"><button type="button" class="reset" id="reset">Neues Spiel</button></div>
       </div>
       <div class="rotation-options">
         <label class="level" for="variant">Spielvariante
@@ -120,6 +120,9 @@
     <div class="dock-inner">
       <a class="tool" href="../infos/projekte/spiele/" aria-label="4M3: Spiele" title="Zur Spieleübersicht"><strong>4M3</strong></a>
       <button class="tool" type="button" id="settings-open" aria-label="Einstellungen" title="Einstellungen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 3h4l.5 2.4 1.5.9 2.3-.8 2 3.5-1.8 1.6v1.8l1.8 1.6-2 3.5-2.3-.8-1.5.9-.5 2.4h-4l-.5-2.4-1.5-.9-2.3.8-2-3.5 1.8-1.6v-1.8L3.7 9l2-3.5 2.3.8 1.5-.9z"/><circle cx="12" cy="11.5" r="2.7"/></svg></button>
+      <button class="tool history-button" type="button" id="undo" aria-label="Zug zurück" title="Zug zurück" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" d="M10 5 5 10l5 5M5 10h10a4 4 0 0 1 0 8h-2"/></svg></button>
+      <button class="tool history-button" type="button" id="redo" aria-label="Zug vor" title="Zug vor" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" d="m14 5 5 5-5 5m5-5H9a4 4 0 0 0 0 8h2"/></svg></button>
+      <button class="tool" type="button" id="download-open" aria-label="Offline-Datei herunterladen" title="Offline-Datei herunterladen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" d="M12 4v11m-4-4 4 4 4-4M5 16v4h14v-4"/></svg></button>
       <button class="tool to-right" type="button" id="focus-open" aria-label="Vollbild" title="Vollbild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
       <button class="tool" type="button" id="share-open" aria-label="Teilen" title="Teilen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.7 7.6-4.4m-7.6 7 7.6 4.4"/></svg></button>
     </div>
@@ -148,11 +151,11 @@
       <p>Die Steine bleiben am Kreis und an der Raute erkennbar.</p>
     </div>
   </dialog>
-  <dialog id="undo-dialog" aria-labelledby="undo-title">
-    <div class="dialog-head"><h2 id="undo-title">Letzten Zug zurücknehmen?</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen" value="cancel">×</button></form></div>
+  <dialog id="download-dialog" aria-labelledby="download-title">
+    <div class="dialog-head"><h2 id="download-title">Vier4M3 offline speichern</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
     <div class="dialog-body">
-      <p id="undo-description"></p>
-      <form class="share-actions" method="dialog"><button value="cancel">Abbrechen</button><button value="undo">Zug zurücknehmen</button></form>
+      <p>Du lädst eine einzelne HTML-Datei herunter. Du kannst sie später ohne Internet im Browser öffnen und auch gegen den Computer spielen. Dein aktuelles Spiel wird nicht mitgespeichert.</p>
+      <a class="download-link" id="download-confirm" href="./Vier4M3-offline.html" download="Vier4M3.html">Jetzt herunterladen</a>
     </div>
   </dialog>
   <dialog id="share-dialog" aria-labelledby="share-title">
