@@ -12,6 +12,7 @@
   let savedSettings=null;
   try { savedSettings=JSON.parse(localStorage.getItem(settingsKey)); } catch {}
   let mode=savedSettings?.mode==="local"?"local":"cpu";
+  let starter=savedSettings?.starter==="cpu"?"cpu":"human";
   let variant=savedSettings?.variant==="rotate"?"rotate":"classic";
   let level=validLevel(savedSettings?.level)?savedSettings.level:3;
   let clearRows=savedSettings?.clearRows===true;
@@ -123,7 +124,10 @@
     return (event.count===1?"Reihe geräumt. ":event.count+" Reihen geräumt. ");
   }
 
-  function newState() { return VierRules.create(cfg,variant,clearRows,{points,goal}); }
+  function newState() {
+    return VierRules.create(cfg,variant,clearRows,{points,goal,startingPlayer:mode==="cpu" && starter==="cpu"?2:1});
+  }
+  function openingTurn() { if(mode==="cpu" && state.turn===2) schedule(); }
 
   function clearMotion() {
     turnEpoch++;
@@ -208,7 +212,7 @@
         return VierRules.computer(position,position.variant==="rotate"?2:3);
       }
       try {
-        cpuWork=new Worker("computer.js?v=4");
+        cpuWork=new Worker("computer.js?v=5");
         cpuWork.onmessage=event=>{
           if(epoch!==revision) return;
           const {col,done}=event.data;
@@ -230,6 +234,7 @@
     historyStack=[];
     state=newState();
     render();
+    openingTurn();
   }
   function validLevel(value) {
     return Number.isInteger(value) && value>=1 && value<=5;
@@ -238,12 +243,14 @@
     return Number.isInteger(value) && value>=1 && value<=9999;
   }
   function saveSettings() {
-    try { localStorage.setItem(settingsKey,JSON.stringify({mode,variant,level,clearRows,points,goal})); } catch {}
+    try { localStorage.setItem(settingsKey,JSON.stringify({mode,variant,level,clearRows,points,goal,starter})); } catch {}
   }
   function syncOptions() {
     $("mode-cpu").setAttribute("aria-pressed",String(mode==="cpu"));
     $("mode-local").setAttribute("aria-pressed",String(mode==="local"));
     $("level-wrap").hidden=mode!=="cpu";
+    $("starter-wrap").hidden=mode!=="cpu";
+    $("starter").value=starter;
     $("variant").value=variant;
     $("level").value=String(level);
     $("clear-rows").checked=clearRows;
@@ -262,6 +269,14 @@
   $("reset").addEventListener("click",reset);
   $("mode-cpu").addEventListener("click",()=>changeMode("cpu"));
   $("mode-local").addEventListener("click",()=>changeMode("local"));
+  $("starter").addEventListener("change",()=>{
+    const choice=$("starter").value;
+    if(choice!=="human"&&choice!=="cpu"){syncOptions();return;}
+    if(choice===starter)return;
+    starter=choice;
+    saveSettings();
+    reset();
+  });
   $("level").addEventListener("change",()=>{
     const choice=Number($("level").value);
     if(!validLevel(choice)) { syncOptions(); return; }
@@ -368,13 +383,14 @@
   });
   syncOptions();
   render();
+  openingTurn();
 
   let helpPending;
   function showHelp() {
     const target=$("help-content");
     if (target.dataset.ready) return;
     target.textContent="Hilfe wird geladen …";
-    helpPending ||= fetch("docs/help/topics.json?v=6").then(response=>{
+    helpPending ||= fetch("docs/help/topics.json?v=7").then(response=>{
       if(!response.ok) throw new Error("Hilfe");
       return response.json();
     }).catch(error=>{ helpPending=null; throw error; });

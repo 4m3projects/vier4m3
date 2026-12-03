@@ -13,3 +13,5 @@
 - Die spezialisierte Suche der Drehvariante liegt in `rotation.js`. Die schnellen kompakten Brettdarstellungen müssen bei legalen Zügen dasselbe Ergebnis liefern wie die öffentliche Spiellogik aus `rules.js`. Deckungsgleiche Übergänge, Gewinn vor/nach Drehen, gegnerischer Gewinn und Remis durch beide Reihen testen. Klassische KI nicht ändern, wenn nur die Drehstrategie angepasst wird.
 
 - Für das Abräumen Vorrang von Viererreihen, Reihenpunkte, Punkteziel und Schwerkraft nach jedem Übergang mit Regeln und UI testen. Die KI mit Abräumen muss echte Regelübergänge und Punktstände durchsuchen; die feste kompakte KI ohne Abräumen dafür nicht verwenden. Runde über 42 Gesamtzüge darf Suche/Anzeige nicht beenden.
+
+- Im Computermodus ist der Starter eine lokale Auswahl, keine Farbzuordnung. Startet der Computer, warte in der Drehvariante auch nach seinem Eröffnungswurf auf „Brett drehen“. Rücknahme darf erst nach einem eigenen Zug greifen und muss die Computer-Eröffnung stehen lassen.

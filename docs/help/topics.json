@@ -2,12 +2,13 @@
   "title": "Vier in eine Reihe",
   "steps": [
     "Wähle „Gegen Computer“ oder „Zu zweit“. Zu zweit wechselt ihr euch am selben Gerät ab.",
+    "Gegen den Computer entscheidest du bei „Wer beginnt?“, wer den ersten Stein legt. Das ändert nicht deine Farbe. In der Drehvariante tippst du auch nach einem Computer-Eröffnungszug zuerst auf „Brett drehen“.",
     "Unter „Spielvariante“ wählst du „Klassisch“ oder „Mit Drehung“. Beim Wechsel beginnt eine neue Partie.",
     "Optional räumt „Volle Reihen räumen“ komplett gefüllte waagerechte Reihen ab. Vier gleiche Steine haben immer Vorrang. Die Steine darüber sinken nach unten.",
     "Tippe auf eine Spalte. Der Stein fällt an die unterste freie Stelle. Eine volle Spalte nimmt keinen Stein mehr an.",
     "Vier eigene Steine waagerecht, senkrecht oder diagonal gewinnen. Ist das Feld voll und niemand hat gewonnen, endet die Runde unentschieden.",
-    "„Neues Spiel“ leert das Brett und behält deine Einstellungen. Der Browser merkt sich Spielmodus, Spielvariante und Schwierigkeit auch nach dem Neuladen. Die Partie beginnt dann neu.",
-    "Mit „Letzten Zug zurück“ kannst du die Rücknahme bestätigen. Gegen den Computer kehrst du zum Stand vor deinem letzten eigenen Zug zurück, auch wenn der Computer schon geantwortet hat."
+    "„Neues Spiel“ leert das Brett und behält deine Einstellungen. Der Browser merkt sich Spielmodus, Spielvariante, Schwierigkeit und wer beginnt auch nach dem Neuladen. Die Partie beginnt dann neu.",
+    "Mit „Letzten Zug zurück“ kannst du die Rücknahme bestätigen. Gegen den Computer kehrst du zum Stand vor deinem letzten eigenen Zug zurück, auch wenn der Computer schon geantwortet hat. Wenn der Computer begonnen hat, bleibt sein erster Stein auf dem Brett."
   ],
   "notes": [
     "Mit Drehung: Gewinnt der neue Stein sofort, endet die Runde ohne Drehung. Sonst bleibt das Brett stehen, damit du dir die Position ansehen kannst. Tippe auf „Brett drehen“: Das Brett dreht sich um 180°, und alle Steine fallen nach unten. Das gilt auch für Würfe des Computers. Entsteht danach genau eine Gewinnerfarbe, gewinnt sie; haben beide eine Viererreihe, ist es unentschieden.",

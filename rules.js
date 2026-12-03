@@ -15,7 +15,7 @@ const VierRules = (() => {
       clearRows:clearRows===true, scores:[0,0], stones:0, finishReason:null,
       pointLimit:clearRows===true && options.points!==false ? (Number.isInteger(options.goal) && options.goal>=1 && options.goal<=9999 ? options.goal : 300) : null,
       board: Array.from({ length: rows }, () => Array(columns).fill(0)),
-      turn: 1, winner: 0, winning: [], draws: false, drawReason: null, moves: 0, last: null
+      turn: options.startingPlayer===2?2:1, winner: 0, winning: [], draws: false, drawReason: null, moves: 0, last: null
     };
   }
 
