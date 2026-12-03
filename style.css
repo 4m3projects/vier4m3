@@ -194,3 +194,14 @@ html.code-match:has(.friend-panel:not([hidden])){scroll-padding-bottom:calc(var(
 .round-friend-names{flex-basis:100%;display:flex;flex-wrap:wrap;gap:.45rem}
 .round-friend-names label{display:grid;min-width:0;max-width:100%;font-size:.86rem}
 .round-friend-names input{min-height:44px;width:10rem;max-width:100%;padding:.28rem .4rem;border:1px solid var(--line);border-radius:.5rem;color:var(--ink);background:var(--soft);font-size:16px}
+.round-result[hidden]{display:none}
+.round-result{margin:.45rem 0;padding:.48rem;background:var(--soft);border:1px solid var(--line);border-radius:.55rem}
+.round-result-actions.controls{justify-content:flex-start}
+.round-complete :is(#round-leave,#friend-toggle){display:none}
+#round-again,#three-next{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.round-outcome{font-size:clamp(1.34rem,5vw,2.4rem);line-height:1.13;color:var(--ink);margin:0 0 .45rem;overflow-wrap:anywhere}
+.round-points{display:flex;flex-wrap:wrap;gap:.28rem .4rem;list-style:none;padding:0;margin:.12rem 0 .55rem}
+.round-points[hidden],.round-outcome[hidden]{display:none}
+.round-points li{padding:.17rem .4rem;border:1px solid var(--line);border-radius:.32rem;font-size:.92rem;font-weight:650;overflow-wrap:anywhere}
+.round-complete :is(#status,#cube-status),.three-complete #three-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.three-complete #three-players{display:none}

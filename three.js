@@ -64,10 +64,10 @@
     $("three-status").focus({preventScroll:true});
     return true;
   }
-  function start(mySeat,args=readArgs(),names=setupNames(),starter=lastStarter||1){
+  function start(mySeat,args=readArgs(),names=setupNames(),starter=lastStarter||1,id=randomId()){
     if(!setup.reportValidity()||!R.create(args))return false;
     try{localStorage.setItem(storageKey,JSON.stringify({args,names}));}catch{}
-    return boot([1,randomId(),starter,args,names,[]],mySeat);
+    return boot([1,id,starter,args,names,[]],mySeat);
   }
   function encodedLink(player){
     if(!frame||frame[5].length>1800)return null;
@@ -146,10 +146,13 @@
     window.scrollTo({top:0,behavior:"instant"});$("three-kind").focus({preventScroll:true});
   });
   $("three-next").addEventListener("click",()=>{
+    if(state?.phase!=="done")return;
     const args=frame[3],names=frame[4],starter=R.next(frame[2]);
+    // Everyone with the completed round derives the same new id, without another exchange.
+    const id=seat?R.replayId(hash):randomId();
     stripInvite();
     applySetup(args,names);
-    if(start(seat,args,names,starter)&&seat)$("three-share").click();
+    start(seat,args,names,starter,id);
   });
 
   function mayAct(action,incoming=false){
@@ -383,6 +386,7 @@
     setup.hidden=!!state;match.hidden=!state;
     el.classList.toggle("three-active",!!state);
     el.classList.toggle("three-remote",!!state&&!!seat);
+    el.classList.toggle("three-complete",state?.phase==="done");
     renderCodes();
     if(!state)return;
     el.dataset.threePalette=state.c.palette;
@@ -391,7 +395,13 @@
     $("three-undo").hidden=$("three-redo").hidden=!!seat;
     $("three-undo").disabled=!moveHistory.length;
     $("three-redo").disabled=!redoHistory.length;
+    VierResult.show($("three-result-title"),$("three-result-points"),done?{
+      winner:state.winner,winnerName:label(state.winner),reason:state.wonBy==="simultaneous"?"both":state.wonBy,
+      points:state.c.clear&&state.c.goal?state.scores.map((points,i)=>({player:i+1,name:label(i+1),points})):null
+    }:null,t);
     $("three-next").hidden=!done;
+    $("three-replay-hint").hidden=!done||!seat;
+    $("three-replay-hint").textContent=t("Für die Revanche tippt ihr auf allen Geräten auf „Nochmal“.","To replay, select ‘Play again’ on every device.");
     board.hidden=cube;$("three-space").hidden=!cube;
     const message=done?
       state.winner?t(label(state.winner)+(state.wonBy==="points"?" gewinnt nach Punkten!":" gewinnt!"),label(state.winner)+(state.wonBy==="points"?" wins on points!":" wins!")):

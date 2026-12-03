@@ -102,3 +102,15 @@ test("Die Codeprüfung bindet auch Aktion und Rolle",()=>{
   assert.notEqual(R.key(r.hash,r.state,"1"),R.key(r.hash,{...r.state,turn:2},"1"));
   assert.notEqual(R.key(r.hash,r.state,"1"),R.key(r.hash+1,r.state,"1"));
 });
+
+test("Dreier-Revanche beginnt in gleicher Reihenfolge auf allen Geräten, mit getrennter Code-Kennung",()=>{
+  const previous=[1,"testdata1234",1,args(),["Jens","A","B"],["1","2","3","1","2","3","1"]];
+  const a=R.restore(previous);
+  const b=R.restore(structuredClone(previous));
+  assert.equal(R.replayId(a.hash),R.replayId(b.hash));
+  assert.notEqual(R.replayId(a.hash),R.replayId(a.hash+1));
+  const next=R.restore([1,R.replayId(a.hash),R.next(a.state.winner),previous[3],previous[4],[]]);
+  assert.equal(next.state.turn,2);
+  assert.ok(next.state.board.flat().every(p=>!p));
+  assert.notEqual(R.key(next.hash,next.state,"1"),R.key(a.hash,a.state,"1"));
+});

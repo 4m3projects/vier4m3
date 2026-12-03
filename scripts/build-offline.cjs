@@ -119,7 +119,7 @@ function buildThreeOffline(read=readAsset) {
   return buildPage(read,{
     html:"zu-dritt.html",
     styles:["style.css","three.css"],
-    scripts:["theme.js","rules.js","cube-rules.js","language.js","sound.js","three-rules.js","three.js"],
+    scripts:["theme.js","rules.js","cube-rules.js","language.js","sound.js","round-view.js","three-rules.js","three.js"],
     config:{canonicalUrl:threeCanonicalUrl},
     currentIsThree:true,
   });

@@ -5,14 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Vier4M3 · Zu dritt</title>
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css?v=21">
+  <link rel="stylesheet" href="style.css?v=22">
   <link rel="stylesheet" href="three.css?v=2">
   <script defer src="rules.js?v=9"></script>
   <script defer src="cube-rules.js?v=4"></script>
-  <script defer src="language.js?v=4"></script>
+  <script defer src="language.js?v=5"></script>
   <script defer src="sound.js?v=3"></script>
-  <script defer src="three-rules.js?v=2"></script>
-  <script defer src="three.js?v=2"></script>
+  <script defer src="round-view.js?v=2"></script>
+  <script defer src="three-rules.js?v=3"></script>
+  <script defer src="three.js?v=3"></script>
 </head>
 <body class="three-page">
   <header class="top">
@@ -59,13 +60,16 @@
         </div>
       </form>
       <div id="three-match" hidden>
+        <h2 class="round-outcome" id="three-result-title" hidden></h2>
+        <ul class="round-points" id="three-result-points" aria-label="Punktestand" hidden></ul>
         <div class="three-actions controls">
           <button id="three-undo" type="button" aria-label="Zug zurück" title="Zug zurück">‹</button>
           <button id="three-redo" type="button" aria-label="Zug vor" title="Zug vor">›</button>
           <button id="three-end" type="button" data-en="End match">Partie beenden</button>
           <button data-open="three-invite" id="three-share" type="button" data-en="Share match links" hidden>Partielinks teilen</button>
-          <button id="three-next" type="button" data-en="Next round" hidden>Nächste Runde</button>
+          <button id="three-next" type="button" data-en="Play again" hidden>Nochmal</button>
         </div>
+        <p id="three-replay-hint" class="hint" hidden></p>
         <p id="three-status" class="turn-info" role="status" tabindex="-1"></p>
         <ul class="three-players" id="three-players" aria-label="Spieler und Punktestand"></ul>
         <div id="three-board" class="three-board" hidden></div>

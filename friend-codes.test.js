@@ -61,3 +61,12 @@ test("Prüfkennung aktueller Einladungen bindet Position, Aktion, Spieler und Pa
   assert.notEqual(base,matchKey("ABC","4",1,"partiezwei"));
   assert.notEqual(base,matchKey("ZZZ","4",1,"partieeins"));
 });
+
+test("Revanche-kennung ist auf beiden Geräten deterministisch und trennt aufeinanderfolgende Partien",()=>{
+  const {replayKey}=require("./friend-codes.js");
+  const next=replayKey("ABC","vorher");
+  assert.match(next,/^[a-z0-9]{8,24}$/);
+  assert.equal(next,replayKey("ABC","vorher"));
+  assert.notEqual(next,replayKey("ABC",next));
+  assert.notEqual(next,replayKey("XYZ","vorher"));
+});
