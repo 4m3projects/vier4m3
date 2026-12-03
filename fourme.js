@@ -12,7 +12,7 @@
   const partButtons=[...document.querySelectorAll("[data-action]")];
   const yawStart=.55, pitchStart=.48, minZoom=.65, maxZoom=2.2, zoomStep=.15;
   const cubePointers=new Map();
-  const layerSelect=$("three-layer"),columnSelect=$("three-column-layer"),layerSwitch=$("three-layers-visible");
+  const layerSelect=$("three-layer"),columnSelect=$("three-column-layer");
   const layerSwitchKey="vier4m3.fourme.layers.v1";
   let zoom=1, pinch=null, multiTouch=false, activeLayer=null, columnLayer=null, layerSize=0;
   let frame=null,state=null,seat=0,host=0,hash=0,notice=null,feedback=null;
@@ -88,8 +88,8 @@
     $("fourme-2d").toggleAttribute("aria-current",!cube);
     $("fourme-3d").toggleAttribute("aria-current",cube);
     $(cube?"fourme-3d":"fourme-2d").setAttribute("aria-current","page");
-    $("fourme-title-prefix").textContent=cube?"4M3 ":"Vier";
-    $("fourme-title-accent").textContent=cube?t("Würfel","Cube"):"4m3";
+    $("fourme-title-mode").textContent=cube?t(" Würfel"," Cube"):"";
+    $("fourme-title-mode").hidden=!cube;
     document.title=cube?t("4M3 Würfel","4M3 Cube")+" | Vier4m3":"Vier4m3 | 4M3 Spiele";
   }
   function saveSetup(){
@@ -285,7 +285,7 @@
   });
   pageShare.addEventListener("close",()=>{shareField.value="";scheduleComputer();});
 
-  const dock=$("fourme-dock"),fullButton=$("fourme-fullscreen"),focusActions=$("fourme-focus-actions");
+  const dock=$("fourme-dock"),fullButton=$("fourme-fullscreen"),throwButton=$("three-throw"),actionRow=$("fourme-game-actions");
   const focusHead=$("fourme-focus-head"),exit=$("fourme-fullscreen-exit"),turnChip=$("fourme-turn-chip");
   function syncGamebar(on=el.classList.contains("fourme-full")){
     focusHead.hidden=!state&&!on;
@@ -300,8 +300,6 @@
     syncGamebar(on);
     if(focusExit)exit.focus({preventScroll:true});
     if(focusStart)fullButton.focus({preventScroll:true});
-    if(on&&state&&!seat)focusActions.append($("three-moves"));
-    else if($("three-moves").parentElement!==match)match.append($("three-moves"));
     fullButton.setAttribute("aria-pressed",String(on));
   }
   function leaveFullView(){
@@ -631,16 +629,24 @@
     const depth=xx*Math.sin(yaw)+zz*Math.cos(yaw);
     return [320+scale*a,220-scale*(yy*Math.cos(pitch)+depth*Math.sin(pitch)),depth*Math.cos(pitch)-yy*Math.sin(pitch)];
   }
-  try{layerSwitch.checked=localStorage.getItem(layerSwitchKey)!=="off";}catch{}
-  function syncLayerSwitch(){
-    $("three-slice-pickers").hidden=!layerSwitch.checked;
+  const shownSlices={height:true,vertical:true};
+  function renderSliceSwitches(){
+    for(const axis of ["height","vertical"]){
+      const button=$("three-"+axis+"-visible"),shown=shownSlices[axis];
+      button.setAttribute("aria-checked",String(shown));
+      button.textContent=shown?t("An","On"):t("Aus","Off");
+      button.parentElement.dataset.shown=String(shown);
+    }
   }
-  syncLayerSwitch();
-  layerSwitch.addEventListener("change",()=>{
-    try{localStorage.setItem(layerSwitchKey,layerSwitch.checked?"on":"off");}catch{}
-    syncLayerSwitch();
-    scheduleDraw();
-  });
+  for(const axis of ["height","vertical"]){
+    try{shownSlices[axis]=(localStorage.getItem(layerSwitchKey+"."+axis)??localStorage.getItem(layerSwitchKey))!=="off";}catch{}
+    $("three-"+axis+"-visible").addEventListener("click",()=>{
+      shownSlices[axis]=!shownSlices[axis];
+      try{localStorage.setItem(layerSwitchKey+"."+axis,shownSlices[axis]?"on":"off");}catch{}
+      renderSliceSwitches();scheduleDraw();
+    });
+  }
+  renderSliceSwitches();
   const letter=x=>String.fromCharCode(65+x);
   function selectLayer(level,vertical=false){
     if(!state||state.c.kind!=="cube")return;
@@ -685,11 +691,13 @@
     svg.replaceChildren();
     const scene=shape("g",{transform:`translate(320 220) scale(${zoom}) translate(-320 -220)`},svg);
     const add=(tag,attrs)=>shape(tag,attrs,scene);
-    const guides=layerSwitch.checked,bothOff=!guides||(activeLayer===null&&columnLayer===null),net=bothOff?1:.45;
+    const heightGuide=shownSlices.height,verticalGuide=shownSlices.vertical;
+    const height=heightGuide?activeLayer:null,vertical=verticalGuide?columnLayer:null;
+    const bothOff=height===null&&vertical===null,net=bothOff?1:.45;
     for(const y of [-.5,s])add("polygon",{points:plane(y),class:"three-net",opacity:net});
     for(const [x,z] of corners)add("polyline",{points:poly([[x,-.5,z],[x,s,z]]),class:"three-net",opacity:net});
     for(const x of idx)for(const z of idx)add("polyline",{points:poly([[x,-.5,z],[x,s,z]]),class:"three-net",opacity:.32*net});
-    if(guides&&activeLayer!==null){
+    if(height!==null){
       const y=activeLayer;
       add("polygon",{points:plane(y),class:"three-layer-plane"});
       for(let line=0;line<n-1;line++){
@@ -698,7 +706,7 @@
         add("polyline",{points:poly([[-.5,y,at],[s,y,at]]),class:"three-layer-grid"});
       }
     }
-    if(guides&&columnLayer!==null){
+    if(vertical!==null){
       const x=columnLayer;
       add("polygon",{points:poly([[x,-.5,-.5],[x,s,-.5],[x,s,s],[x,-.5,s]]),class:"three-column-plane"});
       for(let line=0;line<n-1;line++){
@@ -721,8 +729,8 @@
     balls.sort((a,b)=>a.tile[2]-b.tile[2]);
     const radius=82/n;
     for(const {tile:[x,y],p,layer,column,win,ghost} of balls){
-      const hit=ghost?{"pointer-events":"none"}:guides?{"data-layer":layer,"data-stone":""}:{"data-stone":""};
-      const focused=!ghost&&!bothOff&&(layer===activeLayer||column===columnLayer);
+      const hit=ghost?{"pointer-events":"none"}:heightGuide?{"data-layer":layer,"data-stone":""}:{"data-stone":""};
+      const focused=!ghost&&!bothOff&&(layer===height||column===vertical);
       const dimmed=!ghost&&!bothOff&&!focused;
       add("circle",{cx:x,cy:y,r:radius,class:"three-ball three-p"+p+(win?" three-hot":"")+
         (focused?" three-on-layer":dimmed?" three-off-layer":""),opacity:ghost?.44:dimmed?.55:1,...hit});
@@ -739,7 +747,7 @@
       }
     }
     // Near the top/bottom view the level markers would overlap; the select still works.
-    if(guides&&Math.abs(Math.cos(pitch))>.42){
+    if(heightGuide&&Math.abs(Math.cos(pitch))>.42){
       const [edgeX,edgeZ]=corners.reduce((best,p)=>project(p[0],0,p[1])[0]>project(best[0],0,best[1])[0]?p:best);
       for(const y of idx){
         const [x,h]=project(edgeX,y,edgeZ),marked=y===activeLayer;
@@ -752,7 +760,7 @@
     const [edgeY,edgeZ]=corners.reduce((lowest,p)=>project(0,p[0],p[1])[1]>project(0,lowest[0],lowest[1])[1]?p:lowest);
     const [ax,ay]=project(-.5,edgeY,edgeZ),[bx,by]=project(s,edgeY,edgeZ);
     const length=Math.hypot(bx-ax,by-ay);
-    if(guides&&length/n>=21){
+    if(verticalGuide&&length/n>=21){
       let dx=-(by-ay)/length,dy=(bx-ax)/length;
       if(dx*((ax+bx)/2-320)+dy*((ay+by)/2-220)<0){dx=-dx;dy=-dy;}
       for(const col of idx){
@@ -857,7 +865,7 @@
       return;
     }
     selection=code;renderCube();
-    $("three-throw").scrollIntoView({block:"nearest",behavior:"instant"});
+    svg.scrollIntoView({block:"nearest",behavior:"instant"});
   }
   function renderCube(){
     const n=state.size;
@@ -877,8 +885,9 @@
       b.disabled=state.phase!=="drop"||!mayAct(code)||!landing;
     }
     const point=selection?R.landing(state,selection):null;
-    $("three-throw").hidden=$("fourme-instant").checked&&!point;
-    $("three-throw").disabled=!point;
+    throwButton.hidden=state.phase!=="drop"||!mayAct("A1")||($("fourme-instant").checked&&!point);
+    throwButton.disabled=!point;
+    syncActionRow();
     $("three-preview").textContent=point?selection+" · "+t("Ebene ","Layer ")+(point[1]+1):t("Klicke oben auf den Würfel oder wähle eine Spalte unten.","Select a column on top of the cube or in the grid below.");
     scheduleDraw();
   }
@@ -888,6 +897,9 @@
       feedback=["Noch keine eigene Gewinnreihe.","No winning line of your own yet."];render();
     }
   });
+  function syncActionRow(){
+    actionRow.hidden=!state||(throwButton.hidden&&$("three-moves").hidden);
+  }
   function renderTurn(message,done){
     const header=$("fourme-match-state"), identity=$("three-seat"), hint=$("fourme-turn-hint");
     const own=!done&&seat===state.turn;
@@ -922,7 +934,11 @@
     }else if(header.nextElementSibling!==$("three-players")){
       $("three-players").before(header);
     }
-    $("three-status").textContent=(feedback?t(...feedback)+" ":"")+message;
+    const status=$("three-status");
+    status.textContent=(feedback?t(...feedback)+" ":"")+message;
+    // The pinned chip already names the active player; keep only distinct details on the board.
+    status.classList.toggle("quiet-turn",done||(!feedback&&state.phase==="drop"&&(!seat||codePhase()!=="send")));
+    header.classList.toggle("compact-match-state",identity.hidden&&hint.hidden&&status.classList.contains("quiet-turn"));
   }
   function renderTurnChip(done){
     const player=done?state.winner:state.turn;
@@ -941,7 +957,7 @@
     el.classList.toggle("three-remote",!!state&&!!seat);
     el.classList.toggle("three-complete",state?.phase==="done");
     renderCodes();
-    syncGamebar();
+    syncGamebar();syncActionRow();
     $("three-undo").hidden=$("three-redo").hidden=!state||!!seat;
     if(el.classList.contains("fourme-full")){
       if(seat)leaveFullView();else setFullView(true);
@@ -961,6 +977,8 @@
     $("three-replay-hint").hidden=!done||!seat;
     $("three-replay-hint").textContent=t("Für die Revanche tippt ihr auf allen Geräten auf „Nochmal“.","To replay, select ‘Play again’ on every device.");
     board.hidden=cube;$("three-space").hidden=!cube;
+    if(!cube)throwButton.hidden=true;
+    $("three-players").hidden=state.c.count===2&&!state.c.clear;
     const message=done?
       state.winner?t(label(state.winner)+(state.wonBy==="points"?" gewinnt nach Punkten!":" gewinnt!"),label(state.winner)+(state.wonBy==="points"?" wins on points!":" wins!")):
       state.wonBy==="simultaneous"?t("Unentschieden. Mehrere haben eine Gewinnreihe.","Draw. More than one player made a winning line."):t("Unentschieden. Das Spielfeld ist voll.","Draw. The board is full."):
@@ -992,6 +1010,7 @@
     }
     $("three-moves").hidden=partButtons.every(b=>b.hidden);
     if(cube)renderCube();else drawBoard();
+    syncActionRow();
   }
   function translate(){
     for(const [n,german] of de)n.textContent=t(german,n.dataset.en);
@@ -1004,6 +1023,7 @@
     $("fourme-crumb-games").href=$("fourme-home").href=t("https://4m3projects.github.io/infos/projekte/spiele/","https://4m3projects.github.io/en/projects/games/");
     setFullView(el.classList.contains("fourme-full"));
     if(pageShare.open)showPageShare();
+    renderSliceSwitches();
     if(setupError)$("three-error").textContent=t("Dieser Partielink konnte nicht geöffnet werden.","This match link could not be opened.");
   }
   document.addEventListener("vier-language-change",()=>{translate();if(!state)syncSetup();render();if($("three-invite").open)showLinks();});
