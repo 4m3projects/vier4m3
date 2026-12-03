@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de" data-theme="system">
+<html class="round-setup" lang="de" data-theme="system">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,15 +7,16 @@
   <meta name="theme-color" content="#172844">
   <title>Vier4M3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css?v=19">
+  <link rel="stylesheet" href="style.css?v=21">
   <script defer src="rules.js?v=8"></script>
   <script defer src="rotation.js?v=1"></script>
   <script defer src="share-state.js?v=2"></script>
   <script defer src="focus-actions.js?v=2"></script>
-  <script defer src="language.js?v=2"></script>
+  <script defer src="language.js?v=4"></script>
   <script defer src="sound.js?v=3"></script>
-  <script defer src="friend-codes.js?v=3"></script>
-  <script defer src="game.js?v=23"></script>
+  <script defer src="friend-codes.js?v=5"></script>
+  <script defer src="round-view.js?v=1"></script>
+  <script defer src="game.js?v=25"></script>
 </head>
 <body>
   <header class="top">
@@ -37,8 +38,12 @@
       <h1>Vier<span>4M3</span></h1>
       <p id="line-goal">Bring 4 Steine in eine Reihe.</p>
     </div>
-    <nav class="game-view-switch" aria-label="Spielansicht"><a href="./" aria-current="page">2D-Spiel</a><a href="./wuerfel.html">3D-Würfel</a></nav>
+    <nav class="game-view-switch" aria-label="Spielansicht"><a href="./" aria-current="page">2D-Spiel</a><a href="./wuerfel.html">3D-Würfel</a><a href="./zu-dritt.html">Zu dritt</a></nav>
     <section class="game" aria-label="Vier4M3 spielen">
+      <div class="round-bar controls">
+        <button type="button" class="reset" id="round-leave">Partie beenden</button>
+        <div id="round-play-actions"></div>
+      </div>
       <div class="controls">
         <div class="modes" role="group" aria-label="Spielmodus">
           <button type="button" id="mode-cpu" aria-pressed="true">Gegen Computer</button>
@@ -47,8 +52,12 @@
         </div>
         <button type="button" class="friend-share" id="friend-share" hidden>Partielink teilen</button>
         <div class="modes" id="friend-roles" role="group" aria-label="Eigene Spielerrolle" hidden>
-          <button type="button" id="friend-pick-one">Ich bin Spieler 1</button>
-          <button type="button" id="friend-pick-two">Ich bin Spieler 2</button>
+          <div class="round-friend-names">
+            <label><span id="friend-name-label-1">Name Spieler 1</span><input id="friend-player-1" maxlength="24" autocomplete="off"></label>
+            <label><span id="friend-name-label-2">Name Spieler 2</span><input id="friend-player-2" maxlength="24" autocomplete="off"></label>
+          </div>
+          <button type="button" id="friend-pick-one">Als Spieler 1 starten</button>
+          <button type="button" id="friend-pick-two">Als Spieler 2 starten</button>
         </div>
         <div class="game-actions"><button type="button" class="reset" id="reset">Neues Spiel</button></div>
       </div>
@@ -111,6 +120,11 @@
           <option value="5">5 · Stärkster Zug</option>
         </select>
       </label>
+      <label class="level round-palette" for="round-palette">Spielerfarben
+        <select id="round-palette"><option value="mint">Türkis und Violett</option><option value="sun">Blau und Orange</option><option value="mono">Weiß und Schwarz</option></select>
+      </label>
+      <div class="round-start-row controls"><button type="button" id="round-start">Partie starten</button></div>
+      <div id="round-play">
       <div id="scoreboard" class="scoreboard" aria-label="Spielpunkte" hidden>
         <span><span class="marker p1" aria-hidden="true"></span><strong id="score-one">Türkis: 0</strong></span>
         <span><span class="marker p2" aria-hidden="true"></span><strong id="score-two">Violett: 0</strong></span>
@@ -134,6 +148,7 @@
         <div id="columns" class="columns" role="group" aria-label="Spalte zum Einwerfen wählen" aria-describedby="hint"></div>
       </div>
       <p class="hint" id="hint">Tippe auf eine Spalte, um deinen Stein einzuwerfen.</p>
+      </div>
     </section>
     <noscript><p>Zum Spielen muss JavaScript im Browser aktiviert sein.</p></noscript>
   </main>

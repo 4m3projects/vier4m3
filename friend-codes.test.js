@@ -52,3 +52,12 @@ test("Räum- und Kippbestätigung gehören dem begonnenen Zug, Ansagen dem letzt
   assert.equal(actionPlayer({...ready,phasePlayer:1},"C"),1);
   assert.equal(actionPlayer({...ready,phasePlayer:1},"R"),1);
 });
+
+test("Prüfkennung aktueller Einladungen bindet Position, Aktion, Spieler und Partie",()=>{
+  const {matchKey}=require("./friend-codes.js");
+  const base=matchKey("ABC","4",1,"partieeins");
+  assert.notEqual(base,matchKey("ABC","3",1,"partieeins"));
+  assert.notEqual(base,matchKey("ABC","4",2,"partieeins"));
+  assert.notEqual(base,matchKey("ABC","4",1,"partiezwei"));
+  assert.notEqual(base,matchKey("ZZZ","4",1,"partieeins"));
+});

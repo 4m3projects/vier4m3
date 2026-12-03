@@ -265,7 +265,7 @@
   function newState() {
     return VierRules.create({...cfg,target:lineTarget},variant,clearRows,{points,goal,angle,rotationPolicy,manualVictory,startingPlayer:mode==="cpu" && starter==="cpu"?2:1});
   }
-  function openingTurn() { if(mode==="cpu" && state.turn===2) schedule(); }
+  function openingTurn() { if(VierRound.active()&&mode==="cpu" && state.turn===2) schedule(); }
 
   function clearMotion() {
     turnEpoch++;
@@ -290,7 +290,7 @@
   }
 
   function makeTurn(c,direction) {
-    if(!friends.allows(state.turn))return;
+    if(!VierRound.active()||!friends.allows(state.turn))return;
     const previous=state;
     let movement=VierRules.prepare(state,c,direction);
     if(movement?.rotated&&angle===90&&direction==null){
@@ -395,6 +395,7 @@
 
   function schedule() {
     cancel();
+    if(!VierRound.active())return;
     const epoch=revision;
     const position=state;
     const advanced=position.manualVictory||VierRules.advancedRotation(position)||position.target!==4;
@@ -504,6 +505,7 @@
     $("score-enabled").checked=points;
     $("goal-wrap").hidden=!points;
     $("score-goal").value=String(goal);
+    $("round-palette").value=palette;
   }
   function changeMode(value) {
     if(mode===value) return;
@@ -680,7 +682,7 @@
 
   const friends=VierFriendCodes.mount({
     kind:"2d",t,current:()=>({state,phase:pendingClear?(pendingClear.afterRotation?"clear-after":"clear-before"):pending?"rotate":"",busy:flipping,finished:!!state.winner||(state.draws&&!state.actor)}),
-    onEnable:()=>changeMode("local"),onChange:render,exitFullScreen:exitFocus,onLeave:()=>{reset();prefix=null;render();},
+    onEnable:()=>{changeMode("local");VierRound.show(true);},onChange:render,exitFullScreen:exitFocus,onLeave:()=>VierRound.stop(),
     apply(action){
       if(/^[1-7]$/.test(action)){
         if(!flipping&&!pending&&!pendingClear&&mode==="local")makeTurn(Number(action)-1);
@@ -690,7 +692,8 @@
       else rotateButtons.get({L:-90,R:90,U:180}[action])?.click();
     }
   });
-  if(imported)friends.set(VierFriendCodes.incomingRole(location.search,state.turn));
+  VierRound.bind(reset,()=>{prefix=null;});
+  if(imported){VierRound.show(true);friends.set(VierFriendCodes.incomingRole(location.search,state.turn),location.search);}
   syncOptions();
   render();
   openingTurn();
@@ -755,11 +758,19 @@
     const value=input.value;
     if (!Object.hasOwn(palettes,value)) return;
     palette=value;
+    $("round-palette").value=palette;
     document.documentElement.dataset.palette=palette;
     try { localStorage.setItem(paletteKey,palette); } catch {}
     render();
   }));
 
+  $("round-palette").addEventListener("change",e=>{
+    if(!Object.hasOwn(palettes,e.target.value))return;
+    palette=e.target.value;
+    document.documentElement.dataset.palette=palette;
+    try{localStorage.setItem(paletteKey,palette);}catch{}
+    render();
+  });
   const root=document.documentElement;
   const focusButton=$("focus-open");
   const exit=$("focus-exit");

@@ -245,7 +245,7 @@
     return count;
   }
 
-  const api={create,at,landing,legalActions,play,prepare,searchPlay,claim,finishBoard,geometry,index,dropWins,countThreats,tiltDirections};
+  const api={create,at,landing,legalActions,play,prepare,searchPlay,claim,finishBoard,geometry,index,dropWins,countThreats,tiltDirections,rotateBoard,clearFullPlanes};
   if (typeof module!=="undefined" && module.exports) module.exports=api;
   root.VierCube=api;
 })(globalThis);

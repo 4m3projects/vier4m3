@@ -174,3 +174,23 @@ html:has(.friend-panel:not([hidden])){scroll-padding-bottom:calc(var(--friend-do
 .code-match .friend-panel{bottom:0;padding-bottom:env(safe-area-inset-bottom)}
 .code-match body:has(.friend-panel:not([hidden])){padding-bottom:calc(var(--friend-height,9rem) + .55rem)}
 html.code-match:has(.friend-panel:not([hidden])){scroll-padding-bottom:calc(var(--friend-height,9rem) + .5rem)}
+
+/* Rules are chosen before the round; display only game controls once it starts. */
+.round-bar,.round-live .round-start-row,.round-start-row ~ #round-play[hidden]{display:none}
+#round-play{display:contents}
+.round-setup #round-play,.round-setup .dock :is(#focus-open,#cube-focus-open,.history-button,#share-open,#cube-share-open){display:none}
+.round-start-row{margin-top:.65rem}
+.round-start-row #round-start{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.round-live:not(.code-match) .round-bar{display:flex;margin-bottom:.35rem}
+#round-play-actions{display:flex;flex-wrap:wrap;gap:.18rem}
+.round-live :is(.top,.intro,.game-view-switch,.dock,
+  .rotation-options,.game > .row-toggle,.rows-options,#starter-wrap,#level-wrap,
+  .cube-options,.cube-variant-options,.cube-rule-toggles,.cube-grid-setting){display:none}
+.round-live:not(.code-match) :is(.game > .controls:not(.round-bar),#cube-shared-note){display:none}
+.round-live:not(.code-match) body{padding-bottom:.55rem}
+.round-live main{padding-block-start:calc(.45rem + env(safe-area-inset-top))}
+.round-live .round-palette{display:none}
+#friend-roles{align-items:center}
+.round-friend-names{flex-basis:100%;display:flex;flex-wrap:wrap;gap:.45rem}
+.round-friend-names label{display:grid;min-width:0;max-width:100%;font-size:.86rem}
+.round-friend-names input{min-height:44px;width:10rem;max-width:100%;padding:.28rem .4rem;border:1px solid var(--line);border-radius:.5rem;color:var(--ink);background:var(--soft);font-size:16px}

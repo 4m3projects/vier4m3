@@ -47,3 +47,8 @@ Deutsch bleibt die Ausgangssprache; `?lang=en` öffnet 2D oder Würfel auf Engli
 ## Zugcode-Modus
 
 - Bei „Gemeinsam spielen“ ist pro Gerät eine Rolle fest vergeben. Ein Partielink weist der anderen Person die Gegenrolle zu; alte Links ohne Sitzangabe bleiben lesbar. Direkte Aktionen (einschließlich Kippen/Drehen, Räumen und Siegansagen) nur für die eigene Rolle. Eingehende Codes nur für die andere Rolle und über dieselbe Spiellogik übernehmen. Keine Regeländerung, Rücknahme oder Neustart ohne Verlassen des Codespiels. Teste mit zwei Browserkontexten, vertauschten Rollen und mit den Offline-Dateien.
+
+## Startkonfiguration und Dreiermodus
+
+- Einrichtung und laufende Partie sind getrennte Ansichten. Regeln nur vor dem Start ändern; beim Spielen nur nötige Aktionen und ggf. Zugcodes anzeigen. Das Verlassen gibt die unveränderten Regelwerte zur erneuten Auswahl frei.
+- Die Dreierpartie hat eigene Zustandsübergänge in `three-rules.js` und benutzt Geometrie/Schwerkraft aus den gemeinsamen Regeldateien. Ein Spieler behält seine Rolle; gleiche Codes in derselben Reihenfolge führen auf allen drei Geräten zum gleichen Stand. Geprüfte Codes binden an den bisherigen Stand; eine ansagbare Linie gehört dem Spieler des Zuges. Änderungen in 2D/3D, offline, mobil und mit drei Browserkontexten prüfen.

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="de" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Vier4M3 · Zu dritt</title>
+  <script src="theme.js?v=2"></script>
+  <link rel="stylesheet" href="style.css?v=21">
+  <link rel="stylesheet" href="three.css?v=2">
+  <script defer src="rules.js?v=9"></script>
+  <script defer src="cube-rules.js?v=4"></script>
+  <script defer src="language.js?v=4"></script>
+  <script defer src="sound.js?v=3"></script>
+  <script defer src="three-rules.js?v=2"></script>
+  <script defer src="three.js?v=2"></script>
+</head>
+<body class="three-page">
+  <header class="top">
+    <div class="top-inner">
+      <nav class="crumbs" aria-label="Brotkrümel"><a href="../">4M3</a><span aria-hidden="true">›</span><a href="./">Vier4M3</a><span aria-hidden="true">›</span><span aria-current="page" data-en="Three players">Zu dritt</span></nav>
+      <details class="language-control">
+        <summary class="tool language-trigger"><span aria-hidden="true" data-language-flag>🇩🇪</span><span data-language-code>DE</span></summary>
+        <ul><li><a href="?lang=de" lang="de" hreflang="de">🇩🇪 Deutsch</a></li><li><a href="?lang=en" lang="en" hreflang="en">🇬🇧 English</a></li></ul>
+      </details>
+      <button class="tool" data-open="three-help" type="button" aria-label="Hilfe öffnen" title="Hilfe öffnen">?</button>
+    </div>
+  </header>
+  <main>
+    <div class="intro"><p class="eyebrow">4M3 SPIELE</p><h1 data-en="Three players">Zu dritt</h1><p data-en="Three colors. One board or cube.">Drei Farben. Ein Brett oder Würfel.</p></div>
+    <nav class="game-view-switch" aria-label="Spielansicht">
+      <a href="./">2D-Spiel</a><a href="./wuerfel.html">3D-Würfel</a><a href="./zu-dritt.html" data-en="Three players" aria-current="page">Zu dritt</a>
+    </nav>
+    <section class="game" aria-label="Vier4M3 zu dritt">
+      <p id="three-error" role="status" hidden></p>
+      <form class="three-setup" id="three-setup">
+        <div class="three-actions">
+          <label><span data-en="Playing field">Spielfeld</span><select id="three-kind"><option value="2d" data-en="2D board">2D-Brett</option><option value="cube" data-en="3D cube">3D-Würfel</option></select></label>
+          <label id="three-size-label" hidden><span data-en="Cube size">Kantenlänge</span><select id="three-size"><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option></select></label>
+          <label><span data-en="In a row to win">Reihe zum Sieg</span><select id="three-target"><option>3</option><option>4</option><option>5</option></select></label>
+          <label><span data-en="Rotate or tilt">Drehen oder kippen</span><select id="three-rotation"><option value="off" data-en="Off">Aus</option><option value="optional" data-en="Instead of a drop">Statt Einwurf</option><option value="required" data-en="After each drop">Nach jedem Einwurf</option></select></label>
+          <label id="three-angle-label" hidden><span data-en="Angle">Winkel</span><select id="three-angle"><option>90</option><option>180</option></select></label>
+          <label><span data-en="Player colors">Spielerfarben</span><select id="three-palette">
+            <option value="mint" data-en="Turquoise, purple, gold">Türkis, Violett, Gold</option>
+            <option value="sun" data-en="Blue, orange, green">Blau, Orange, Grün</option>
+            <option value="mono" data-en="White, graphite, pink">Weiß, Graphit, Pink</option>
+          </select></label>
+          <label><span data-en="Clearing">Räumen</span><select id="three-clear"><option value="off" data-en="Off">Aus</option><option value="points" data-en="With points">Mit Punkten</option><option value="open" data-en="No point target">Ohne Punkteziel</option></select></label>
+          <label id="three-goal-label" hidden><span data-en="Point target">Punkteziel</span><input id="three-goal" type="number" min="1" max="9999" value="300" required></label>
+        </div>
+        <label><input id="three-manual" type="checkbox"> <span data-en="Players must claim a win">Sieg selbst ansagen</span></label>
+        <details><summary data-en="Player names (optional)">Spielernamen (optional)</summary><div class="three-actions" id="three-names">
+          <label><span data-en="Player 1">Spieler 1</span><input id="three-name-1" maxlength="24" autocomplete="off"></label>
+          <label><span data-en="Player 2">Spieler 2</span><input id="three-name-2" maxlength="24" autocomplete="off"></label>
+          <label><span data-en="Player 3">Spieler 3</span><input id="three-name-3" maxlength="24" autocomplete="off"></label>
+        </div></details>
+        <div class="three-actions controls">
+          <button type="submit" data-en="Start a round">Partie starten</button>
+          <button type="button" id="three-join" data-en="Play on three devices">Auf drei Geräten spielen</button>
+        </div>
+      </form>
+      <div id="three-match" hidden>
+        <div class="three-actions controls">
+          <button id="three-undo" type="button" aria-label="Zug zurück" title="Zug zurück">‹</button>
+          <button id="three-redo" type="button" aria-label="Zug vor" title="Zug vor">›</button>
+          <button id="three-end" type="button" data-en="End match">Partie beenden</button>
+          <button data-open="three-invite" id="three-share" type="button" data-en="Share match links" hidden>Partielinks teilen</button>
+          <button id="three-next" type="button" data-en="Next round" hidden>Nächste Runde</button>
+        </div>
+        <p id="three-status" class="turn-info" role="status" tabindex="-1"></p>
+        <ul class="three-players" id="three-players" aria-label="Spieler und Punktestand"></ul>
+        <div id="three-board" class="three-board" hidden></div>
+        <div id="three-space" hidden>
+          <div class="three-cube-frame">
+            <svg id="three-cube" viewBox="0 0 640 440" role="img" aria-label="Drehbare Würfelansicht"></svg>
+          </div>
+          <div class="three-actions controls three-camera" aria-label="Nur die Ansicht drehen">
+            <button type="button" data-view="L" aria-label="Ansicht links" data-aria-en="View left">↶</button>
+            <button type="button" data-view="F" aria-label="Ansicht höher" data-aria-en="View from above">↑</button>
+            <button type="button" data-view="B" aria-label="Ansicht tiefer" data-aria-en="View from below">↓</button>
+            <button type="button" data-view="R" aria-label="Ansicht rechts" data-aria-en="View right">↷</button>
+            <button type="button" id="three-throw" data-en="Drop ball" disabled>Kugel einwerfen</button>
+          </div>
+          <p id="three-preview" class="hint"></p>
+          <div id="three-grid" class="three-grid" role="group" aria-label="Wurfspalten"></div>
+        </div>
+        <div class="three-actions controls" id="three-moves">
+          <button type="button" data-action="L" data-en="Turn left">Links drehen</button>
+          <button type="button" data-action="R" data-en="Turn right">Rechts drehen</button>
+          <button type="button" data-action="F" data-en="Tilt forward">Nach vorn kippen</button>
+          <button type="button" data-action="B" data-en="Tilt backward">Nach hinten kippen</button>
+          <button type="button" data-action="U" data-en="Turn 180°">180° drehen</button>
+          <button type="button" data-action="C">Räumen</button>
+          <button type="button" data-action="W" data-en="Claim win">Sieg ansagen</button>
+          <button type="button" data-action="X" data-en="End without a claim">Ohne Ansage beenden</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <section class="friend-panel three-code" id="three-code" aria-label="Zugcodes" hidden>
+    <div class="friend-inner">
+      <p class="friend-message friend-role" id="three-seat"></p>
+      <div class="friend-field"><label for="three-out" data-en="Your move code">Dein Zugcode</label><input id="three-out" readonly><button type="button" id="three-copy" data-en="Copy">Kopieren</button></div>
+      <form class="friend-field" id="three-receive"><label for="three-in" id="three-in-label">Code eintragen</label><input id="three-in" maxlength="16" spellcheck="false" autocapitalize="characters" autocomplete="off"><button type="submit" data-en="Apply">Übernehmen</button></form>
+      <details class="friend-message" id="three-past" hidden><summary data-en="Earlier codes from you">Deine früheren Codes</summary><ol id="three-past-list"></ol></details>
+      <p class="friend-message" id="three-notice" role="status"></p>
+    </div>
+  </section>
+  <nav class="dock" aria-label="Werkzeuge">
+    <div class="dock-inner">
+      <a class="tool" href="../infos/projekte/spiele/" title="4M3">4M3 ↗</a>
+      <button class="tool" type="button" data-open="three-settings" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 3h4l.5 2.4 1.5.9 2.3-.8 2 3.5-1.8 1.6v1.8l1.8 1.6-2 3.5-2.3-.8-1.5.9-.5 2.4h-4l-.5-2.4-1.5-.9-2.3.8-2-3.5 1.8-1.6v-1.8L3.7 9l2-3.5 2.3.8 1.5-.9z"/><circle cx="12" cy="11.5" r="2.7"/></svg></button>
+      <button class="tool to-right" type="button" data-open="three-download" aria-label="Offline herunterladen" title="Offline herunterladen">↓</button>
+    </div>
+  </nav>
+
+  <dialog id="three-role" aria-labelledby="three-role-title">
+    <div class="dialog-head"><h2 id="three-role-title" data-en="Choose your role">Eigene Rolle wählen</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
+    <div class="dialog-body">
+      <p data-en="Choose your player number. Then share the two separate match links.">Wähl deine Spielernummer. Danach teilst du die beiden eigenen Partielinks für die anderen.</p>
+      <div class="three-actions controls" id="three-role-choices"></div>
+    </div>
+  </dialog>
+  <dialog id="three-invite" aria-labelledby="three-invite-title">
+    <div class="dialog-head"><h2 id="three-invite-title" data-en="Share match links">Partielinks teilen</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
+    <div class="dialog-body">
+      <p data-en="Send each person only their own link. Then post every move code in your group chat so both others can enter it.">Schick jeder Person nur ihren eigenen Link. Danach postet ihr jeden Zugcode in euren Gruppenchat, damit beide anderen ihn übernehmen können.</p>
+      <div id="three-invite-links"></div>
+      <p id="three-invite-notice" role="status"></p>
+    </div>
+  </dialog>
+  <dialog id="three-help" aria-labelledby="three-help-title">
+    <div class="dialog-head"><h2 id="three-help-title" data-en="Help">Hilfe</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
+    <div class="dialog-body">
+      <p data-en="A turn begins with a drop or a rotation instead. If the rules require a rotation after each drop, confirm it before passing the device or sending the next move code.">Ein Zug beginnt mit einem Einwurf oder einer Drehung statt Einwurf. Ist Drehen nach jedem Einwurf eingestellt, bestätige die Drehung noch in deinem Zug.</p>
+      <p data-en="Clearing is always confirmed. With scoring, each piece in a cleared row or layer is worth 1, 2, 4 or more points, depending on its longest horizontal run of the same colour. A unique leader at or above the target wins. Simultaneous lines for different players are a draw.">Räumen wird immer bestätigt. Mit Punkten zählt jeder Stein in einer geräumten Reihe oder Ebene 1, 2, 4 oder mehr Punkte, je nach längster waagerechter Gruppe derselben Farbe. Wer das Ziel erreicht und allein führt, gewinnt. Treffen mehrere gleichzeitig eine Gewinnreihe, ist es unentschieden.</p>
+      <p data-en="On three devices, the host configures the match and sends two separate links. Every action can be replayed via a code. Always paste the full copied code; it checks the move and previous position. No account or automatic sync.">Auf drei Geräten richtet eine Person die Partie ein und schickt zwei getrennte Links. Alle Aktionen gibt es als Code. Tragt immer den vollständigen kopierten Code ein; er prüft den Zug und den vorherigen Spielstand. Kein Konto und keine automatische Synchronisierung.</p>
+    </div>
+  </dialog>
+  <dialog id="three-settings" aria-labelledby="three-settings-title">
+    <div class="dialog-head"><h2 id="three-settings-title" data-en="Settings">Einstellungen</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
+    <div class="dialog-body">
+      <label><span data-en="Appearance">Darstellung</span> <select id="three-theme"><option value="system">System</option><option value="light" data-en="Light">Hell</option><option value="dark" data-en="Dark">Dunkel</option></select></label>
+      <div class="sound-control" id="sound-control">
+        <button type="button" class="tool" id="sound-toggle" aria-pressed="false" aria-label="Ton">♫</button>
+        <span id="sound-status"></span>
+        <label for="sound-volume" data-en="Volume">Lautstärke</label><input id="sound-volume" type="range" min="0" max="100">
+        <output id="sound-value" for="sound-volume"></output>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="three-download" aria-labelledby="three-download-title">
+    <div class="dialog-head"><h2 id="three-download-title" data-en="Save offline">Offline speichern</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
+    <div class="dialog-body">
+      <p data-en="Save a single HTML file and open it in your browser. The full three-player game works without Internet.">Speichere eine einzelne HTML-Datei und öffne sie im Browser. Das ganze Dreierspiel funktioniert ohne Internet.</p>
+      <a class="download-link" href="./Vier4M3-Zu-dritt-offline.html" download data-en="Download now">Jetzt herunterladen</a>
+    </div>
+  </dialog>
+</body>
+</html>

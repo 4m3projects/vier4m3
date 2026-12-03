@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de" data-theme="system">
+<html class="round-setup" lang="de" data-theme="system">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,16 +7,17 @@
   <meta name="theme-color" content="#172844">
   <title>Vier4M3 · Würfel</title>
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css?v=19">
+  <link rel="stylesheet" href="style.css?v=21">
   <link rel="stylesheet" href="cube.css?v=9">
   <script defer src="cube-rules.js?v=3"></script>
   <script defer src="cube-computer.js?v=3"></script>
   <script defer src="share-state.js?v=2"></script>
   <script defer src="focus-actions.js?v=2"></script>
-  <script defer src="language.js?v=3"></script>
+  <script defer src="language.js?v=4"></script>
   <script defer src="sound.js?v=3"></script>
-  <script defer src="friend-codes.js?v=3"></script>
-  <script defer src="cube.js?v=17"></script>
+  <script defer src="friend-codes.js?v=5"></script>
+  <script defer src="round-view.js?v=1"></script>
+  <script defer src="cube.js?v=19"></script>
 </head>
 <body class="cube-page">
   <header class="top">
@@ -40,10 +41,14 @@
     </section>
     <nav class="game-view-switch cube-tabs" aria-label="Spielform">
       <a href="./">2D-Spiel</a><a href="./wuerfel.html" aria-current="page">3D-Würfel</a>
-    </nav>
+    <a href="./zu-dritt.html">Zu dritt</a></nav>
     <p id="cube-shared-note" class="cube-shared-note" role="status" hidden></p>
     <noscript><p>Zum Spielen muss JavaScript im Browser aktiviert sein.</p></noscript>
     <section class="game" aria-label="Vier4M3 im Würfel spielen">
+      <div class="round-bar controls">
+        <button type="button" class="reset" id="round-leave">Partie beenden</button>
+        <div id="round-play-actions"></div>
+      </div>
       <div class="controls cube-controls">
         <div class="modes" role="group" aria-label="Spielmodus">
           <button type="button" id="cube-mode-cpu" aria-pressed="true">Gegen Computer</button>
@@ -52,8 +57,12 @@
         </div>
         <button type="button" class="friend-share" id="friend-share" hidden>Partielink teilen</button>
         <div class="modes" id="friend-roles" role="group" aria-label="Eigene Spielerrolle" hidden>
-          <button type="button" id="friend-pick-one">Ich bin Spieler 1</button>
-          <button type="button" id="friend-pick-two">Ich bin Spieler 2</button>
+          <div class="round-friend-names">
+            <label><span id="friend-name-label-1">Name Spieler 1</span><input id="friend-player-1" maxlength="24" autocomplete="off"></label>
+            <label><span id="friend-name-label-2">Name Spieler 2</span><input id="friend-player-2" maxlength="24" autocomplete="off"></label>
+          </div>
+          <button type="button" id="friend-pick-one">Als Spieler 1 starten</button>
+          <button type="button" id="friend-pick-two">Als Spieler 2 starten</button>
         </div>
         <button type="button" class="reset" id="cube-reset">Neues Spiel</button>
       </div>
@@ -88,6 +97,12 @@
         <input type="checkbox" id="cube-manual-win"> Sieg selbst ansagen
         </label>
       </div>
+          <label class="cube-manual-toggle cube-grid-setting"><input id="cube-grid-instant" type="checkbox" aria-describedby="cube-grid-hint"> <span>Sofort einwerfen</span></label>
+      <label class="level round-palette" for="round-palette">Spielerfarben
+        <select id="round-palette"><option value="mint">Türkis und Violett</option><option value="sun">Blau und Orange</option><option value="mono">Weiß und Schwarz</option></select>
+      </label>
+      <div class="round-start-row controls"><button type="button" id="round-start">Partie starten</button></div>
+      <div id="round-play">
       <div class="turn-info cube-turn">
         <span id="cube-marker" class="marker p1" aria-hidden="true"></span>
         <p id="cube-status" role="status" aria-live="polite" aria-atomic="true">Du bist dran.</p>
@@ -137,7 +152,6 @@
         </div>
         <div class="cube-panel">
           <h2>Kugel einwerfen</h2>
-          <label class="cube-manual-toggle cube-grid-setting"><input id="cube-grid-instant" type="checkbox" aria-describedby="cube-grid-hint"> <span>Sofort einwerfen</span></label>
           <p id="cube-grid-hint">Tippe auf eine Spalte und bestätige mit „Kugel einwerfen“.</p>
           <div id="cube-drop-grid" role="group" aria-label="Wurfspalten" aria-describedby="cube-grid-hint"></div>
           <div class="cube-grid-throw cube-direct-throw" id="cube-grid-throw" hidden>
@@ -149,6 +163,7 @@
           </label>
           <p id="cube-layer-hint" class="hint">Die Ebenenansicht ändert nur, welche Kugeln hervorgehoben sind.</p>
         </div>
+      </div>
       </div>
     </section>
   </main>
@@ -187,7 +202,7 @@
   <dialog id="cube-help" aria-labelledby="cube-help-title">
     <div class="dialog-head"><h2 id="cube-help-title">Hilfe</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
     <div class="dialog-body">
-      <p id="friend-cube-help">Aktiviere „Gemeinsam spielen“ und teile zuerst den Partielink. Danach könnt ihr Zugcodes austauschen. Wähle zum Beispiel A1, wirf die Kugel ein und kopiere unten „Dein Zugcode“. Dein Gegenüber trägt ihn ein und tippt auf „Spielen“. Ein gesprochenes A1 funktioniert auch, prüft aber nicht, ob ihr denselben Stand habt. Kippen und Räumen erhalten eigene Codes.</p>
+      <p id="friend-cube-help">Aktiviere „Gemeinsam spielen“ und teile zuerst den Partielink. Danach könnt ihr Zugcodes austauschen. Wähle zum Beispiel A1, wirf die Kugel ein und kopiere unten „Dein Zugcode“. Dein Gegenüber trägt ihn ein und tippt auf „Spielen“. Tragt den vollständigen kopierten Code ein; er prüft den Spielstand. Kippen und Räumen erhalten eigene Codes.</p>
       <h3>So spielst du im Würfel</h3>
       <ol>
         <li>Wähle unter „Kantenlänge“, wie viele Plätze der Würfel pro Kante hat, und unter „Zum Sieg“ das Reihenziel.</li>
