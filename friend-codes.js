@@ -27,13 +27,26 @@
     U:["Um 180° drehen","Rotate 180°"], F:["Nach vorne kippen","Tilt forward"], B:["Nach hinten kippen","Tilt back"],
     C:["Räumen","Clear"], W:["Sieg ansagen","Claim win"], X:["Ohne Ansage beenden","End without a claim"]};
 
-  function mount({kind, current, onEnable, apply, t}) {
+  function other(player) { return player===1?2:1; }
+  function incomingRole(search, nextPlayer) {
+    const params=new URLSearchParams(search);
+    if(params.get("play")!=="friend")return 0;
+    const value=params.get("seat");
+    return value==="1"?1:value==="2"?2:nextPlayer; // Older links gave the recipient the next turn.
+  }
+  function actionPlayer({state, phasePlayer},action) {
+    return action==="W"||action==="X"?state.actor:phasePlayer??state.turn;
+  }
+
+  function mount({kind, current, onEnable, onChange, onLeave, apply, t}) {
     const get = id => document.getElementById("friend-"+id);
     const panel = get("panel"), toggle = get("toggle"), out = get("out"), input = get("in");
     const status = get("status"), desc = get("move"), copy = get("copy");
     const historyPanel=get("history"), historyList=get("history-list");
     let previous=[];
-    let enabled = false, receiving = false, incoming = null, last = null, notice = null;
+    let seat = 0, choosing = false, receiving = false, incoming = null, last = null, notice = null;
+    const own = player => !seat || player===seat;
+    const allows = player => receiving ? player===other(seat) : own(player);
     const report = (de,en) => { notice=[de,en]; status.textContent=t(de,en); };
     const position = action => {
       const {state, phase} = current();
@@ -47,14 +60,20 @@
       return t("Spieler ","Player ")+move.player+": "+name;
     }
     function render() {
-      toggle.setAttribute("aria-pressed",String(enabled));
-      toggle.textContent=t("Gemeinsam spielen","Play together");
-      panel.hidden=!enabled;
+      toggle.setAttribute("aria-pressed",String(Boolean(seat)));
+      toggle.textContent=seat?t("Codespiel beenden","Leave code match"):t("Gemeinsam spielen","Play together");
+      toggle.setAttribute("aria-expanded",String(choosing));
+      get("roles").hidden=!choosing;
+      get("roles").setAttribute("aria-label",t("Eigene Spielerrolle","Your player role"));
+      get("pick-one").textContent=t("Ich bin Spieler 1","I’m Player 1");
+      get("pick-two").textContent=t("Ich bin Spieler 2","I’m Player 2");
+      panel.hidden=!seat;
+      get("role").textContent=t(`Du: Spieler ${seat} · Gegenüber: Spieler ${other(seat)}`,`You: Player ${seat} · Opponent: Player ${other(seat)}`);
       panel.setAttribute("aria-label",t("Zugcodes","Move codes"));
       const cubeHelp=get("cube-help");
       if(cubeHelp)cubeHelp.textContent=t(
-        "Aktiviere „Gemeinsam spielen“ und teile zuerst den Partielink. Wähle zum Beispiel A1, wirf die Kugel ein und kopiere unten „Dein Zugcode“. Dein Gegenüber trägt ihn ein und tippt auf „Spielen“. Ein gesprochenes A1 funktioniert auch, prüft aber nicht euren Spielstand. Kippen und Räumen erhalten eigene Codes. Nach Rücknahme oder Neustart nutzt wieder den Partielink.",
-        "Turn on ‘Play together’ and send the match link to start. Choose A1, drop the ball and copy ‘Your move code’ at the bottom. Your friend enters it and presses ‘Play’. A spoken A1 works too, but does not check the position. Tilting and clearing have their own codes. After undoing or restarting, sync again using the match link."
+        "Wähle unter „Gemeinsam spielen“ deine Rolle und teile den Partielink. Dein Gegenüber erhält die andere Rolle. Nur wer am Zug ist, kann eine Kugel einwerfen. Wenn du z. B. A1 spielst, schickst du „Dein Zugcode“; die andere Person trägt ihn unten ein. Kippen und Räumen haben eigene Codes. Ein gesprochenes A1 prüft nicht, ob ihr denselben Stand habt.",
+        "Choose your role under ‘Play together’ and send the match link. Your friend gets the other role. Only the player whose turn it is can drop a ball. If you play A1, send ‘Your move code’ for your friend to enter below. Tilting and clearing have their own codes. A spoken A1 does not check that your positions match."
       );
       get("out-label").textContent=t("Dein Zugcode","Your move code");
       get("in-label").textContent=t("Code eintragen","Enter code");
@@ -72,29 +91,52 @@
       out.placeholder=t("Noch kein Zug","No move yet");
       const next=last?.code??"";
       if(out.value!==next)out.value=next;
-      desc.textContent=describe(last??incoming);
-      desc.hidden=!last&&!incoming;
-      const busy=Boolean(current().busy);
+      desc.textContent=describe(last);
+      desc.hidden=!last;
+      const snapshot=current();
+      const busy=Boolean(snapshot.busy);
+      const turn=actionPlayer(snapshot,"");
       copy.disabled=!next||busy;
       get("submit").disabled=busy;
-      status.textContent=notice ? t(...notice) : !last&&!incoming ?
-        t("Startet mit demselben Spielstand. Zum Abgleich nutzt den Partielink.","Start from the same position. Use the match link to sync.") : "";
+      status.textContent=notice ? t(...notice) : snapshot.finished ? "" : busy ?
+        t("Der Zug wird ausgeführt …","Playing the move…") : turn===seat ?
+        t("Du bist am Zug.","Your turn.") : t("Warte auf den Zugcode der anderen Person.","Waiting for your opponent’s move code.");
     }
     function reset() {
       last=null; incoming=null; previous=[]; historyPanel.open=false; notice=null; input.value="";
       render();
     }
     function set(value) {
-      enabled=value;
+      seat=value===1||value===2?value:0;
+      choosing=false;
       reset();
     }
     toggle.addEventListener("click",()=>{
-      set(!enabled);
-      if(enabled){
-        onEnable();
-        
+      if(seat){
+        set(0);
+        const url=new URL(location.href);
+        if(url.searchParams.get("play")==="friend"){
+          url.searchParams.delete("play");
+          url.searchParams.delete("seat");
+          url.hash="";
+          try{history.replaceState(null,"",url);}catch{}
+        }
+        onLeave();
+      }else{
+        choosing=!choosing;
+        render();
+        if(choosing)get("pick-one").focus();
       }
     });
+    for(const [id,player] of [["pick-one",1],["pick-two",2]]){
+      get(id).addEventListener("click",()=>{
+        if(!choosing||seat)return;
+        onEnable();
+        set(player);
+        onChange();
+        toggle.focus({preventScroll:true});
+      });
+    }
     input.addEventListener("input",()=>{
       if(notice){notice=null;render();}
     });
@@ -107,12 +149,16 @@
     });
     get("form").addEventListener("submit",event=>{
       event.preventDefault();
-      if(!enabled || current().busy)return;
+      if(!seat || current().busy)return;
       const code=parse(input.value);
       if(!code){report("Das ist kein Zugcode.","This is not a move code.");return;}
       if(code.check && code.check!==position(code.action)){
         report("Der Code passt nicht zu diesem Spielstand. Nutzt den Partielink zum Abgleichen.",
           "The code does not match this position. Use the match link to sync.");
+        return;
+      }
+      if(actionPlayer(current(),code.action)!==other(seat)){
+        report("Hier kannst du nur Zugcodes der anderen Person eintragen.","Enter only your opponent’s move codes here.");
         return;
       }
       incoming=null;
@@ -124,8 +170,9 @@
         return;
       }
       last=null;previous=[];historyPanel.open=false;input.value="";notice=null;
-      render();
-      status.textContent=describe(incoming)+t(" übernommen."," applied.");
+      onChange();
+      if(!current().busy)status.textContent=describe(incoming)+t(" übernommen."," applied.")+
+        (current().finished?"":actionPlayer(current(),"")===seat?t(" Du bist am Zug."," Your turn."):t(" Warte auf den nächsten Code."," Wait for the next code."));
     });
     const dock=document.querySelector(".dock");
     const resize=()=>{
@@ -137,8 +184,10 @@
       observer.observe(panel);
       observer.observe(dock);
     }
-    return {render,reset,set,isEnabled:()=>enabled, note(action,player){
-      if(!enabled)return;
+    return {render,reset,set,own,allows,isEnabled:()=>!!seat, markLink(url){
+      if(seat){url.searchParams.set("play","friend");url.searchParams.set("seat",String(other(seat)));}
+    }, note(action,player){
+      if(!seat||!allows(player))return;
       notice=null;
       if(receiving){incoming={action,player};return;}
       incoming=null;
@@ -146,7 +195,7 @@
       last={action,player,code:action+"-"+position(action)};
     }};
   }
-  const api={parse,positionKey,mount};
+  const api={parse,positionKey,incomingRole,actionPlayer,mount};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   else root.VierFriendCodes=api;
 })(globalThis);

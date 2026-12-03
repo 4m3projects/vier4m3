@@ -34,3 +34,21 @@ test("Falscher Ausgangsspielstand und falsches Spiel ergeben andere Kennungen",(
   assert.notEqual(positionKey("2d",other),positionKey("2d",next));
   assert.notEqual(positionKey("2d",state),positionKey("cube",state));
 });
+
+test("Einladungen weisen den angegebenen Sitz zu, nicht den nächsten Zug",()=>{
+  const {incomingRole}=require("./friend-codes.js");
+  assert.equal(incomingRole("?play=friend&seat=2",1),2);
+  assert.equal(incomingRole("?play=friend&seat=1",2),1);
+  assert.equal(incomingRole("?play=friend",2),2);
+  assert.equal(incomingRole("?seat=2",1),0);
+});
+
+test("Räum- und Kippbestätigung gehören dem begonnenen Zug, Ansagen dem letzten Spieler",()=>{
+  const {actionPlayer}=require("./friend-codes.js");
+  const ready={state:{turn:2,actor:1}};
+  assert.equal(actionPlayer(ready,"4"),2);
+  assert.equal(actionPlayer(ready,"W"),1);
+  assert.equal(actionPlayer(ready,"X"),1);
+  assert.equal(actionPlayer({...ready,phasePlayer:1},"C"),1);
+  assert.equal(actionPlayer({...ready,phasePlayer:1},"R"),1);
+});

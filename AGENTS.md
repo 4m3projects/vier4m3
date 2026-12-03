@@ -43,3 +43,7 @@ Deutsch bleibt die Ausgangssprache; `?lang=en` öffnet 2D oder Würfel auf Engli
 - Die [gemeinsamen Dialogregeln im 4M3-Hauptrepo](https://github.com/4m3projects/4m3projects.github.io/blob/main/docs/4m3-projektstandard.md) gelten für alle Dialoge: Einstellungen, Hilfe, Teilen und Offline-Download.
 - Verwende einen festen Kopf mit Titel und sichtbarem × oben rechts (mindestens 44 × 44 CSS-Pixel, lokalisierter zugänglicher Name „Schließen“/„Close“). Nur der Inhalt darunter scrollt, nicht der Kopf und nicht die dahinterliegende Seite.
 - Escape schließt, der Fokus kehrt zur auslösenden Schaltfläche zurück. Beim Öffnen liegt der Fokus auf ×. Prüfe lange Inhalte und Kontraste mobil sowie am Desktop in Hell und Dunkel, auf Deutsch und Englisch und im Offline-Download.
+
+## Zugcode-Modus
+
+- Bei „Gemeinsam spielen“ ist pro Gerät eine Rolle fest vergeben. Ein Partielink weist der anderen Person die Gegenrolle zu; alte Links ohne Sitzangabe bleiben lesbar. Direkte Aktionen (einschließlich Kippen/Drehen, Räumen und Siegansagen) nur für die eigene Rolle. Eingehende Codes nur für die andere Rolle und über dieselbe Spiellogik übernehmen. Keine Regeländerung, Rücknahme oder Neustart ohne Verlassen des Codespiels. Teste mit zwei Browserkontexten, vertauschten Rollen und mit den Offline-Dateien.
