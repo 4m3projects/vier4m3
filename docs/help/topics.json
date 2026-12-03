@@ -5,7 +5,7 @@
     "Unter „Spielvariante“ wählst du „Klassisch“ oder „Mit Drehung“. Beim Wechsel beginnt eine neue Partie.",
     "Tippe auf eine Spalte. Der Stein fällt an die unterste freie Stelle. Eine volle Spalte nimmt keinen Stein mehr an.",
     "Vier eigene Steine waagerecht, senkrecht oder diagonal gewinnen. Ist das Feld voll und niemand hat gewonnen, endet die Runde unentschieden.",
-    "„Neues Spiel“ leert das Brett. Die Einstellung zur Schwierigkeit bleibt für diese Sitzung erhalten.",
+    "„Neues Spiel“ leert das Brett und behält deine Einstellungen. Der Browser merkt sich Spielmodus, Spielvariante und Schwierigkeit auch nach dem Neuladen. Die Partie beginnt dann neu.",
     "Mit „Letzten Zug zurück“ kannst du die Rücknahme bestätigen. Gegen den Computer kehrst du zum Stand vor deinem letzten eigenen Zug zurück, auch wenn der Computer schon geantwortet hat."
   ],
   "notes": [

@@ -8,9 +8,13 @@
   const status = $("status");
   const marker = $("turn-token");
   const rotateButton=$("rotate");
-  let mode = "cpu";
-  let variant = "classic";
-  let state = VierRules.create(cfg,variant);
+  const settingsKey="vier4m3.game-settings.v1";
+  let savedSettings=null;
+  try { savedSettings=JSON.parse(localStorage.getItem(settingsKey)); } catch {}
+  let mode=savedSettings?.mode==="local"?"local":"cpu";
+  let variant=savedSettings?.variant==="rotate"?"rotate":"classic";
+  let level=validLevel(savedSettings?.level)?savedSettings.level:3;
+  let state=VierRules.create(cfg,variant);
   let historyStack=[];
   let pending=null;
   let flipping=false;
@@ -171,7 +175,6 @@
         cancel();
         makeTurn(col);
       }
-      const level=Number($("level").value);
       if (!VierRules.isStrategic(level)) { finish(VierRules.randomMove(position)); return; }
       let candidate=null;
       function heuristic() { return candidate ?? VierRules.computer(position,position.variant==="rotate"?2:3); }
@@ -199,19 +202,44 @@
     state=VierRules.create(cfg,variant);
     render();
   }
-  function changeMode(value) {
-    if(mode===value) return;
-    mode=value;
+  function validLevel(value) {
+    return Number.isInteger(value) && value>=1 && value<=5;
+  }
+  function saveSettings() {
+    try { localStorage.setItem(settingsKey,JSON.stringify({mode,variant,level})); } catch {}
+  }
+  function syncOptions() {
     $("mode-cpu").setAttribute("aria-pressed",String(mode==="cpu"));
     $("mode-local").setAttribute("aria-pressed",String(mode==="local"));
     $("level-wrap").hidden=mode!=="cpu";
+    $("variant").value=variant;
+    $("level").value=String(level);
+  }
+  function changeMode(value) {
+    if(mode===value) return;
+    mode=value;
+    syncOptions();
+    saveSettings();
     reset();
   }
   $("reset").addEventListener("click",reset);
   $("mode-cpu").addEventListener("click",()=>changeMode("cpu"));
   $("mode-local").addEventListener("click",()=>changeMode("local"));
-  $("level").addEventListener("change",()=>{ if(mode==="cpu" && !flipping && !pending && state.turn===2 && !state.winner && !state.draws) schedule(); });
-  $("variant").addEventListener("change",()=>{ variant=$("variant").value; reset(); });
+  $("level").addEventListener("change",()=>{
+    const choice=Number($("level").value);
+    if(!validLevel(choice)) { syncOptions(); return; }
+    level=choice;
+    saveSettings();
+    if(mode==="cpu" && !flipping && !pending && state.turn===2 && !state.winner && !state.draws) schedule();
+  });
+  $("variant").addEventListener("change",()=>{
+    const choice=$("variant").value;
+    if (choice!=="classic" && choice!=="rotate") { syncOptions(); return; }
+    if (choice===variant) return;
+    variant=choice;
+    saveSettings();
+    reset();
+  });
   $("undo").addEventListener("click",()=>{
     const trigger=$("undo");
     if (trigger.disabled) return;
@@ -232,6 +260,7 @@
     },{once:true});
     modal("undo-dialog",trigger);
   });
+  syncOptions();
   render();
 
   let helpPending;
@@ -239,7 +268,7 @@
     const target=$("help-content");
     if (target.dataset.ready) return;
     target.textContent="Hilfe wird geladen …";
-    helpPending ||= fetch("docs/help/topics.json?v=3").then(response=>{
+    helpPending ||= fetch("docs/help/topics.json?v=4").then(response=>{
       if(!response.ok) throw new Error("Hilfe");
       return response.json();
     }).catch(error=>{ helpPending=null; throw error; });
