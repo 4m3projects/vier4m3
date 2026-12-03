@@ -8,11 +8,11 @@
   <title>Vier4M3 · Würfel</title>
   <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css?v=9">
-  <link rel="stylesheet" href="cube.css?v=5">
+  <link rel="stylesheet" href="cube.css?v=6">
   <script defer src="cube-rules.js?v=2"></script>
   <script defer src="cube-computer.js?v=2"></script>
   <script defer src="share-state.js?v=1"></script>
-  <script defer src="cube.js?v=4"></script>
+  <script defer src="cube.js?v=5"></script>
 </head>
 <body class="cube-page">
   <header class="top">
@@ -85,7 +85,7 @@
               <button type="button" id="cube-view-down" aria-label="Würfel von weiter unten ansehen" title="Würfel von weiter unten ansehen">↓</button>
               <button type="button" id="cube-view-right" aria-label="Ansicht nach rechts drehen" title="Ansicht nach rechts drehen">↷</button>
             </div>
-            <span class="cube-view-note">Oben antippen: auswählen · ziehen: drehen</span>
+            <span class="cube-view-note">Oben tippen: Spalte wählen · ziehen oder Pfeile halten: drehen</span>
           </div>
           <div class="cube-direct-throw">
             <p id="cube-direct-status" role="status">Tippe eine Spalte auf der Oberseite des Würfels an.</p>
@@ -135,7 +135,7 @@
         <li>Bring deine Kugeln aneinander angrenzend in eine gerade Reihe. Waagerechte, senkrechte, Ebenen- und Raumdiagonalen zählen.</li>
       </ol>
       <h3>Ansicht und Kippen</h3>
-      <p>Ziehe das Würfelbild in eine beliebige Richtung, um es von anderen Seiten zu sehen. Du kannst auch die vier Pfeile antippen oder die Pfeiltasten benutzen, wenn die Gruppe „Würfelansicht drehen“ den Fokus hat. Pos1 setzt die Ansicht zurück. Nach jedem Zug kehrt sie automatisch in die Ausgangslage zurück. Die Kugeln bleiben dabei an ihrem Platz. Mit „Ebene ansehen“ hebst du eine waagerechte Schicht hervor.</p>
+      <p>Ziehe das Würfelbild in eine beliebige Richtung, um es von anderen Seiten zu sehen. Du kannst die vier Pfeile kurz antippen oder zum fortlaufenden Drehen gedrückt halten. Auch die Pfeiltasten funktionieren, wenn die Gruppe „Würfelansicht drehen“ den Fokus hat. Pos1 setzt die Ansicht zurück. Nach jedem Zug kehrt sie automatisch in die Ausgangslage zurück. Die Kugeln bleiben dabei an ihrem Platz. Mit „Ebene ansehen“ hebst du eine waagerechte Schicht hervor.</p>
       <p>In der Kippvariante kannst du anstelle eines Wurfs den Würfel um 90° kippen. Danach fallen die Kugeln neu. Bei automatischer Siegprüfung kann auch die andere Farbe dadurch gewinnen. Entstehen für beide Farben Reihen, ist es dann unentschieden.</p>
       <h3>Sieg selbst ansagen</h3>
       <p>Ist die Option eingeschaltet, zeigt das Spiel keine fertige Reihe an. Sobald du geworfen oder gekippt hast, kannst du mit „Sieg ansagen“ prüfen, ob du eine eigene passende Reihe hast. Sobald jemand den nächsten gültigen Zug macht, ist diese Gelegenheit vorbei. Gegen den Computer gibst du den Zug mit „Computer spielen lassen“ frei. Der Computer kann seinen eigenen Sieg ebenfalls ansagen.</p>
