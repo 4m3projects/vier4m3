@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#172844">
   <title>Vier4M3 · Würfel</title>
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=19">
   <link rel="stylesheet" href="cube.css?v=9">
   <script defer src="cube-rules.js?v=3"></script>
   <script defer src="cube-computer.js?v=3"></script>
@@ -15,8 +15,8 @@
   <script defer src="focus-actions.js?v=2"></script>
   <script defer src="language.js?v=3"></script>
   <script defer src="sound.js?v=3"></script>
-  <script defer src="friend-codes.js?v=2"></script>
-  <script defer src="cube.js?v=16"></script>
+  <script defer src="friend-codes.js?v=3"></script>
+  <script defer src="cube.js?v=17"></script>
 </head>
 <body class="cube-page">
   <header class="top">
@@ -50,6 +50,7 @@
           <button type="button" id="cube-mode-local" aria-pressed="false">Zu zweit</button>
           <button type="button" id="friend-toggle" aria-pressed="false" aria-controls="friend-roles friend-panel" aria-expanded="false">Gemeinsam spielen</button>
         </div>
+        <button type="button" class="friend-share" id="friend-share" hidden>Partielink teilen</button>
         <div class="modes" id="friend-roles" role="group" aria-label="Eigene Spielerrolle" hidden>
           <button type="button" id="friend-pick-one">Ich bin Spieler 1</button>
           <button type="button" id="friend-pick-two">Ich bin Spieler 2</button>
@@ -136,7 +137,7 @@
         </div>
         <div class="cube-panel">
           <h2>Kugel einwerfen</h2>
-          <label class="cube-manual-toggle"><input id="cube-grid-instant" type="checkbox" aria-describedby="cube-grid-hint"> <span>Sofort einwerfen</span></label>
+          <label class="cube-manual-toggle cube-grid-setting"><input id="cube-grid-instant" type="checkbox" aria-describedby="cube-grid-hint"> <span>Sofort einwerfen</span></label>
           <p id="cube-grid-hint">Tippe auf eine Spalte und bestätige mit „Kugel einwerfen“.</p>
           <div id="cube-drop-grid" role="group" aria-label="Wurfspalten" aria-describedby="cube-grid-hint"></div>
           <div class="cube-grid-throw cube-direct-throw" id="cube-grid-throw" hidden>

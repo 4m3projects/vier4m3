@@ -680,7 +680,7 @@
 
   const friends=VierFriendCodes.mount({
     kind:"2d",t,current:()=>({state,phase:pendingClear?(pendingClear.afterRotation?"clear-after":"clear-before"):pending?"rotate":"",busy:flipping,finished:!!state.winner||(state.draws&&!state.actor)}),
-    onEnable:()=>changeMode("local"),onChange:render,onLeave:()=>{reset();prefix=null;render();},
+    onEnable:()=>changeMode("local"),onChange:render,exitFullScreen:exitFocus,onLeave:()=>{reset();prefix=null;render();},
     apply(action){
       if(/^[1-7]$/.test(action)){
         if(!flipping&&!pending&&!pendingClear&&mode==="local")makeTurn(Number(action)-1);
@@ -702,7 +702,7 @@
     const locale=currentLanguage();
     if (target.dataset.ready===locale) return;
     target.textContent=t("Hilfe wird geladen …","Loading help…");
-    helpPending[locale] ||= (offline?Promise.resolve(locale==="en"?offline.helpEn:offline.help):fetch(`docs/help/${locale==="en"?"topics-en":"topics"}.json?v=20`).then(response=>{
+    helpPending[locale] ||= (offline?Promise.resolve(locale==="en"?offline.helpEn:offline.help):fetch(`docs/help/${locale==="en"?"topics-en":"topics"}.json?v=21`).then(response=>{
       if(!response.ok) throw new Error("Hilfe");
       return response.json();
     })).catch(error=>{ delete helpPending[locale]; throw error; });
@@ -828,12 +828,14 @@
   }
   pageChoice.addEventListener("click",()=>pickShare("page"));
   stateChoice.addEventListener("click",()=>pickShare("state"));
-  share.addEventListener("click",()=>{
+  function openShare(event){
     sharing=true;
     pickShare("state");
-    modal("share-dialog",share);
+    modal("share-dialog",event.currentTarget);
     $("share-dialog").addEventListener("close",()=>{sharing=false;},{once:true});
-  });
+  }
+  share.addEventListener("click",openShare);
+  $("friend-share").addEventListener("click",openShare);
   document.addEventListener("vier-language-change",()=>{
     render();
     if ($("help-dialog").open) showHelp();

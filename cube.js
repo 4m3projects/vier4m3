@@ -633,8 +633,8 @@
       dialog.querySelector(".dialog-body").scrollTop=0;
       dialog.showModal();
       dialog.querySelector(".close").focus({preventScroll:true});
+      dialog.addEventListener("close",()=>{if(!button.hidden)button.focus({preventScroll:true});},{once:true});
     });
-    dialog.addEventListener("close",()=>{if(!button.hidden)button.focus({preventScroll:true});});
   }
   bindModal("cube-help-open","cube-help");
   bindModal("cube-download-open","cube-download");
@@ -710,12 +710,14 @@
       cpuTurn()?t("Beende erst den Computerzug, um die Partie zu teilen.","Wait for the computer's move before sharing."):
       t("Der aktuelle Spielstand kann nicht als Link geteilt werden.","This position cannot be shared as a link.");
   }
-  bindModal("cube-share-open","cube-share",()=>{
+  function prepareShare(){
     $("cube-share-match").checked=true;
     $("cube-native-share").hidden=typeof navigator.share!=="function";
     $("cube-share-status").textContent="";
     refreshShare();
-  });
+  }
+  bindModal("cube-share-open","cube-share",prepareShare);
+  bindModal("friend-share","cube-share",prepareShare);
   $("cube-share-choice").addEventListener("change",()=>{
     $("cube-share-status").textContent="";
     refreshShare();
@@ -755,7 +757,7 @@
   const directionCode={left:"L",right:"R",over:"U",forward:"F",back:"B"};
   const friends=VierFriendCodes.mount({
     kind:"cube",t,current:()=>({state,phase:turnWork?.phase??"",phasePlayer:turnWork?.tx.player,finished:!!state.winner||state.draw}),
-    onEnable:()=>$("cube-mode-local").click(),onChange:render,onLeave:()=>{sharedNotice=null;$("cube-shared-note").hidden=true;reset();},
+    onEnable:()=>$("cube-mode-local").click(),onChange:render,exitFullScreen:exitFocus,onLeave:()=>{sharedNotice=null;$("cube-shared-note").hidden=true;reset();},
     apply(action){
       if(/^[A-G][1-7]$/.test(action)){
         const x=action.charCodeAt(0)-65,z=Number(action[1])-1;
