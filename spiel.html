@@ -6,14 +6,14 @@
   <title>Vier4m3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css?v=24">
-  <link rel="stylesheet" href="three.css?v=7">
+  <link rel="stylesheet" href="three.css?v=8">
   <script defer src="rules.js?v=9"></script>
   <script defer src="cube-rules.js?v=4"></script>
   <script defer src="language.js?v=6"></script>
   <script defer src="sound.js?v=3"></script>
   <script defer src="round-view.js?v=4"></script>
   <script defer src="fourme-rules.js?v=2"></script>
-  <script defer src="fourme.js?v=9"></script>
+  <script defer src="fourme.js?v=10"></script>
 </head>
 <body class="three-page">
   <header class="top">
@@ -98,11 +98,16 @@
           <div class="three-cube-frame">
             <svg id="three-cube" viewBox="0 0 640 440" role="img" aria-label="Drehbare Würfelansicht"></svg>
           </div>
-          <div class="three-actions controls three-camera" aria-label="Nur die Ansicht drehen">
+          <div class="three-actions controls three-camera" aria-label="Würfelansicht drehen und zoomen" data-aria-en="Rotate and zoom the cube view">
             <button type="button" data-view="L" aria-label="Ansicht links" data-aria-en="View left">↶</button>
             <button type="button" data-view="F" aria-label="Ansicht höher" data-aria-en="View from above">↑</button>
             <button type="button" data-view="B" aria-label="Ansicht tiefer" data-aria-en="View from below">↓</button>
             <button type="button" data-view="R" aria-label="Ansicht rechts" data-aria-en="View right">↷</button>
+            <div class="three-zoom" role="group" aria-label="Würfelzoom" data-aria-en="Cube zoom">
+              <button type="button" id="three-zoom-out" aria-label="Verkleinern" data-aria-en="Zoom out">−</button>
+              <button type="button" id="three-zoom-reset" aria-label="Zoom auf 100 Prozent zurücksetzen" data-aria-en="Reset zoom to 100 percent">100%</button>
+              <button type="button" id="three-zoom-in" aria-label="Vergrößern" data-aria-en="Zoom in">+</button>
+            </div>
             <button type="button" id="three-throw" data-en="Drop ball" disabled>Kugel einwerfen</button>
           </div>
           <p id="three-preview" class="hint"></p>
@@ -166,6 +171,7 @@
     <div class="dialog-head"><h2 id="three-help-title" data-en="Help">Hilfe</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
     <div class="dialog-body">
       <p data-en="In 2D, tap anywhere on a slot in the column or use its number above the board. On a keyboard, press the corresponding number key. The piece falls to the lowest empty slot.">Tippe in 2D direkt auf ein Feld der gewünschten Spalte oder auf die Zahl darüber. An der Tastatur geht auch die entsprechende Zahlentaste. Der Stein fällt an die unterste freie Stelle.</p>
+      <p data-en="In 3D, use + and − below the cube to zoom in or out, or spread or pinch two fingers on the cube. Select the percentage to reset to 100%. This only changes your view.">In 3D zoomst du mit + und − unter dem Würfel. Auf dem Handy kannst du dort auch zwei Finger auseinander- oder zusammenziehen. Tippe auf die Prozentzahl, um zur normalen Größe zurückzukehren. Das ändert nur deine Ansicht.</p>
       <p data-en="A turn begins with a drop or a rotation instead. If the rules require a rotation after each drop, confirm it before passing the device or sending the next move code.">Ein Zug beginnt mit einem Einwurf oder einer Drehung statt Einwurf. Ist Drehen nach jedem Einwurf eingestellt, bestätige die Drehung noch in deinem Zug.</p>
       <p data-en="Clearing is always confirmed. With scoring, each piece in a cleared row or layer is worth 1, 2, 4 or more points, depending on its longest horizontal run of the same colour. A unique leader at or above the target wins. Simultaneous lines for different players are a draw.">Räumen wird immer bestätigt. Mit Punkten zählt jeder Stein in einer geräumten Reihe oder Ebene 1, 2, 4 oder mehr Punkte, je nach längster waagerechter Gruppe derselben Farbe. Wer das Ziel erreicht und allein führt, gewinnt. Treffen mehrere gleichzeitig eine Gewinnreihe, ist es unentschieden.</p>
       <p data-en="In variants outside the classic two-player 2D game, levels 1 to 5 use the strategic move in 0%, 25%, 50%, 75% or 100% of turns. Otherwise, the computer chooses a legal move at random. Level 5 looks ahead but is not unbeatable.">Außer im klassischen 2D-Duell wählt der Computer auf Stufe 1 bis 5 in 0, 25, 50, 75 oder 100 Prozent der Fälle den strategisch besten gefundenen Zug. Sonst zieht er zufällig. Stufe 5 rechnet voraus, ist aber nicht unbesiegbar.</p>

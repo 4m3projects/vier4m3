@@ -9,7 +9,9 @@
   const de=new Map([...document.querySelectorAll("[data-en]")].map(node=>[node,node.textContent]));
   const deAria=new Map([...document.querySelectorAll("[data-aria-en]")].map(node=>[node,node.getAttribute("aria-label")]));
   const partButtons=[...document.querySelectorAll("[data-action]")];
-  const yawStart=.55, pitchStart=.48;
+  const yawStart=.55, pitchStart=.48, minZoom=.65, maxZoom=1.6, zoomStep=.15;
+  const cubePointers=new Map();
+  let zoom=1, pinch=null, multiTouch=false;
   let frame=null,state=null,seat=0,host=0,hash=0,notice=null,feedback=null;
   let burst=[],offered=[],lastSent=[],showingSent=false,cpuTimer=0,cpuWorker=null,selection=null, yaw=yawStart, pitch=pitchStart, dragging=null, drawRequest=0;
   let lastStarter=0, setupError=false, moveHistory=[], redoHistory=[];
@@ -135,6 +137,7 @@
     cancelComputer();
     frame=data;state=rebuilt.state;hash=rebuilt.hash;seat=mySeat;host=data[6]??0;lastStarter=data[2];
     burst=[];offered=[];lastSent=[];showingSent=false;moveHistory=[];redoHistory=[];notice=null;feedback=null;input.value="";selection=null;yaw=yawStart;pitch=pitchStart;
+    cubePointers.clear();pinch=null;multiTouch=false;dragging=null;setZoom(1);
     render();
     window.scrollTo({top:0,behavior:"instant"});
     $("three-status").focus({preventScroll:true});
@@ -484,7 +487,7 @@
     })));
   }
   const ns="http://www.w3.org/2000/svg";
-  function shape(tag,attrs,parent=svg){
+  function shape(tag,attrs,parent){
     const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);
     parent.append(e);return e;
   }
@@ -501,12 +504,14 @@
     const idx=Array.from({length:n},(_,i)=>i);
     const poly=points=>points.map(p=>project(...p).slice(0,2).join(",")).join(" ");
     svg.replaceChildren();
+    const scene=shape("g",{transform:`translate(320 220) scale(${zoom}) translate(-320 -220)`},svg);
+    const add=(tag,attrs)=>shape(tag,attrs,scene);
     for(const y of [-.5,s]){
-      shape("polygon",{points:poly([[-.5,y,-.5],[s,y,-.5],[s,y,s],[-.5,y,s]]),class:"three-net"});
+      add("polygon",{points:poly([[-.5,y,-.5],[s,y,-.5],[s,y,s],[-.5,y,s]]),class:"three-net"});
     }
-    for(const x of [-.5,s])for(const z of [-.5,s])shape("polyline",{points:poly([[x,-.5,z],[x,s,z]]),class:"three-net"});
-    for(const x of idx)for(const z of idx)shape("polyline",{points:poly([[x,-.5,z],[x,s,z]]),class:"three-net",opacity:".32"});
-    if(state.phase==="clear")for(const y of R.fullSlices(state))shape("polygon",{points:poly([[-.5,y,-.5],[s,y,-.5],[s,y,s],[-.5,y,s]]),class:"three-clear"});
+    for(const x of [-.5,s])for(const z of [-.5,s])add("polyline",{points:poly([[x,-.5,z],[x,s,z]]),class:"three-net"});
+    for(const x of idx)for(const z of idx)add("polyline",{points:poly([[x,-.5,z],[x,s,z]]),class:"three-net",opacity:".32"});
+    if(state.phase==="clear")for(const y of R.fullSlices(state))add("polygon",{points:poly([[-.5,y,-.5],[s,y,-.5],[s,y,s],[-.5,y,s]]),class:"three-clear"});
     const balls=[];
     const wins=new Set(state.wins.map(v=>v.join(",")));
     for(const x of idx)for(const y of idx)for(const z of idx){
@@ -520,15 +525,15 @@
     balls.sort((a,b)=>a.tile[2]-b.tile[2]);
     const radius=82/n;
     for(const {tile:[x,y],p,win,ghost} of balls){
-      shape("circle",{cx:x,cy:y,r:radius,class:"three-ball three-p"+p+(win?" three-hot":""),opacity:ghost?.44:1});
-      shape("text",{x,y,"font-size":Math.max(10,65/n)}).textContent=p;
+      add("circle",{cx:x,cy:y,r:radius,class:"three-ball three-p"+p+(win?" three-hot":""),opacity:ghost?.44:1});
+      add("text",{x,y,"font-size":Math.max(10,65/n)}).textContent=p;
     }
     if(pitch>.12&&state.phase==="drop"&&mayAct("A1")){
       for(const x of idx)for(const z of idx){
         const code=String.fromCharCode(65+x)+(z+1);
         if(!R.landing(state,code))continue;
         const y=s,delta=.34;
-        shape("polygon",{points:poly([[x-delta,y,z-delta],[x+delta,y,z-delta],[x+delta,y,z+delta],[x-delta,y,z+delta]]),
+        add("polygon",{points:poly([[x-delta,y,z-delta],[x+delta,y,z-delta],[x+delta,y,z+delta],[x-delta,y,z+delta]]),
           "data-cell":code,class:"three-mouth"+(selection===code?" current":"")});
       }
     }
@@ -553,24 +558,57 @@
     });
     for(const event of ["pointercancel","pointerup","lostpointercapture"])b.addEventListener(event,stop);
   }
+  function setZoom(scale){
+    const value=Math.max(minZoom,Math.min(maxZoom,scale));
+    $("three-zoom-reset").textContent=Math.round(value*100)+"%";
+    $("three-zoom-out").disabled=value<=minZoom;
+    $("three-zoom-in").disabled=value>=maxZoom;
+    if(value!==zoom){zoom=value;scheduleDraw();}
+  }
+  $("three-zoom-out").addEventListener("click",()=>setZoom((Math.round(zoom*100)-zoomStep*100)/100));
+  $("three-zoom-in").addEventListener("click",()=>setZoom((Math.round(zoom*100)+zoomStep*100)/100));
+  $("three-zoom-reset").addEventListener("click",()=>setZoom(1));
+
+  function pointerDistance([a,b]){
+    return Math.hypot(a.x-b.x,a.y-b.y);
+  }
   svg.addEventListener("pointerdown",e=>{
-    if(e.button!==0||dragging)return;
-    dragging={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,code:e.target.dataset.cell};
+    if(e.button!==0||!state||state.c.kind!=="cube")return;
+    if(cubePointers.size&&e.pointerType!=="touch")return;
+    const point={x:e.clientX,y:e.clientY};
+    cubePointers.set(e.pointerId,point);
     svg.setPointerCapture?.(e.pointerId);
+    if(cubePointers.size===1&&!multiTouch){
+      dragging={id:e.pointerId,...point,moved:false,code:e.target.dataset.cell,state};
+    }else if(cubePointers.size===2){
+      multiTouch=true;dragging=null;
+      pinch={distance:Math.max(1,pointerDistance([...cubePointers.values()])),zoom};
+    }
   });
   svg.addEventListener("pointermove",e=>{
+    if(!cubePointers.has(e.pointerId))return;
+    cubePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(multiTouch){
+      if(pinch&&cubePointers.size>=2)setZoom(pinch.zoom*pointerDistance([...cubePointers.values()])/pinch.distance);
+      return;
+    }
     if(!dragging||dragging.id!==e.pointerId)return;
     const x=e.clientX-dragging.x,y=e.clientY-dragging.y;
     if(!dragging.moved&&Math.hypot(x,y)<5)return;
     dragging.moved=true;dragging.x=e.clientX;dragging.y=e.clientY;
     yaw+=x*.012;pitch=Math.max(-1.22,Math.min(1.22,pitch+y*.009));scheduleDraw();
   });
-  svg.addEventListener("pointerup",e=>{
-    if(dragging?.id!==e.pointerId)return;
-    if(!dragging.moved&&dragging.code)selectCell(dragging.code);
+  function finishPointer(e){
+    if(!cubePointers.delete(e.pointerId))return;
+    const tap=e.type==="pointerup"&&!multiTouch&&dragging?.id===e.pointerId&&!dragging.moved&&dragging.state===state&&dragging.code;
     dragging=null;
-  });
-  svg.addEventListener("pointercancel",()=>{dragging=null;});
+    if(multiTouch&&cubePointers.size>=2){
+      pinch={distance:Math.max(1,pointerDistance([...cubePointers.values()])),zoom};
+    }else pinch=null;
+    if(!cubePointers.size)multiTouch=false;
+    if(tap)selectCell(tap);
+  }
+  for(const event of ["pointerup","pointercancel","lostpointercapture"])svg.addEventListener(event,finishPointer);
   let gridSize=0;
   function selectCell(code){
     if(!state||state.phase!=="drop"||!mayAct(code)||!R.landing(state,code))return;
