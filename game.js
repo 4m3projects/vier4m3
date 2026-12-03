@@ -29,7 +29,7 @@
   let settleTimer=0;
   let turnEpoch=0;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-  const palettes={mint:["Türkis","Violett"],sun:["Blau","Orange"],mono:["Weiß","Grau"]};
+  const palettes={mint:["Türkis","Violett"],sun:["Blau","Orange"],mono:["Weiß","Schwarz"]};
   const paletteKey="vier4m3.palette.v1";
   let palette="mint";
   try { const saved=localStorage.getItem(paletteKey); if(Object.hasOwn(palettes,saved)) palette=saved; } catch {}

@@ -24,7 +24,8 @@ main{width:min(calc(100% - 1.35rem),37.5rem);margin-inline:auto;padding-top:clam
 .turn-info p{margin:0}.turn-info #move-count{margin-left:auto;color:var(--muted);font-size:.79rem;white-space:nowrap;font-variant-numeric:tabular-nums}
 .marker{display:inline-grid;flex:none;width:1.1rem;height:1.1rem;place-items:center;border-radius:50%;border:1px solid #fff9}
 :root[data-palette=sun]{--stone1:#74b9ff;--stone2:#ffbd75;--mark1:#153b69;--mark2:#603614}
-:root[data-palette=mono]{--stone1:#f6f7fa;--stone2:#9ca8bd;--mark1:#424e62;--mark2:#213248}
+:root[data-palette=mono]{--stone1:#fff;--stone2:#101216;--mark1:#172034;--mark2:#fff;--mono-edge:#dbe5f1}
+:root[data-palette=mono] :is(.marker,.disc).p2{border:2px solid var(--mono-edge)}
 .marker.p1,.disc.p1{background:var(--stone1);color:var(--mark1)}.marker.p2,.disc.p2{background:var(--stone2);color:var(--mark2)}
 .marker.p1::after,.disc.p1::after{content:"";width:42%;aspect-ratio:1;border:2px solid;border-radius:50%}
 .marker.p2::after,.disc.p2::after{content:"";width:35%;aspect-ratio:1;border:2px solid;transform:rotate(45deg);border-radius:14%}
