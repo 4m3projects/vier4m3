@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="de" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Bring vier Steine in eine Reihe. Spiele gegen den Computer oder zu zweit am selben Gerät.">
+  <meta name="theme-color" content="#172844">
+  <title>Vier4M3 | 4M3 Spiele</title>
+  <script src="theme.js?v=1"></script>
+  <link rel="stylesheet" href="style.css?v=1">
+  <script defer src="rules.js?v=1"></script>
+  <script defer src="game.js?v=1"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <nav class="crumbs" aria-label="Brotkrümel">
+        <a href="../" aria-label="4M3-Startseite">4M3</a><span aria-hidden="true">›</span><a href="../infos/projekte/spiele/">Spiele</a><span aria-hidden="true">›</span><span aria-current="page">Vier4M3</span>
+      </nav>
+      <button class="tool help-open" type="button" aria-label="Hilfe öffnen" title="Hilfe öffnen" aria-haspopup="dialog" id="help-open">?</button>
+      <button class="tool exit focus-only" type="button" id="focus-exit" aria-label="Vollbild beenden" title="Vollbild beenden">×</button>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <p class="eyebrow">4M3 SPIELE</p>
+      <h1>Vier<span>4M3</span></h1>
+      <p>Bring vier Steine in eine Reihe.</p>
+    </div>
+    <section class="game" aria-label="Vier4M3 spielen">
+      <div class="controls">
+        <div class="modes" role="group" aria-label="Spielmodus">
+          <button type="button" id="mode-cpu" aria-pressed="true">Gegen Computer</button>
+          <button type="button" id="mode-local" aria-pressed="false">Zu zweit</button>
+        </div>
+        <button type="button" class="reset" id="reset">Neues Spiel</button>
+      </div>
+      <label id="level-wrap" class="level" for="level">Schwierigkeit
+        <select id="level">
+          <option value="1">1 · Zufall</option>
+          <option value="2">2 · Leicht</option>
+          <option value="3" selected>3 · Mittel</option>
+          <option value="4">4 · Schwer</option>
+          <option value="5">5 · Stärkster Zug</option>
+        </select>
+      </label>
+      <div class="turn-info">
+        <span class="marker p1" id="turn-token" aria-hidden="true"></span>
+        <p id="status" role="status" aria-live="polite" aria-atomic="true">Du bist dran.</p>
+        <span id="move-count" aria-hidden="true">0 / 42</span>
+      </div>
+      <div class="arena">
+        <div id="board" class="board" aria-hidden="true"></div>
+        <div id="columns" class="columns" role="group" aria-label="Spalte zum Einwerfen wählen" aria-describedby="hint"></div>
+      </div>
+      <p class="hint" id="hint">Tippe auf eine Spalte, um deinen Stein einzuwerfen.</p>
+    </section>
+    <noscript><p>Zum Spielen muss JavaScript im Browser aktiviert sein.</p></noscript>
+  </main>
+  <nav class="dock" aria-label="Werkzeuge">
+    <div class="dock-inner">
+      <a class="tool" href="../infos/projekte/spiele/" aria-label="4M3: Spiele" title="Zur Spieleübersicht"><strong>4M3</strong></a>
+      <button class="tool" type="button" id="settings-open" aria-label="Einstellungen" title="Einstellungen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg></button>
+      <button class="tool to-right" type="button" id="focus-open" aria-label="Vollbild" title="Vollbild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+      <button class="tool" type="button" id="share-open" aria-label="Teilen" title="Teilen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.7 7.6-4.4m-7.6 7 7.6 4.4"/></svg></button>
+    </div>
+  </nav>
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <div class="dialog-head"><h2 id="help-title">Hilfe</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
+    <div class="dialog-body">
+      <div id="help-content"></div>
+      <a href="../infos/projekte/hilfe/">Zur 4M3-Hilfeübersicht</a>
+    </div>
+  </dialog>
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-head"><h2 id="settings-title">Einstellungen</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
+    <div class="dialog-body">
+      <fieldset><legend>Darstellung</legend>
+        <label><input name="theme" type="radio" value="system"> System</label>
+        <label><input name="theme" type="radio" value="light"> Hell</label>
+        <label><input name="theme" type="radio" value="dark"> Dunkel</label>
+      </fieldset>
+      <p>Die Einstellung gilt auch für andere 4M3-Seiten in diesem Browser.</p>
+    </div>
+  </dialog>
+  <dialog id="share-dialog" aria-labelledby="share-title">
+    <div class="dialog-head"><h2 id="share-title">Spiel teilen</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
+    <div class="dialog-body">
+      <p>Teile einen Link zur Spielseite. Deine laufende Partie bleibt auf diesem Gerät.</p>
+      <label for="share-url">Link</label><input id="share-url" type="url" readonly>
+      <div class="share-actions"><button type="button" id="copy">Link kopieren</button><button type="button" id="native-share" hidden>Weitergeben …</button></div>
+      <p id="share-status" role="status"></p>
+    </div>
+  </dialog>
+</body>
+</html>
