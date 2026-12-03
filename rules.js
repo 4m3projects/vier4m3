@@ -405,7 +405,14 @@ const VierRules = (() => {
         }else nextMoves.push({action,next});
       }
       if(!nextMoves.length){if(atRoot)rootChoice=choice;return best===-Infinity?0:best;}
-      if(!depth)return Math.max(best,evaluate(state,state.turn)+2*nextMoves.length-10*gifts);
+      if(!depth){
+        let evaluation=evaluate(state,state.turn)+2*nextMoves.length-10*gifts;
+        if(state.pointLimit!==null){
+          const progress=score=>Math.min(score/state.pointLimit,2);
+          evaluation+=Math.round(140*(progress(state.scores[state.turn-1])**2-progress(state.scores[2-state.turn])**2));
+        }
+        return Math.max(best,evaluation);
+      }
       if(state.pointLimit!==null&&nextMoves.length>1){
         const priority=x=>x.next.scores[state.turn-1]-x.next.scores[2-state.turn];
         nextMoves.sort((a,b)=>priority(b)-priority(a));

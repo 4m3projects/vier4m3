@@ -1,23 +1,24 @@
 {
-  "title": "Vier in eine Reihe",
+  "title": "Steine in eine Reihe bringen",
   "steps": [
     "Wähle „Gegen Computer“ oder „Zu zweit“. Zu zweit wechselt ihr euch am selben Gerät ab.",
     "Gegen den Computer entscheidest du bei „Wer beginnt?“, wer den ersten Stein legt. Das ändert nicht deine Farbe. In der Drehvariante tippst du auch nach einem Computer-Eröffnungszug zuerst auf „Brett drehen“.",
+    "Unter „Zum Sieg“ wählst du drei, vier oder fünf Steine. Vier ist der Standard. Das Brett startet immer mit sieben Spalten und sechs Reihen.",
     "Unter „Spielvariante“ wählst du „Klassisch“ oder „Mit Drehung“. Beim Wechsel beginnt eine neue Partie. Wenn du „Mit Drehung“ wählst, kannst du auch Drehwinkel und Drehregel einstellen.",
-    "Bei „Volle Reihen räumen“ bleibt eine volle Reihe zunächst stehen und wird markiert. Erst wenn du „Reihe räumen“ antippst, verschwindet sie, die Steine darüber sinken und Punkte werden gutgeschrieben. Das gilt auch beim Computer. Vier gleiche Steine haben immer Vorrang.",
+    "Bei „Volle Reihen räumen“ bleibt eine volle Reihe zunächst stehen und wird markiert. Erst wenn du „Reihe räumen“ antippst, verschwindet sie, die Steine darüber sinken und Punkte werden gutgeschrieben. Das gilt auch beim Computer. Eine Gewinnreihe der gewählten Länge hat immer Vorrang.",
     "Tippe auf eine Spalte. Der Stein fällt an die unterste freie Stelle. Eine volle Spalte nimmt keinen Stein mehr an.",
-    "Vier eigene Steine waagerecht, senkrecht oder diagonal gewinnen. Ist das Feld voll und niemand hat gewonnen, endet die Runde unentschieden.",
+    "Eine Reihe eigener Steine waagerecht, senkrecht oder diagonal gewinnt, sobald sie lang genug ist. Ist das Feld voll und niemand hat gewonnen, endet die Runde unentschieden.",
     "„Neues Spiel“ leert das Brett und behält deine Einstellungen. Der Browser merkt sich Spielmodus, Spielvariante, Schwierigkeit und wer beginnt auch nach dem Neuladen. Die Partie beginnt dann neu.",
     "Mit „Letzten Zug zurück“ kannst du die Rücknahme bestätigen. Gegen den Computer kehrst du zum Stand vor deinem letzten eigenen Zug zurück, auch wenn der Computer schon geantwortet hat. Wenn der Computer begonnen hat, bleibt sein erster Stein auf dem Brett."
   ],
   "notes": [
-    "„Nach jedem Wurf“: Führt der Wurf sofort zur Viererreihe, endet die Runde. Sonst wartet das Brett auf die Drehung. „Statt eines Wurfs“: Du darfst einen Stein einwerfen oder drehen; beides zählt jeweils als ein ganzer Zug. Bei 90° kannst du nach links oder rechts drehen. Das Feld wechselt dabei zwischen sieben und sechs Spalten, und die vorhandenen Steine fallen nach unten. Der Computer zeigt seine gewählte Drehung an und wartet auf deinen Klick. Nach einer Drehung kann jede Farbe gewinnen; bei zwei Viererreihen ist es unentschieden. Wenn eine Reihe voll wird, räume sie zuerst ab.",
-    "Die fünf Computerstufen suchen in 0, 25, 50, 75 oder 100 Prozent ihrer Züge nach einem starken Zug. Sonst wählen sie gleichmäßig aus allen erlaubten Zügen. Die Dreh-KI prüft auch Gewinnreihen nach dem Drehen und sucht mehrere Züge voraus. Sie ist nicht unbesiegbar: Bei 180° nach jedem Wurf ohne Abräumen ist die startende Person im Vorteil.",
+    "„Nach jedem Wurf“: Führt der Wurf sofort zur Gewinnreihe, endet die Runde. Sonst wartet das Brett auf die Drehung. „Statt eines Wurfs“: Du darfst einen Stein einwerfen oder drehen; beides zählt jeweils als ein ganzer Zug. Bei 90° kannst du nach links oder rechts drehen. Das Feld wechselt dabei zwischen sieben und sechs Spalten, und die vorhandenen Steine fallen nach unten. Der Computer zeigt seine gewählte Drehung an und wartet auf deinen Klick. Nach einer Drehung kann jede Farbe gewinnen; bei zwei Gewinnreihen ist es unentschieden. Wenn eine Reihe voll wird, räume sie zuerst ab.",
+    "Die fünf Computerstufen suchen in 0, 25, 50, 75 oder 100 Prozent ihrer Züge nach einem starken Zug. Sonst wählen sie gleichmäßig aus allen erlaubten Zügen. Die Dreh-KI prüft auch Gewinnreihen nach dem Drehen und sucht mehrere Züge voraus. Sie ist nicht unbesiegbar: Bei vier Steinen und 180° nach jedem Wurf ohne Abräumen ist die startende Person im Vorteil.",
     "Mit Tab erreichst du das Brett. Mit Links/Rechts wechselst du die Spalte, mit Eingabe oder Leertaste wirfst du einen Stein ein.",
     "Teilen verschickt nur den Link zum Spiel. Es werden keine Spielzüge übertragen.",
     "Unter „Einstellungen“ kannst du die Spielfarben wechseln. Kreis und Raute unterscheiden die Steine auch ohne Farberkennung.",
-    "Punkte: Ein einzelner Stein zählt 1 Punkt, ein benachbartes Paar derselben Farbe 4 Punkte und ein Dreierblock 12 Punkte. Räumst du eine volle Reihe ab, bekommt jede Farbe Punkte für ihre eigenen Gruppen darin.",
-    "Mit „Punkte und Punktsieg“ gewinnt außerdem, wer beim Räumen das Ziel erreicht. Erreichen es beide gleichzeitig, gewinnt die höhere Punktzahl; bei Gleichstand geht es weiter. Ist die Option aus, wird trotzdem geräumt und nur eine Viererreihe beendet die Partie.",
+    "Punkte: Ein einzelner Stein zählt 1 Punkt, ein benachbartes Paar derselben Farbe 4 Punkte und ein Dreierblock 12 Punkte. Spielst du auf fünf Steine, kann auch ein Viererblock geräumt werden: Er zählt 32 Punkte. Räumst du eine volle Reihe ab, bekommt jede Farbe Punkte für ihre eigenen Gruppen darin.",
+    "Mit „Punkte und Punktsieg“ gewinnt außerdem, wer beim Räumen das Ziel erreicht. Erreichen es beide gleichzeitig, gewinnt die höhere Punktzahl; bei Gleichstand geht es weiter. Ist die Option aus, wird trotzdem geräumt und nur eine Gewinnreihe beendet die Partie.",
     "Unter „Punkte und Ziel“ kannst du 100 oder 300 wählen oder eine ganze Zahl von 1 bis 9999 eingeben. Plus und Minus ändern den Wert um zehn. Halten wiederholt den Schritt, am ↕-Griff kannst du hoch oder runter ziehen. Änderungen starten eine neue Partie."
   ]
 }

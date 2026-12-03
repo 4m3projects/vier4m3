@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Bring vier Steine in eine Reihe. Spiele gegen den Computer oder zu zweit am selben Gerät.">
+  <meta name="description" content="Bring drei, vier oder fünf Steine in eine Reihe. Spiele gegen den Computer oder zu zweit am selben Gerät.">
   <meta name="theme-color" content="#172844">
   <title>Vier4M3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css?v=7">
-  <script defer src="rules.js?v=6"></script>
+  <script defer src="rules.js?v=7"></script>
   <script defer src="rotation.js?v=1"></script>
-  <script defer src="game.js?v=10"></script>
+  <script defer src="game.js?v=11"></script>
 </head>
 <body>
   <header class="top">
@@ -26,7 +26,7 @@
     <div class="intro">
       <p class="eyebrow">4M3 SPIELE</p>
       <h1>Vier<span>4M3</span></h1>
-      <p>Bring vier Steine in eine Reihe.</p>
+      <p id="line-goal">Bring 4 Steine in eine Reihe.</p>
     </div>
     <section class="game" aria-label="Vier4M3 spielen">
       <div class="controls">
@@ -36,12 +36,21 @@
         </div>
         <div class="game-actions"><button type="button" id="undo" aria-haspopup="dialog" disabled>Letzten Zug zurück</button><button type="button" class="reset" id="reset">Neues Spiel</button></div>
       </div>
-      <label class="level" for="variant">Spielvariante
-        <select id="variant">
-          <option value="classic">Klassisch</option>
-          <option value="rotate">Mit Drehung</option>
-        </select>
-      </label>
+      <div class="rotation-options">
+        <label class="level" for="variant">Spielvariante
+          <select id="variant">
+            <option value="classic">Klassisch</option>
+            <option value="rotate">Mit Drehung</option>
+          </select>
+        </label>
+        <label class="level" for="line-target">Zum Sieg
+          <select id="line-target">
+            <option value="3">3 in einer Reihe</option>
+            <option value="4" selected>4 in einer Reihe</option>
+            <option value="5">5 in einer Reihe</option>
+          </select>
+        </label>
+      </div>
       <div id="rotation-options" class="rotation-options" hidden>
         <label class="level" for="rotate-angle">Drehwinkel
           <select id="rotate-angle"><option value="180" selected>180°</option><option value="90">90°</option></select>

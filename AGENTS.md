@@ -19,3 +19,5 @@
 - Beim Reihenräumen bleibt zunächst der unveränderte volle Brettzustand sichtbar und nur die wirklich gefüllten Reihen sind markiert. Erst „Reihe räumen“ bestätigt Schwerkraft und Punkte; bis dahin keine weiteren Würfe, Computerzüge oder Rotation. Rücknahme und Neustart dürfen aus der Wartestufe zurückführen.
 
 - 90° tauscht Spalten und Reihen, 180° behält beides. Bestehende Steine durch Koordinatenrotation und Schwerkraft erhalten, nie dafür resetten. Optional drehen statt werfen verbraucht eine Spieleraktion, ohne einen Stein hinzuzufügen. Der klassische Modus und die optimierte Pflichtdrehung bei 180° behalten ihre ursprüngliche KI. Neue Fälle durchsuchen vollständige Aktionen und bestätigen die gewählte Computer-Drehrichtung sichtbar.
+
+- Ziel einer Partie sind genau die angebotenen 3, 4 oder 5 in einer Reihe, Standard 4; längere Reihen zählen mit. Das Brett startet unabhängig davon mit 7 × 6. Nur Ziel 4 nutzt die auf vier passende Bitboard-KI. Bei Ziel 5 dürfen volle Reihen Vierergruppen enthalten, die beim Räumen 32 Punkte geben.
