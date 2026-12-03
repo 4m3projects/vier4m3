@@ -158,13 +158,61 @@
     const [yaw,pitch]=viewDirections[direction];
     setView(camera.yaw+yaw,camera.pitch+pitch);
   }
+  let holdingArrow=null, ignoredArrowClick=null;
+  function stopArrow(event){
+    const held=holdingArrow;
+    if(!held || (event && "pointerId" in event && event.pointerId!==held.id))return;
+    if(held.repeated || !event || event.type!=="pointerup") ignoredArrowClick=held.button;
+    holdingArrow=null;
+    clearTimeout(held.timer);
+    cancelAnimationFrame(held.frame);
+  }
+  function bindArrow(name){
+    const button=$("cube-view-"+name);
+    button.addEventListener("pointerdown",event=>{
+      if(!event.isPrimary||event.button!==0)return;
+      stopArrow();
+      ignoredArrowClick=null;
+      const held={id:event.pointerId,button,repeated:false,frame:0,timer:0,last:0};
+      holdingArrow=held;
+      button.setPointerCapture?.(event.pointerId);
+      held.timer=setTimeout(()=>{
+        if(holdingArrow!==held)return;
+        held.repeated=true;
+        const [yaw,pitch]=viewDirections[name];
+        held.last=performance.now();
+        function animate(now){
+          if(holdingArrow!==held)return;
+          const dt=Math.max(0,Math.min(.045,(now-held.last)/1000));
+          held.last=now;
+          setView(camera.yaw+Math.sign(yaw)*1.8*dt,camera.pitch+Math.sign(pitch)*1.1*dt);
+          held.frame=requestAnimationFrame(animate);
+        }
+        held.frame=requestAnimationFrame(animate);
+      },260);
+    });
+    button.addEventListener("lostpointercapture",stopArrow);
+    button.addEventListener("contextmenu",event=>event.preventDefault());
+    button.addEventListener("click",event=>{
+      if(ignoredArrowClick===button&&(event.detail>0||event.pointerType)){
+        ignoredArrowClick=null;
+        return;
+      }
+      viewChange(name);
+    });
+  }
+  window.addEventListener("pointerup",stopArrow,true);
+  window.addEventListener("pointercancel",stopArrow,true);
+  window.addEventListener("blur",()=>stopArrow());
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)stopArrow();});
   function resetView(){
+    stopArrow();
     const drag=camera.drag;
     camera.drag=null;stage.classList.remove("dragging");
     if(drag&&svg.hasPointerCapture(drag.id))svg.releasePointerCapture(drag.id);
     setView(startView.yaw,startView.pitch);
   }
-  for(const name of Object.keys(viewDirections)) $("cube-view-"+name).addEventListener("click",()=>viewChange(name));
+  for(const name of Object.keys(viewDirections)) bindArrow(name);
   $("cube-orbit").addEventListener("keydown",event=>{
     if(event.target.id!=="cube-orbit")return;
     if(event.key==="Home"){event.preventDefault();resetView();return;}
