@@ -38,7 +38,7 @@
     return action==="W"||action==="X"?state.actor:phasePlayer??state.turn;
   }
 
-  function mount({kind, current, onEnable, onChange, onLeave, apply, t}) {
+  function mount({kind, current, onEnable, onChange, onLeave, exitFullScreen, apply, t}) {
     const get = id => document.getElementById("friend-"+id);
     const panel = get("panel"), toggle = get("toggle"), out = get("out"), input = get("in");
     const status = get("status"), desc = get("move"), copy = get("copy");
@@ -63,6 +63,8 @@
       toggle.setAttribute("aria-pressed",String(Boolean(seat)));
       toggle.textContent=seat?t("Codespiel beenden","Leave code match"):t("Gemeinsam spielen","Play together");
       toggle.setAttribute("aria-expanded",String(choosing));
+      get("share").hidden=!seat;
+      get("share").textContent=t("Partielink teilen","Share match link");
       get("roles").hidden=!choosing;
       get("roles").setAttribute("aria-label",t("Eigene Spielerrolle","Your player role"));
       get("pick-one").textContent=t("Ich bin Spieler 1","I’m Player 1");
@@ -72,8 +74,8 @@
       panel.setAttribute("aria-label",t("Zugcodes","Move codes"));
       const cubeHelp=get("cube-help");
       if(cubeHelp)cubeHelp.textContent=t(
-        "Wähle unter „Gemeinsam spielen“ deine Rolle und teile den Partielink. Dein Gegenüber erhält die andere Rolle. Nur wer am Zug ist, kann eine Kugel einwerfen. Wenn du z. B. A1 spielst, schickst du „Dein Zugcode“; die andere Person trägt ihn unten ein. Kippen und Räumen haben eigene Codes. Ein gesprochenes A1 prüft nicht, ob ihr denselben Stand habt.",
-        "Choose your role under ‘Play together’ and send the match link. Your friend gets the other role. Only the player whose turn it is can drop a ball. If you play A1, send ‘Your move code’ for your friend to enter below. Tilting and clearing have their own codes. A spoken A1 does not check that your positions match."
+        "Wähle unter „Gemeinsam spielen“ deine Rolle und tippe auf „Partielink teilen“. In der Spielansicht bleiben Würfel und Zugcodes; „Codespiel beenden“ bringt die normalen Bedienelemente zurück. Dein Gegenüber erhält die andere Rolle. Nur wer am Zug ist, kann eine Kugel einwerfen. Wenn du z. B. A1 spielst, schickst du „Dein Zugcode“; die andere Person trägt ihn unten ein. Kippen und Räumen haben eigene Codes. Ein gesprochenes A1 prüft nicht, ob ihr denselben Stand habt.",
+        "Choose your role under ‘Play together’ and select ‘Share match link’. The match view keeps the cube and move codes visible. ‘Leave code match’ brings back the standard controls. Your friend gets the other role. Only the player whose turn it is can drop a ball. If you play A1, send ‘Your move code’ for your friend to enter below. Tilting and clearing have their own codes. A spoken A1 does not check that your positions match."
       );
       get("out-label").textContent=t("Dein Zugcode","Your move code");
       get("in-label").textContent=t("Code eintragen","Enter code");
@@ -108,6 +110,9 @@
     }
     function set(value) {
       seat=value===1||value===2?value:0;
+      const root=document.documentElement;
+      if(seat&&root.classList.contains("focus-mode"))exitFullScreen();
+      root.classList.toggle("code-match",Boolean(seat));
       choosing=false;
       reset();
     }
@@ -122,6 +127,8 @@
           try{history.replaceState(null,"",url);}catch{}
         }
         onLeave();
+        window.scrollTo({top:0,behavior:"instant"});
+        toggle.focus({preventScroll:true});
       }else{
         choosing=!choosing;
         render();
@@ -134,6 +141,7 @@
         onEnable();
         set(player);
         onChange();
+        window.scrollTo({top:0,behavior:"instant"});
         toggle.focus({preventScroll:true});
       });
     }

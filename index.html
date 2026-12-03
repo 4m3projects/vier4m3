@@ -7,15 +7,15 @@
   <meta name="theme-color" content="#172844">
   <title>Vier4M3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=19">
   <script defer src="rules.js?v=8"></script>
   <script defer src="rotation.js?v=1"></script>
   <script defer src="share-state.js?v=2"></script>
   <script defer src="focus-actions.js?v=2"></script>
   <script defer src="language.js?v=2"></script>
   <script defer src="sound.js?v=3"></script>
-  <script defer src="friend-codes.js?v=2"></script>
-  <script defer src="game.js?v=22"></script>
+  <script defer src="friend-codes.js?v=3"></script>
+  <script defer src="game.js?v=23"></script>
 </head>
 <body>
   <header class="top">
@@ -45,6 +45,7 @@
           <button type="button" id="mode-local" aria-pressed="false">Zu zweit</button>
           <button type="button" id="friend-toggle" aria-pressed="false" aria-controls="friend-roles friend-panel" aria-expanded="false">Gemeinsam spielen</button>
         </div>
+        <button type="button" class="friend-share" id="friend-share" hidden>Partielink teilen</button>
         <div class="modes" id="friend-roles" role="group" aria-label="Eigene Spielerrolle" hidden>
           <button type="button" id="friend-pick-one">Ich bin Spieler 1</button>
           <button type="button" id="friend-pick-two">Ich bin Spieler 2</button>

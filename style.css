@@ -160,3 +160,17 @@ html:has(.friend-panel:not([hidden])){scroll-padding-bottom:calc(var(--friend-do
 @media(max-width:370px){.friend-inner{gap:.15rem .38rem}.friend-field input,.friend-field button{padding-inline:.26rem}}
 #friend-out{font:650 .76rem ui-monospace,monospace}
 #friend-out::placeholder{font-family:system-ui,sans-serif}
+
+/* Dedicated view for a two-device match; the fullscreen game layout stays independent. */
+.friend-share[hidden]{display:none}
+.code-match :is(.top,.intro,.game-view-switch,.dock,#cube-shared-note,
+  .game-actions,.controls > .reset,.modes > :not(#friend-toggle),
+  .rotation-options,.game > .row-toggle,.rows-options,#starter-wrap,#level-wrap,
+  .cube-options,.cube-variant-options,.cube-rule-toggles,.cube-grid-setting){display:none}
+.code-match main{padding-block-start:calc(.45rem + env(safe-area-inset-top))}
+.code-match .controls{justify-content:space-between;margin-block-end:.35rem}
+.code-match #friend-toggle{color:var(--ink);background:var(--surface);border-color:var(--line)}
+.code-match .friend-share{color:var(--accent);border-color:var(--accent)}
+.code-match .friend-panel{bottom:0;padding-bottom:env(safe-area-inset-bottom)}
+.code-match body:has(.friend-panel:not([hidden])){padding-bottom:calc(var(--friend-height,9rem) + .55rem)}
+html.code-match:has(.friend-panel:not([hidden])){scroll-padding-bottom:calc(var(--friend-height,9rem) + .5rem)}
