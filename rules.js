@@ -13,6 +13,7 @@ const VierRules = (() => {
       rows, columns, target,
       variant: variant === "rotate" ? "rotate" : "classic", orientation: 0,
       angle:options.angle===90?90:180, rotationPolicy:options.rotationPolicy==="optional"?"optional":"required",
+      manualVictory:options.manualVictory===true, actor:0,
       clearRows:clearRows===true, scores:[0,0], stones:0, finishReason:null,
       pointLimit:clearRows===true && options.points!==false ? (Number.isInteger(options.goal) && options.goal>=1 && options.goal<=9999 ? options.goal : 300) : null,
       board: Array.from({ length: rows }, () => Array(columns).fill(0)),
@@ -145,9 +146,9 @@ const VierRules = (() => {
     const board = state.board.slice();
     board[row] = board[row].slice();
     board[row][col] = state.turn;
-    let dropped = { ...state, board, moves: state.moves + 1, stones:(state.clearRows||advancedRotation(state)?state.stones:state.moves)+1, last:[row,col] };
+    let dropped = { ...state, board, moves: state.moves + 1, actor:state.turn, stones:(state.clearRows||advancedRotation(state)?state.stones:state.moves)+1, last:[row,col] };
     const nextTurn=3-state.turn;
-    const immediate=lineAt(dropped,row,col,state.turn);
+    const immediate=state.manualVictory?[]:lineAt(dropped,row,col,state.turn);
     if(immediate.length){
       const settled={ ...dropped, winner:state.turn, winning:immediate, turn:nextTurn, finishReason:"drop" };
       return { dropped:settled, settled, rotated:false };
@@ -157,7 +158,7 @@ const VierRules = (() => {
       const clear=clearFullRows(dropped);
       if(clear.event) beforeClearState=dropped;
       dropped=clear.state;beforeClear=clear.event;
-      const winner=beforeClear&&(terminalLines(dropped,"clear")||terminalPoints(dropped));
+      const winner=beforeClear&&((!state.manualVictory&&terminalLines(dropped,"clear"))||terminalPoints(dropped));
       if(winner) {
         const settled={...winner,turn:nextTurn};
         return { dropped:settled, settled, rotated:false, beforeClear, beforeClearState };
@@ -177,15 +178,15 @@ const VierRules = (() => {
 
   function rotationResult(dropped,direction,nextTurn,metadata={}) {
     let rotated=rotateAndSettle(dropped,direction);
-    const outcome=terminalLines(rotated,"rotate");
-    const result={dropped,rotated:true,direction,...metadata};
+    const outcome=dropped.manualVictory?null:terminalLines(rotated,"rotate");
+    const result={dropped,rotated:true,direction,rotatedState:rotated,...metadata};
     if(outcome)return {...result,settled:{...outcome,turn:nextTurn}};
     let afterClear=null,afterClearState=null;
     if(dropped.clearRows){
       const clear=clearFullRows(rotated);
       if(clear.event)afterClearState=rotated;
       rotated=clear.state;afterClear=clear.event;
-      const winner=afterClear&&(terminalLines(rotated,"rotate-clear")||terminalPoints(rotated));
+      const winner=afterClear&&((!dropped.manualVictory&&terminalLines(rotated,"rotate-clear"))||terminalPoints(rotated));
       if(winner)return {...result,settled:{...winner,turn:nextTurn},afterClear,afterClearState};
     }
     const full=rotated.stones===rotated.rows*rotated.columns;
@@ -195,7 +196,7 @@ const VierRules = (() => {
 
   function prepareRotation(state,direction){
     if(state.variant!=="rotate"||state.rotationPolicy!=="optional"||state.winner||state.draws||!rotationDirections(state).includes(direction))return null;
-    const dropped={...state,moves:state.moves+1,last:null};
+    const dropped={...state,moves:state.moves+1,actor:state.turn,last:null};
     return {...rotationResult(dropped,direction,3-state.turn),rotationOnly:true};
   }
 
@@ -203,6 +204,30 @@ const VierRules = (() => {
     if(action?.type==="drop")return prepare(state,action.col,action.direction);
     if(action?.type==="rotate")return prepareRotation(state,action.direction);
     return null;
+  }
+
+  function claimVictory(state,player) {
+    if(!state.manualVictory||state.winner||(state.draws&&state.drawReason!=="full")||
+       (player!==1&&player!==2)||state.actor!==player)return null;
+    const winning=winningCells(state,player);
+    if(!winning.length)return null;
+    return {...state,winner:player,winning,draws:false,drawReason:null,finishReason:"claim"};
+  }
+
+  // Search models a competent player noticing and claiming their OWN line
+  // on any publicly visible board snapshot, never adjudicates actual games.
+  function searchAction(state,action) {
+    const move=prepareAction(state,action);
+    if(!move)return null;
+    if(!state.manualVictory)return move.settled;
+    const {settled,beforeClearState,dropped,rotatedState}=move;
+    for(const phase of [beforeClearState,move.rotationOnly?null:dropped,rotatedState,settled]) {
+      if(!phase)continue;
+      if(phase.winner)return phase;
+      const won=claimVictory(phase,state.turn);
+      if(won)return won;
+    }
+    return settled;
   }
 
   function play(state, col) {
@@ -395,7 +420,7 @@ const VierRules = (() => {
       const nextMoves=[];
       let best=-Infinity,choice=null,gifts=0;
       for(const action of options){
-        const next=prepareAction(state,action)?.settled;
+        const next=searchAction(state,action);
         if(!next)continue;
         if(next.winner===state.turn){if(atRoot)rootChoice=action;return WIN-ply-1;}
         if(next.winner)gifts++;
@@ -546,6 +571,7 @@ const VierRules = (() => {
     return choice;
   }
 
-  return { CLASSIC, create, landing, play, prepare, computer, deepComputer, createClearSearch, createActionSearch, prepareAction, rotationDirections, advancedRotation, actions, isStrategic, randomMove };
+  return { CLASSIC, create, landing, play, prepare, computer, deepComputer, createClearSearch, createActionSearch, prepareAction, claimVictory, searchAction, rotationDirections, advancedRotation, actions, isStrategic, randomMove };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = VierRules;
+

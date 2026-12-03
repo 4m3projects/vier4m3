@@ -1,10 +1,10 @@
 (function(root) {
   "use strict";
   if (!root.VierCube && typeof importScripts==="function") {
-    importScripts("./cube-rules.js?v=1");
+    importScripts("./cube-rules.js?v=2");
   }
   const api=typeof module!=="undefined" && module.exports ? require("./cube-rules.js") : root.VierCube;
-  const {geometry,index,landing,legalActions,play,countThreats}=api;
+  const {geometry,index,landing,legalActions,play,claim,finishBoard,countThreats}=api;
   const MATE=1_000_000;
   const weights=[0,3,18,95,480,2500];
   const clock=()=>typeof performance!=="undefined" ? performance.now() : Date.now();
@@ -43,7 +43,8 @@
     const player=state.turn, result=[];
     for (const action of actions) {
       if (check) check();
-      const next=play(state,action);
+      const moved=play(state,action);
+      const next=state.manualWin ? finishBoard(claim(moved,player)) : moved;
       if (next.winner===player) return [{action,next,win:true,rank:MATE}];
       if (next.winner) result.push({action,next,rank:-MATE});
       else if (next.draw) result.push({action,next,rank:0});

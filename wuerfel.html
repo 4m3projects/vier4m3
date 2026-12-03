@@ -8,10 +8,10 @@
   <title>Vier4M3 · Würfel</title>
   <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css?v=9">
-  <link rel="stylesheet" href="cube.css?v=1">
-  <script defer src="cube-rules.js?v=1"></script>
-  <script defer src="cube-computer.js?v=1"></script>
-  <script defer src="cube.js?v=1"></script>
+  <link rel="stylesheet" href="cube.css?v=2">
+  <script defer src="cube-rules.js?v=2"></script>
+  <script defer src="cube-computer.js?v=2"></script>
+  <script defer src="cube.js?v=2"></script>
 </head>
 <body class="cube-page">
   <header class="top">
@@ -58,20 +58,30 @@
           <select id="cube-level"><option value="1">1 · Zufall</option><option value="2">2 · Leicht</option><option value="3" selected>3 · Mittel</option><option value="4">4 · Schwer</option><option value="5">5 · Stärkster Zug</option></select>
         </label>
       </div>
+      <label class="cube-manual-toggle">
+        <input type="checkbox" id="cube-manual-win"> Sieg selbst ansagen
+      </label>
       <div class="turn-info cube-turn">
         <span id="cube-marker" class="marker p1" aria-hidden="true"></span>
         <p id="cube-status" role="status" aria-live="polite" aria-atomic="true">Du bist dran.</p>
         <span id="cube-count" aria-hidden="true">0 / 64</span>
       </div>
+      <div class="cube-claim-actions" id="cube-claim-actions" hidden>
+        <button type="button" id="cube-claim">Sieg ansagen</button>
+        <button type="button" id="cube-pass-turn" hidden>Computer spielen lassen</button>
+        <span id="cube-claim-feedback" role="status"></span>
+      </div>
       <div class="cube-layout">
         <div class="cube-visual">
           <div class="cube-stage" id="cube-stage">
             <svg id="cube-view" class="cube-view" viewBox="0 0 640 456" aria-hidden="true"></svg>
-            <div class="cube-view-actions" role="group" aria-label="Ansicht seitlich drehen">
+            <div class="cube-view-actions" id="cube-orbit" tabindex="0" role="group" aria-label="Würfelansicht drehen; Pfeiltasten zum Drehen, Pos1 zum Zurücksetzen">
               <button type="button" id="cube-view-left" aria-label="Ansicht nach links drehen" title="Ansicht nach links drehen">↶</button>
+              <button type="button" id="cube-view-up" aria-label="Würfel von weiter oben ansehen" title="Würfel von weiter oben ansehen">↑</button>
+              <button type="button" id="cube-view-down" aria-label="Würfel von weiter unten ansehen" title="Würfel von weiter unten ansehen">↓</button>
               <button type="button" id="cube-view-right" aria-label="Ansicht nach rechts drehen" title="Ansicht nach rechts drehen">↷</button>
             </div>
-            <span class="cube-view-note">Seitlich ziehen · nur die Ansicht</span>
+            <span class="cube-view-note">Ziehen · nur die Ansicht</span>
           </div>
           <div id="cube-tilts" class="cube-tilts" role="group" aria-label="Würfel kippen" hidden>
             <strong id="cube-tilt-label">Statt einzuwerfen: Würfel kippen</strong><button type="button" id="cube-tilt-confirm" hidden>Kippen bestätigen</button>
@@ -117,8 +127,10 @@
         <li>Bring deine Kugeln aneinander angrenzend in eine gerade Reihe. Waagerechte, senkrechte, Ebenen- und Raumdiagonalen zählen.</li>
       </ol>
       <h3>Ansicht und Kippen</h3>
-      <p>Ziehe das Würfelbild seitlich oder tippe auf ↶ und ↷. Das bewegt nur die Ansicht. Mit „Ebene ansehen“ hebst du eine waagerechte Schicht hervor.</p>
-      <p>In der Kippvariante kannst du anstelle eines Wurfs den Würfel um 90° kippen. Danach fallen die Kugeln neu. Auch die andere Farbe kann dadurch gewinnen; entstehen für beide Farben Reihen, ist es unentschieden.</p>
+      <p>Ziehe das Würfelbild in eine beliebige Richtung, um es von anderen Seiten zu sehen. Du kannst auch die vier Pfeile antippen oder die Pfeiltasten benutzen, wenn die Gruppe „Würfelansicht drehen“ den Fokus hat. Pos1 setzt die Ansicht zurück. Nach jedem Zug kehrt sie automatisch in die Ausgangslage zurück. Die Kugeln bleiben dabei an ihrem Platz. Mit „Ebene ansehen“ hebst du eine waagerechte Schicht hervor.</p>
+      <p>In der Kippvariante kannst du anstelle eines Wurfs den Würfel um 90° kippen. Danach fallen die Kugeln neu. Bei automatischer Siegprüfung kann auch die andere Farbe dadurch gewinnen. Entstehen für beide Farben Reihen, ist es dann unentschieden.</p>
+      <h3>Sieg selbst ansagen</h3>
+      <p>Ist die Option eingeschaltet, zeigt das Spiel keine fertige Reihe an. Sobald du geworfen oder gekippt hast, kannst du mit „Sieg ansagen“ prüfen, ob du eine eigene passende Reihe hast. Sobald jemand den nächsten gültigen Zug macht, ist diese Gelegenheit vorbei. Gegen den Computer gibst du den Zug mit „Computer spielen lassen“ frei. Der Computer kann seinen eigenen Sieg ebenfalls ansagen.</p>
       <h3>Computer und Verlauf</h3>
       <p>Gegen den Computer gibt es fünf Schwierigkeitsstufen. Das Spiel läuft ohne Anmeldung im Browser. Unter der Partie kannst du Züge zurücknehmen und wieder vorholen.</p>
     </div>

@@ -19,12 +19,15 @@
   let level=int(src.level,1,5,3);
   let starter=src.starter===2?2:1;
   let variant=src.variant==="tilt"?"tilt":"classic";
+  let manualWin=src.manualWin===true;
   let palette=Object.hasOwn(palettes,read(paletteKey))?read(paletteKey):"mint";
   el.dataset.palette=palette;
-  function saveOptions(){save(optionsKey,JSON.stringify({size,target,mode,level,starter,variant}));}
-  function newState(){return rules.create({size,target,variant,starter:mode==="cpu"?starter:1});}
-  const camera={yaw:-0.58,layer:-1,selected:null,animation:0,drag:null};
+  function saveOptions(){save(optionsKey,JSON.stringify({size,target,mode,level,starter,variant,manualWin}));}
+  function newState(){return rules.create({size,target,variant,manualWin,starter:mode==="cpu"?starter:1});}
+  const startView={yaw:-0.58,pitch:Math.PI/6};
+  const camera={...startView,layer:-1,selected:null,animation:0,drag:null};
   let state=newState(), history=[], future=[], worker=null, clock=0, deadline=0, serial=0, pendingTilt=null;
+  let cpuWait=false, claimFeedback="";
   const tiltNames={left:"links",right:"rechts",forward:"vorn",back:"hinten"};
   const chooseGrid=$("cube-drop-grid");
   const layer=$("cube-layer");
@@ -34,6 +37,9 @@
   let drawnSize=0;
   let workerBlob="";
   function cpuTurn(){return mode==="cpu"&&state.turn===2&&!state.winner&&!state.draw;}
+  function fullBoard(){return manualWin&&state.board.every(Boolean)&&!state.winner&&!state.draw;}
+  function canClaim(){return manualWin&&!state.winner&&!state.draw&&!!state.last&&
+    (mode==="local" || (state.last.player===1&&cpuWait));}
   function spaceName(x,z){return String.fromCharCode(65+x)+(z+1);}
   function cellAt(s,x,y,z){return rules.at(s,x,y,z);}
   function spot(x,z){let y=0;while(y<size&&cellAt(state,x,y,z))y++;return y;}
@@ -42,16 +48,19 @@
   function projection(){
     const n=state.size;
     const c=Math.cos(camera.yaw),s=Math.sin(camera.yaw);
+    const pitchCos=Math.cos(camera.pitch),pitchSin=Math.sin(camera.pitch);
     const center=(n-1)/2;
     const scale=241/n;
     return (p)=>{
       const x=p.x-center,y=p.y-center,z=p.z-center;
       const depth=x*s+z*c, horizontal=x*c-z*s;
-      return {x:320+scale*horizontal,y:215+scale*(-y*.866+depth*.5),depth:depth*.866+y*.5};
+      return {x:320+scale*horizontal,y:215+scale*(-y*pitchCos+depth*pitchSin),depth:depth*pitchCos+y*pitchSin};
     };
   }
   function draw(){
     camera.animation=0;
+    stage.dataset.yaw=camera.yaw.toFixed(5);
+    stage.dataset.pitch=camera.pitch.toFixed(5);
     const n=state.size, map=projection(), low=-0.5,high=n-.5;
     const rounded=n=>Number(n.toFixed(2));
     const xy=p=>`${rounded(p.x)},${rounded(p.y)}`;
@@ -128,25 +137,43 @@
       </radialGradient></defs>${network.join("")}${stones.join("")}${frame.front}${tags.join("")}`;
   }
   function queueDraw(){if(!camera.animation)camera.animation=requestAnimationFrame(draw);}
-  function viewChange(d){camera.yaw+=d;queueDraw();}
-  $("cube-view-left").addEventListener("click",()=>viewChange(-Math.PI/7));
-  $("cube-view-right").addEventListener("click",()=>viewChange(Math.PI/7));
+  const viewDirections={left:[-Math.PI/7,0],right:[Math.PI/7,0],up:[0,Math.PI/12],down:[0,-Math.PI/12]};
+  function setView(yaw,pitch){
+    camera.yaw=yaw;
+    camera.pitch=Math.max(-Math.PI*.475,Math.min(Math.PI*.475,pitch));
+    queueDraw();
+  }
+  function viewChange(direction){
+    const [yaw,pitch]=viewDirections[direction];
+    setView(camera.yaw+yaw,camera.pitch+pitch);
+  }
+  function resetView(){
+    const drag=camera.drag;
+    camera.drag=null;stage.classList.remove("dragging");
+    if(drag&&svg.hasPointerCapture(drag.id))svg.releasePointerCapture(drag.id);
+    setView(startView.yaw,startView.pitch);
+  }
+  for(const name of Object.keys(viewDirections)) $("cube-view-"+name).addEventListener("click",()=>viewChange(name));
+  $("cube-orbit").addEventListener("keydown",event=>{
+    if(event.target.id!=="cube-orbit")return;
+    if(event.key==="Home"){event.preventDefault();resetView();return;}
+    const direction={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"up",ArrowDown:"down"}[event.key];
+    if(direction){event.preventDefault();viewChange(direction);}
+  });
   svg.addEventListener("pointerdown",e=>{
     if(!e.isPrimary||e.button!==0)return;
-    camera.drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:camera.yaw,moves:false};
+    camera.drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:camera.yaw,pitch:camera.pitch,moves:false};
   });
   svg.addEventListener("pointermove",e=>{
     const d=camera.drag;
     if(d?.id!==e.pointerId)return;
     const dx=e.clientX-d.x,dy=e.clientY-d.y;
     if(!d.moves){
-      if(Math.abs(dy)>7&&Math.abs(dy)>Math.abs(dx)){camera.drag=null;return;}
-      if(Math.abs(dx)<5)return;
+      if(Math.hypot(dx,dy)<5)return;
       d.moves=true;stage.classList.add("dragging");
       if(!svg.hasPointerCapture(e.pointerId))svg.setPointerCapture(e.pointerId);
     }
-    camera.yaw=d.yaw+dx*.012;
-    queueDraw();
+    setView(d.yaw+dx*.012,d.pitch+dy*.013);
   });
   function dragEnd(e){if(camera.drag?.id===e.pointerId){camera.drag=null;stage.classList.remove("dragging");}}
   for(const name of ["pointerup","pointercancel","lostpointercapture","pointerleave"]) svg.addEventListener(name,e=>{
@@ -184,12 +211,14 @@
   layer.addEventListener("change",()=>{camera.layer=layer.value==="all"?-1:Number(layer.value);render();});
   function render(){
     grid();
-    const blocked=cpuTurn()||!!state.winner||state.draw;
+    const blocked=cpuTurn()||!!state.winner||state.draw||fullBoard();
     const count=state.board.reduce((n,p)=>p?n+1:n,0);
     const last=state.last;
     let message;
     if(state.winner)message=mode==="cpu"?(state.winner===1?"Du gewinnst!":"Der Computer gewinnt."):`${palettes[palette][state.winner-1]} gewinnt!`;
     else if(state.draw)message="Unentschieden.";
+    else if(fullBoard())message="Der Würfel ist voll.";
+    else if(cpuWait)message="Dein Zug ist fertig.";
     else if(pendingTilt)message=`Der Computer möchte nach ${tiltNames[pendingTilt.direction]} kippen.`;
     else if(mode==="cpu")message=state.turn===1?"Du bist dran.":"Der Computer ist dran …";
     else message=`${palettes[palette][state.turn-1]} ist am Zug.`;
@@ -200,6 +229,10 @@
     }
     const live=$("cube-status");
     if(live.textContent!==message)live.textContent=message;
+    $("cube-claim-actions").hidden=!canClaim();
+    $("cube-pass-turn").hidden=!(canClaim()&&(cpuWait||fullBoard()));
+    $("cube-pass-turn").textContent=fullBoard()?"Ohne Ansage beenden":"Computer spielen lassen";
+    $("cube-claim-feedback").textContent=claimFeedback;
     $("cube-count").textContent=count+" / "+state.board.length;
     $("cube-marker").className=`marker p${state.winner||state.turn}`;
     $("cube-marker").hidden=state.draw;
@@ -234,7 +267,7 @@
   }
   function schedule(){
     cancel();
-    if(!cpuTurn()||pendingTilt)return;
+    if(!cpuTurn()||pendingTilt||cpuWait||fullBoard())return;
     const snapshot=state, id=serial;
     clock=setTimeout(()=>{
       if(id!==serial)return;
@@ -254,7 +287,7 @@
       }
       try {
         if(offline?.workerSource&&!workerBlob)workerBlob=URL.createObjectURL(new Blob([offline.workerSource],{type:"text/javascript"}));
-        worker=new Worker(workerBlob||"./cube-computer.js?v=1");
+        worker=new Worker(workerBlob||"./cube-computer.js?v=2");
         worker.onmessage=e=>{if(e.data.id===id)finish(e.data.action);};
         worker.onerror=fallback;
         worker.postMessage({state:snapshot,level,id});
@@ -262,17 +295,20 @@
       } catch {fallback();}
     },noMotion.matches?40:140);
   }
-  function available(){return !cpuTurn()&&!state.winner&&!state.draw;}
-  function snapshot(){return {state,pendingTilt};}
+  function available(){return !cpuTurn()&&!state.winner&&!state.draw&&!fullBoard();}
+  function snapshot(){return {state,pendingTilt,cpuWait,claimFeedback};}
   function restore(frame){
     cancel();
-    state=frame.state;pendingTilt=frame.pendingTilt;
+    if(state.turn!==frame.state.turn || state.turns!==frame.state.turns)resetView();
+    state=frame.state;pendingTilt=frame.pendingTilt;cpuWait=frame.cpuWait;claimFeedback=frame.claimFeedback;
     render();schedule();
   }
   function commit(action){
     const next=rules.play(state,action);
     if(!next||next===state)return false;
-    state=next;pendingTilt=null;
+    resetView();
+    state=manualWin ? rules.finishBoard(rules.claim(next,2)) : next;
+    pendingTilt=null;claimFeedback="";
     render();schedule();
     return true;
   }
@@ -280,24 +316,47 @@
     if(!available())return;
     const before=snapshot(), next=rules.play(state,action);
     if(!next||next===state)return;
-    history.push(before);future=[];state=next;
+    resetView();
+    history.push(before);future=[];state=next;claimFeedback="";
+    cpuWait=manualWin&&mode==="cpu";
     render();schedule();
   }
+  $("cube-claim").addEventListener("click",()=>{
+    if(!canClaim())return;
+    const next=rules.claim(state,state.last.player);
+    if(next===state){
+      claimFeedback="Keine eigene passende Reihe.";
+      render();
+      return;
+    }
+    history.push(snapshot());future=[];state=next;cpuWait=false;claimFeedback="";
+    render();schedule();
+  });
+  $("cube-pass-turn").addEventListener("click",()=>{
+    if(!canClaim())return;
+    if(fullBoard()){
+      history.push(snapshot());future=[];state=rules.finishBoard(state);
+    }else if(!cpuWait)return;
+    cpuWait=false;claimFeedback="";
+    render();schedule();
+  });
   for(const b of document.querySelectorAll("[data-tilt]"))b.addEventListener("click",()=>human({type:"tilt",direction:b.dataset.tilt}));
   $("cube-tilt-confirm").addEventListener("click",()=>{if(pendingTilt&&cpuTurn())commit(pendingTilt);});
   $("cube-undo").addEventListener("click",()=>{if(history.length){future.push(snapshot());restore(history.pop());}});
   $("cube-redo").addEventListener("click",()=>{if(future.length){history.push(snapshot());restore(future.pop());}});
   function syncOptions(){
     $("cube-size").value=String(size);$("cube-target").value=String(target);
+    $("cube-manual-win").checked=manualWin;
     $("cube-level").value=String(level);$("cube-starter").value=String(starter);$("cube-variant").value=variant;
   }
   function reset(){
-    cancel();pendingTilt=null;history=[];future=[];
-    camera.selected=null;state=newState();syncOptions();render();schedule();
+    cancel();pendingTilt=null;history=[];future=[];cpuWait=false;claimFeedback="";
+    camera.selected=null;resetView();state=newState();syncOptions();render();schedule();
   }
   $("cube-reset").addEventListener("click",reset);
   $("cube-size").addEventListener("change",e=>{size=Number(e.target.value);if(target>size)target=size;saveOptions();reset();});
   $("cube-target").addEventListener("change",e=>{target=Number(e.target.value);if(target>size)size=target;saveOptions();reset();});
+  $("cube-manual-win").addEventListener("change",e=>{manualWin=e.target.checked;saveOptions();reset();});
   $("cube-variant").addEventListener("change",e=>{variant=e.target.value;saveOptions();reset();});
   $("cube-starter").addEventListener("change",e=>{starter=Number(e.target.value);saveOptions();reset();});
   $("cube-level").addEventListener("change",e=>{level=Number(e.target.value);saveOptions();if(cpuTurn())schedule();});

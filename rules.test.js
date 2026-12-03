@@ -461,3 +461,64 @@ test("Ziel bleibt beim Formatwechsel erhalten; Suche nimmt die gewählte Gewinnl
     assert.equal(game.prepareAction(state,result.action).settled.winning.length,target);
   }
 });
+
+test("manual claims reveal nothing until the current actor finds their own line",()=>{
+  let state=game.create(undefined,"classic",false,{manualVictory:true});
+  for(const c of [0,1,0,1,0,1,0]){
+    state=game.play(state,c);
+    assert.deepEqual(state.winning,[]);
+    assert.equal(state.winner,0);
+  }
+  assert.equal(game.claimVictory(state,2),null);
+  const own=game.claimVictory(state,1);
+  assert.equal(own.finishReason,"claim");
+  assert.equal(own.winner,1);
+  assert.equal(own.winning.length,4);
+  const continued=game.play(state,1);
+  assert.equal(game.claimVictory(continued,1),null);
+  assert.equal(game.claimVictory(continued,2).winner,2);
+});
+test("manual claim before clearing expires if the winning row disappears; point goals remain automatic",()=>{
+  const reaches=opts=>[0,4,1,5,2,6].reduce((s,c)=>game.play(s,c),game.create(undefined,"classic",true,{manualVictory:true,...opts}));
+  const move=game.prepare(reaches({goal:300}),3);
+  assert.equal(move.beforeClear.count,1);
+  assert.equal(game.claimVictory(move.beforeClearState,1).winner,1);
+  assert.equal(game.claimVictory(move.settled,1),null);
+  assert.equal(move.settled.winner,0);
+  assert.deepEqual(move.settled.scores,[32,12]);
+  const points=game.prepare(reaches({goal:30}),3).settled;
+  assert.equal(points.winner,1);
+  assert.equal(points.finishReason,"points");
+  assert.deepEqual(points.winning,[]);
+});
+test("a manual declaration may refer to a still-visible line before or after a 180° rotation",()=>{
+  const base=()=>game.create(undefined,"rotate",false,{manualVictory:true});
+  const get=seq=>game.prepare(seq.slice(0,-1).reduce((s,c)=>game.play(s,c-1),base()),seq.at(-1)-1);
+  const early=get([3,7,4,1,5,1,2]);
+  assert.equal(early.rotated,true);
+  assert.equal(game.claimVictory(early.dropped,1).winner,1);
+  assert.equal(early.settled.winner,0);
+  const late=get([2,4,4,5,5,5,3]);
+  assert.equal(game.claimVictory(late.dropped,1),null);
+  assert.equal(game.claimVictory(late.settled,1).winner,1);
+});
+test("manual search only expects declarations from the actor and sees pre-clear chances",()=>{
+  const state=[0,4,1,5,2,6].reduce((s,c)=>game.play(s,c),game.create(undefined,"classic",true,{manualVictory:true,goal:300}));
+  const searched=game.searchAction(state,{type:"drop",col:3});
+  assert.equal(searched.winner,1);
+  assert.deepEqual(searched.scores,[0,0]);
+  assert.deepEqual(game.createActionSearch(state).at(1).action,{type:"drop",col:3});
+  const other=[0,1,0,1,0,2,0].reduce((s,c)=>game.play(s,c),game.create(undefined,"classic",false,{manualVictory:true}));
+  assert.equal(game.searchAction(other,{type:"drop",col:6}).winner,0);
+});
+test("a filled board retains the last valid claim before closure",()=>{
+  let state=game.create({rows:2,columns:3,target:2},"classic",false,{manualVictory:true});
+  for(const c of [0,1,0,1,2,2])state=game.play(state,c);
+  assert.equal(state.draws,true);
+  assert.equal(state.drawReason,"full");
+  assert.equal(game.claimVictory(state,1),null);
+  const win=game.claimVictory(state,2);
+  assert.equal(win.winner,2);
+  assert.equal(win.draws,false);
+});
+
