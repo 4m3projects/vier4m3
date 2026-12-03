@@ -188,3 +188,7 @@ html.three-active,html.fourme-full{scroll-padding-top:var(--fourme-head-space,64
 .fourme-auto-qr{display:flex;align-items:center;gap:.45rem;min-height:44px;width:fit-content;font-size:.81rem;cursor:pointer}
 .fourme-auto-qr input{width:1rem;height:1rem;margin:0;accent-color:var(--accent)}
 #three-code .fourme-auto-qr{min-height:44px;margin-block:-.16rem}
+
+#fourme-join-qr{display:inline-flex;align-items:center;min-height:44px;padding:.3rem .85rem;border:1px solid var(--line);border-radius:.55rem;background:var(--surface);color:var(--ink);font:inherit;font-weight:650}
+#fourme-join-qr:hover{text-decoration:underline}
+@media(max-width:480px){#fourme-join-qr{font-size:.84rem;padding-inline:.46rem}}
