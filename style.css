@@ -154,7 +154,7 @@ html:has(.friend-panel:not([hidden])){scroll-padding-bottom:calc(var(--friend-do
 .friend-field button{font-size:.77rem;font-weight:700}
 .friend-field button:disabled{opacity:.55}
 .friend-message{grid-column:1/-1;font-size:.76rem;color:var(--muted);margin:0;overflow-wrap:anywhere}
-.friend-message:empty{display:none}
+#friend-status{min-height:1.15rem}
 @media(max-width:370px){.friend-inner{gap:.15rem .38rem}.friend-field input,.friend-field button{padding-inline:.26rem}}
 #friend-out{font:650 .76rem ui-monospace,monospace}
 #friend-out::placeholder{font-family:system-ui,sans-serif}

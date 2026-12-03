@@ -73,6 +73,7 @@
       const next=last?.code??"";
       if(out.value!==next)out.value=next;
       desc.textContent=describe(last??incoming);
+      desc.hidden=!last&&!incoming;
       const busy=Boolean(current().busy);
       copy.disabled=!next||busy;
       get("submit").disabled=busy;
