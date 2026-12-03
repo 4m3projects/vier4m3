@@ -16,7 +16,7 @@ jobs:
       artifact: ${{ steps.pack.outputs.name }}
     steps:
       - uses: actions/checkout@v4
-      - run: node --test rules.test.js
+      - run: node --test rules.test.js scripts/build-offline.test.cjs
       - run: |
           node --check game.js
           node --check computer.js
@@ -30,6 +30,7 @@ jobs:
           mkdir -p public/docs
           cp index.html style.css theme.js rules.js rotation.js game.js computer.js public/
           cp -r docs/help public/docs/
+          node scripts/build-offline.cjs public/Vier4M3-offline.html
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:
