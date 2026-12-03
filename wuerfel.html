@@ -12,7 +12,7 @@
   <script defer src="cube-rules.js?v=3"></script>
   <script defer src="cube-computer.js?v=3"></script>
   <script defer src="share-state.js?v=2"></script>
-  <script defer src="cube.js?v=6"></script>
+  <script defer src="cube.js?v=7"></script>
 </head>
 <body class="cube-page">
   <header class="top">
@@ -161,7 +161,7 @@
       <h3>Sieg selbst ansagen</h3>
       <p>Ist die Option eingeschaltet, zeigt das Spiel keine fertige Reihe an. Sobald du geworfen oder gekippt hast, kannst du mit „Sieg ansagen“ prüfen, ob du eine eigene passende Reihe hast. Sobald jemand den nächsten gültigen Zug macht, ist diese Gelegenheit vorbei. Während des Räumens oder des Pflichtkippens gehört der Zug noch derselben Person. Gegen den Computer gibst du den Zug mit „Computer spielen lassen“ frei. Der Computer kann seinen eigenen Sieg ebenfalls ansagen.</p>
       <h3>Partie über einen Link weiterspielen</h3>
-      <p>Wähle unten „Teilen“ und kopiere den Link zur aktuellen Partie. Die andere Person öffnet den Link, spielt ihren Zug und sendet dir ihren neuen Partielink zurück. Das ist kein Live-Mehrspielermodus. Der Link enthält nur den aktuellen Spielstand und die Spielregeln, keinen Zugverlauf.</p>
+      <p>Wähle unten „Teilen“ und kopiere den Link zur aktuellen Partie. Die andere Person öffnet den Link, spielt ihren Zug und sendet dir ihren neuen Partielink zurück. Das ist kein Live-Mehrspielermodus. Die aktuelle Partie ist vorausgewählt. Der Partielink enthält Spielstand und Spielregeln, keinen Zugverlauf. Mit „Nur das Spiel teilen“ verschickst du den allgemeinen Link.</p>
       <h3>Computer und Verlauf</h3>
       <p>Gegen den Computer gibt es fünf Schwierigkeitsstufen. Das Spiel läuft ohne Anmeldung im Browser. Unter der Partie kannst du Züge zurücknehmen und wieder vorholen.</p>
     </div>
@@ -195,8 +195,8 @@
       <p>Per Nachricht weiterspielen: Schick den Partielink nach deinem Zug. Die andere Person spielt ihren Zug und schickt dir einen neuen Link zurück.</p>
       <fieldset id="cube-share-choice">
         <legend>Was möchtest du teilen?</legend>
-        <label><input type="radio" name="cube-share-kind" value="match" id="cube-share-match"> Aktuelle Partie</label>
-        <label><input type="radio" name="cube-share-kind" value="page" id="cube-share-page"> Nur die Spielseite</label>
+        <label><input type="radio" name="cube-share-kind" value="match" id="cube-share-match" checked> Aktuelle Partie</label>
+        <label><input type="radio" name="cube-share-kind" value="page" id="cube-share-page"> Nur das Spiel teilen</label>
       </fieldset>
       <p id="cube-share-hint"></p>
       <label for="cube-share-url">Link</label><input id="cube-share-url" type="url" readonly>
@@ -206,5 +206,6 @@
   </dialog>
 </body>
 </html>
+
 
 

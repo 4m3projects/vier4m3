@@ -15,7 +15,7 @@ Das Spiel ist eine eigenständige Umsetzung des Spielprinzips mit eigenen Texten
 
 Gegen den Computer kann bei „Wer beginnt?“ auch der Computer den ersten Stein einwerfen. Die Spielerfarben werden nicht vertauscht. Ein Computer-Eröffnungszug bleibt bei Rücknahme deines ersten Zuges erhalten.
 
-Die Offline-Datei enthält Oberfläche, Hilfetexte und Computerlogik. Sie lässt sich ohne Netz starten. Teilen verlinkt weiterhin die öffentliche Spielseite. Partieverlauf und Brett werden nicht zwischen Seitenaufrufen gespeichert.
+Die Offline-Datei enthält Oberfläche, Hilfetexte und Computerlogik. Sie lässt sich ohne Netz starten. „Teilen“ wählt in 2D und 3D standardmäßig die aktuelle Partie mit Spielstand und Spielregeln. Über „Nur das Spiel teilen“ gibt es weiterhin den allgemeinen Seitenlink. Auch Links aus der Offline-Datei führen zur öffentlichen Version. Partieverlauf und Brett werden nicht zwischen Seitenaufrufen gespeichert.
 
 ## 3D-Würfel
 
