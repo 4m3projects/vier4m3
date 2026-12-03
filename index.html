@@ -8,9 +8,9 @@
   <title>Vier4M3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css?v=4">
-  <script defer src="rules.js?v=3"></script>
+  <script defer src="rules.js?v=4"></script>
   <script defer src="rotation.js?v=1"></script>
-  <script defer src="game.js?v=6"></script>
+  <script defer src="game.js?v=7"></script>
 </head>
 <body>
   <header class="top">
@@ -62,6 +62,12 @@
           </div>
         </div>
       </details>
+      <label id="starter-wrap" class="level" for="starter">Wer beginnt?
+        <select id="starter">
+          <option value="human" selected>Ich beginne</option>
+          <option value="cpu">Computer beginnt</option>
+        </select>
+      </label>
       <label id="level-wrap" class="level" for="level">Schwierigkeit
         <select id="level">
           <option value="1">1 · Zufall</option>

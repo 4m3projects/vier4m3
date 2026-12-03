@@ -292,3 +292,22 @@ test("Abräum-KI verschenkt keine sofortige Punktniederlage, wenn es eine Altern
   assert.notEqual(choice,4);
   assert.ok(game.landing(state,choice)>=0);
 });
+
+test("Spielstart mit Farbe zwei bleibt in Klassik, Drehung und Abräumen regelkonform",()=>{
+  for(const clear of [false,true])for(const variant of ["classic","rotate"]){
+    const state=game.create(game.CLASSIC,variant,clear,{startingPlayer:2});
+    assert.equal(state.turn,2);
+    const opened=game.play(state,2);
+    assert.equal(opened.turn,1);
+    assert.equal(opened.board[5][variant==="rotate"?4:2],2);
+    assert.equal(opened.moves,1);
+    assert.equal(opened.winner,0);
+  }
+  assert.equal(game.create(game.CLASSIC,"classic",false,{startingPlayer:3}).turn,1);
+});
+test("Drehsuche erkennt den Startvorteil unabhängig von der Farbe",()=>{
+  const state=game.create(game.CLASSIC,"rotate",false,{startingPlayer:2});
+  const result=rotation.createSearch(state).at(6);
+  assert.ok(result.solved&&result.score>10000);
+  assert.ok(game.landing(state,result.col)>=0);
+});
