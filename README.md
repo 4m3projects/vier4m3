@@ -64,3 +64,5 @@ Die QR-Erzeugung (`qr-code.js`) ist eigener Browsercode ohne Bibliothek. Der ers
 „QR automatisch verwenden“ öffnet den Zug-QR nach dem Zug und den Scanner beim Warten auf andere Geräte. Nach dem ersten aktiven Kamerastart öffnet der Scanner die Kamera in diesem Tab direkt; eine Fotoauswahl wechselt zurück zum Fotomodus. Die Automatik ist standardmäßig aus und kann in der Zugleiste und in beiden QR-Dialogen ausgeschaltet werden.
 
 Auf der Spiel-Startseite öffnet „QR-Code“ neben 2D und 3D den Scanner für eine Einladung. Ein gültiger persönlicher Einladungslink öffnet die Partie im selben Tab. Die normale Handykamera kann denselben Link weiterhin öffnen.
+ 
+**Spielerprofil:** Unter Einstellungen → Mein Spielerprofil erreichst du das gemeinsame 4M3-Profil. Der Name wird bei einer neuen Partie für Platz 1 verwendet, wenn du dort keinen anderen Namen eingibst. Vier4m3 behält seine eigenen Steine und Kugeln.

@@ -28,7 +28,27 @@
     if(state&&R.isComputer(state.c,player))return t("Computer ","Computer ")+(player-state.c.count+state.c.cpu);
     return name||t("Spieler ","Player ")+player;
   }
-  function setupNames(){return setupSeats().map(p=>setupHumans().includes(p)?$("three-name-"+p).value.trim():"");}
+  const sharedProfileKey="4m3-player-profile-v1";
+  function sharedName(){
+    if(file||location.protocol==="file:")return "";
+    try{
+      const data=JSON.parse(localStorage.getItem(sharedProfileKey)??localStorage.getItem("4m3-schlag-profile-v1"));
+      if(typeof data?.name!=="string")return "";
+      return data.name.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,"").trim().slice(0,24).replace(/[\ud800-\udbff]$/,"").trim();
+    }catch{return "";}
+  }
+  function refreshProfile(){
+    const profile=sharedName(), f=$("three-name-1"), hint=$("fourme-profile-hint");
+    f.placeholder=profile;hint.hidden=!profile;
+    hint.textContent=t("Standard aus deinem Spielerprofil. Hier kannst du ihn für diese Partie ändern.","Default from your player profile. You can change it for this match.");
+    $("fourme-profile-settings").hidden=!!file||location.protocol==="file:";
+    $("fourme-profile-link").href=t("https://4m3projects.github.io/brettspiel4m3/spielerprofil.html?lang=de","https://4m3projects.github.io/brettspiel4m3/spielerprofil.html?lang=en");
+  }
+  function setupNames(useProfile=true){
+    return setupSeats().map(p=>setupHumans().includes(p)?$("three-name-"+p).value.trim()||(useProfile&&p===1?sharedName():""):"");
+  }
+  window.addEventListener("storage",e=>{if(e.key===sharedProfileKey)refreshProfile();});
+  window.addEventListener("pageshow",refreshProfile);
   function readArgs(){
     return [$("three-kind").value,Number($("three-size").value),Number($("three-target").value),$("three-rotation").value,
       Number($("three-angle").value),$("three-clear").value!=="off",$("three-clear").value==="points"?Number($("three-goal").value):0,$("three-manual").checked,$("three-palette").value,Number($("fourme-count").value),Number($("fourme-cpu").value),Number($("fourme-level").value)];
@@ -92,7 +112,7 @@
     document.title=cube?t("4M3 Würfel","4M3 Cube")+" | Vier4m3":"Vier4m3 | 4M3 Spiele";
   }
   function saveSetup(){
-    try{localStorage.setItem(storageKey,JSON.stringify({args:readArgs(),names:setupNames()}));}catch{}
+    try{localStorage.setItem(storageKey,JSON.stringify({args:readArgs(),names:setupNames(false)}));}catch{}
   }
   setup.addEventListener("change",e=>{
     if(e.target.id==="fourme-count"){
@@ -1406,6 +1426,7 @@
       if(n.hasAttribute("title"))n.title=label;
     }
     $("fourme-crumb-home").href=t("https://4m3projects.github.io/","https://4m3projects.github.io/en/");
+    refreshProfile();
     $("fourme-crumb-games").href=$("fourme-home").href=t("https://4m3projects.github.io/infos/projekte/spiele/","https://4m3projects.github.io/en/projects/games/");
     setFullView(el.classList.contains("fourme-full"));
     if(pageShare.open)showPageShare();
