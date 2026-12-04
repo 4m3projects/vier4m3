@@ -29,26 +29,83 @@
     return name||t("Spieler ","Player ")+player;
   }
   const sharedProfileKey="4m3-player-profile-v1";
+  const sharedLocalKey="4m3-local-players-v1";
+  const offline=!!file||location.protocol==="file:";
+  const nameFields=R.seats(4).map(p=>$("three-name-"+p));
+  const editedNames=new Set();
+  const cleanName=value=>typeof value==="string"?
+    value.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,"").trim().slice(0,26).replace(/[\ud800-\udbff]$/,"").trim():"";
   function sharedName(){
-    if(file||location.protocol==="file:")return "";
+    if(offline)return "";
     try{
       const data=JSON.parse(localStorage.getItem(sharedProfileKey)??localStorage.getItem("4m3-schlag-profile-v1"));
-      if(typeof data?.name!=="string")return "";
-      return data.name.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,"").trim().slice(0,24).replace(/[\ud800-\udbff]$/,"").trim();
+      return cleanName(data?.name);
     }catch{return "";}
   }
+  function readLocalPlayers(){
+    if(offline)return null;
+    try{
+      const raw=localStorage.getItem(sharedLocalKey);
+      if(raw===null)return [];
+      const data=JSON.parse(raw);
+      if(data?.version!==1||!Array.isArray(data.players))return null;
+      return data.players.slice(0,8).map(p=>({
+        name:cleanName(p?.name),
+        figure:typeof p?.figure==="string"&&/^[a-z0-9-]{1,60}$/.test(p.figure)?p.figure:""
+      }));
+    }catch{return null;}
+  }
+  const eligibleLocal=()=>setupHumans().length>=2&&Number($("fourme-cpu").value)===0;
   function refreshProfile(){
-    const profile=sharedName(), f=$("three-name-1"), hint=$("fourme-profile-hint");
-    f.placeholder=profile;hint.hidden=!profile;
-    hint.textContent=t("Standard aus deinem Spielerprofil. Hier kannst du ihn für diese Partie ändern.","Default from your player profile. You can change it for this match.");
-    $("fourme-profile-settings").hidden=!!file||location.protocol==="file:";
+    const profile=sharedName(), local=eligibleLocal()?readLocalPlayers():null, hint=$("fourme-profile-hint");
+    nameFields.forEach((f,i)=>{
+      const presetName=local?.[i]?.name||"";
+      f.placeholder=presetName||(i===0?profile:"");
+      if(i===0){
+        hint.hidden=!f.placeholder;
+        hint.textContent=presetName?
+          t("Voreinstellung für Spiele auf diesem Gerät. Hier kannst du sie ändern.","Preset for games on this device. You can change it here."):
+          t("Standard aus deinem Spielerprofil. Hier kannst du ihn für diese Partie ändern.","Default from your player profile. You can change it for this match.");
+      }
+    });
+    $("fourme-profile-settings").hidden=$("fourme-local-player-settings").hidden=offline;
     $("fourme-profile-link").href=t("https://4m3projects.github.io/brettspiel4m3/spielerprofil.html?lang=de","https://4m3projects.github.io/brettspiel4m3/spielerprofil.html?lang=en");
+    $("fourme-local-player-link").href=t("https://4m3projects.github.io/infos/projekte/spiele/#lokale-spieler","https://4m3projects.github.io/en/projects/games/#lokale-spieler");
   }
-  function setupNames(useProfile=true){
-    return setupSeats().map(p=>setupHumans().includes(p)?$("three-name-"+p).value.trim()||(useProfile&&p===1?sharedName():""):"");
+  function setupNames({local=false}={}){
+    const presets=local&&eligibleLocal()?readLocalPlayers():null, profile=sharedName();
+    return setupSeats().map((p,i)=>{
+      if(!setupHumans().includes(p))return "";
+      const typed=cleanName(nameFields[i].value);
+      const fallback=i===0?profile:"";
+      return typed||(!editedNames.has(i)&&presets?.[i]?.name)||fallback;
+    });
   }
-  window.addEventListener("storage",e=>{if(e.key===sharedProfileKey)refreshProfile();});
+  function saveLocalPlayers(){
+    if(!eligibleLocal()||!editedNames.size)return;
+    const players=readLocalPlayers();
+    if(!players)return;
+    let changed=false;
+    for(const p of setupHumans()){
+      const i=p-1;
+      if(!editedNames.has(i))continue;
+      const name=cleanName(nameFields[i].value);
+      if(name===(players[i]?.name||""))continue;
+      while(players.length<=i)players.push({name:"",figure:""});
+      players[i]={...players[i],name};changed=true;
+    }
+    if(changed)try{localStorage.setItem(sharedLocalKey,JSON.stringify({version:1,players}));}catch{}
+  }
+  function clearOnlineNameEdits(){
+    if(offline)return;
+    for(const f of nameFields)f.value="";
+    editedNames.clear();
+    refreshProfile();
+  }
+  nameFields.forEach((f,i)=>f.addEventListener("input",()=>editedNames.add(i)));
+  window.addEventListener("storage",e=>{if(e.key===null||[sharedProfileKey,sharedLocalKey].includes(e.key))refreshProfile();});
   window.addEventListener("pageshow",refreshProfile);
+  window.addEventListener("focus",refreshProfile);
   function readArgs(){
     return [$("three-kind").value,Number($("three-size").value),Number($("three-target").value),$("three-rotation").value,
       Number($("three-angle").value),$("three-clear").value!=="off",$("three-clear").value==="points"?Number($("three-goal").value):0,$("three-manual").checked,$("three-palette").value,Number($("fourme-count").value),Number($("fourme-cpu").value),Number($("fourme-level").value)];
@@ -63,7 +120,7 @@
     $("fourme-count").value=c.count;
     $("fourme-level").value=c.level;
     syncSetup(c.cpu);
-    if(Array.isArray(names))R.seats(4).forEach(p=>{$("three-name-"+p).value=typeof names[p-1]==="string"?names[p-1].slice(0,24):"";});
+    if(Array.isArray(names))R.seats(4).forEach(p=>{$("three-name-"+p).value=typeof names[p-1]==="string"?names[p-1].slice(0,26):"";});
     syncSetup();
   }
   function syncSetup(preferred=null){
@@ -109,10 +166,11 @@
     $(cube?"fourme-3d":"fourme-2d").setAttribute("aria-current","page");
     $("fourme-title-mode").textContent=cube?t(" Würfel"," Cube"):"";
     $("fourme-title-mode").hidden=!cube;
+    refreshProfile();
     document.title=cube?t("4M3 Würfel","4M3 Cube")+" | Vier4m3":"Vier4m3 | 4M3 Spiele";
   }
   function saveSetup(){
-    try{localStorage.setItem(storageKey,JSON.stringify({args:readArgs(),names:setupNames(false)}));}catch{}
+    try{localStorage.setItem(storageKey,JSON.stringify(offline?{args:readArgs(),names:setupNames({local:true})}:{args:readArgs()}));}catch{}
   }
   setup.addEventListener("change",e=>{
     if(e.target.id==="fourme-count"){
@@ -125,7 +183,7 @@
   const params=new URLSearchParams(location.search);
   try{
     const prefs=JSON.parse(localStorage.getItem(storageKey));
-    if(prefs)applySetup(prefs.args,prefs.names);
+    if(prefs)applySetup(prefs.args,offline?prefs.names:undefined);
     else {$("fourme-count").value="2";$("three-target").value="4";}
   }catch{}
   if(params.get("ansicht")==="3d")$("three-kind").value="cube";
@@ -422,7 +480,12 @@
       group.append(title,field,copyButton,qrButton,qrPanel);target.append(group);
     }
   }
-  setup.addEventListener("submit",e=>{e.preventDefault();start(0);});
+  setup.addEventListener("submit",e=>{
+    e.preventDefault();
+    if(!start(0,readArgs(),setupNames({local:true})))return;
+    saveLocalPlayers();
+    clearOnlineNameEdits();
+  });
   $("three-join").addEventListener("click",()=>{
     if(setupHumans().length<2||!setup.reportValidity())return;
     const choices=$("three-role-choices");
@@ -431,7 +494,10 @@
       b.textContent=t("Starten als ","Start as ")+(setupNames()[p-1]||t("Spieler ","Player ")+p);
       b.addEventListener("click",()=>{
         $("three-role").close();
-        if(start(p)){cancelComputer();$("three-share").click();}
+        if(start(p)){
+          clearOnlineNameEdits();
+          cancelComputer();$("three-share").click();
+        }
       });
       return b;
     }));
@@ -439,7 +505,7 @@
   });
   $("three-end").addEventListener("click",()=>{
     cancelComputer();
-    applySetup(frame[3],frame[4]);state=null;seat=host=0;forgetMatch();stripInvite();if(el.classList.contains("fourme-full"))leaveFullView();render();
+    applySetup(frame[3],offline?frame[4]:undefined);state=null;seat=host=0;forgetMatch();stripInvite();if(el.classList.contains("fourme-full"))leaveFullView();render();
     window.scrollTo({top:0,behavior:"instant"});$("fourme-count").focus({preventScroll:true});
   });
   $("three-next").addEventListener("click",()=>{
@@ -448,7 +514,7 @@
     // Everyone with the completed round derives the same new id, without another exchange.
     const id=seat?R.replayId(hash):randomId();
     stripInvite();
-    applySetup(args,names);
+    applySetup(args,offline?names:undefined);
     if(frame[0]===1){boot([1,id,starter,frame[3],names,[]],seat);}
     else start(seat,args,names,starter,id,host);
   });
@@ -485,7 +551,7 @@
           if(!file.fourMeWorkerSource){fallback();return;}
           blobUrl=URL.createObjectURL(new Blob([file.fourMeWorkerSource],{type:"text/javascript"}));
         }
-        worker=new Worker(blobUrl??new URL("./fourme-computer.js?v=1",location.href));
+        worker=new Worker(blobUrl??new URL("./fourme-computer.js?v=2",location.href));
         cpuWorker=worker;
         const finish=()=>{
           if(cpuWorker!==worker)return false;
