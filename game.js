@@ -443,7 +443,7 @@
         return VierRules.computer(position,position.variant==="rotate"?2:3);
       }
       try {
-        let workerUrl="computer.js?v=9";
+        let workerUrl="computer.js?v=10";
         if(offline) {
           if(!offline.workerSource)throw new Error("Offline-Suchcode fehlt");
           workerObjectUrl=URL.createObjectURL(new Blob([offline.workerSource],{type:"text/javascript"}));
