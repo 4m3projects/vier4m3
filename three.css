@@ -192,3 +192,8 @@ html.three-active,html.fourme-full{scroll-padding-top:var(--fourme-head-space,64
 #fourme-join-qr{display:inline-flex;align-items:center;min-height:44px;padding:.3rem .85rem;border:1px solid var(--line);border-radius:.55rem;background:var(--surface);color:var(--ink);font:inherit;font-weight:650}
 #fourme-join-qr:hover{text-decoration:underline}
 @media(max-width:480px){#fourme-join-qr{font-size:.84rem;padding-inline:.46rem}}
+
+#three-names.fourme-local-names{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.65rem),1fr));align-items:start}
+.fourme-player-fields{display:grid;gap:.24rem;min-width:0}
+#three-names.fourme-local-names :is(input,select){width:100%;min-width:0}
+.fourme-player-fields small{overflow-wrap:anywhere}

@@ -6,7 +6,7 @@
   <title>Vier4m3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css?v=24">
-  <link rel="stylesheet" href="three.css?v=24-join-qr">
+  <link rel="stylesheet" href="three.css?v=25">
   <script defer src="rules.js?v=9"></script>
   <script defer src="cube-rules.js?v=4"></script>
   <script defer src="language.js?v=6"></script>
@@ -14,7 +14,7 @@
   <script defer src="round-view.js?v=4"></script>
   <script defer src="fourme-rules.js?v=3"></script>
   <script defer src="qr-code.js?v=1"></script>
-  <script defer src="fourme.js?v=28-local-players"></script>
+  <script defer src="fourme.js?v=29-local-profiles"></script>
 </head>
 <body class="three-page">
   <header class="top">
@@ -109,11 +109,25 @@
         </div>
         <p id="fourme-clear-hint" class="hint" hidden></p>
         <label><input id="three-manual" type="checkbox"> <span data-en="Players must claim a win">Sieg selbst ansagen</span></label>
-        <details><summary data-en="Player names (optional)">Spielernamen (optional)</summary><div class="three-actions" id="three-names">
-          <label><span data-en="Player 1">Spieler 1</span><input id="three-name-1" maxlength="26" autocomplete="off" aria-describedby="fourme-profile-hint"><small id="fourme-profile-hint" hidden></small></label>
-          <label><span data-en="Player 2">Spieler 2</span><input id="three-name-2" maxlength="26" autocomplete="off"></label>
-          <label><span data-en="Player 3">Spieler 3</span><input id="three-name-3" maxlength="26" autocomplete="off"></label>
-          <label><span data-en="Player 4">Spieler 4</span><input id="three-name-4" maxlength="26" autocomplete="off"></label>
+        <details><summary data-en="Player names (optional)">Spielernamen (optional)</summary>
+          <p id="fourme-player-profile-hint" class="hint" hidden data-en="Without a selection, names are filled in from your local profile order. You can choose a different profile or edit the name for this match; saved profiles and game pieces stay unchanged.">Ohne Auswahl gilt deine lokale Profilreihenfolge. Du kannst ein anderes Profil wählen oder den Namen für diese Partie ändern; gespeicherte Profile und Spielsteine bleiben unverändert.</p>
+          <div class="three-actions fourme-local-names" id="three-names">
+          <div class="fourme-player-fields">
+            <label hidden><span data-en="Profile for player 1">Profil für Spieler 1</span><select id="fourme-player-profile-1"></select></label>
+            <label><span data-en="Player 1">Spieler 1</span><input id="three-name-1" maxlength="26" autocomplete="off" aria-describedby="fourme-profile-hint"><small id="fourme-profile-hint" hidden></small></label>
+          </div>
+          <div class="fourme-player-fields">
+            <label hidden><span data-en="Profile for player 2">Profil für Spieler 2</span><select id="fourme-player-profile-2"></select></label>
+            <label><span data-en="Player 2">Spieler 2</span><input id="three-name-2" maxlength="26" autocomplete="off"></label>
+          </div>
+          <div class="fourme-player-fields">
+            <label hidden><span data-en="Profile for player 3">Profil für Spieler 3</span><select id="fourme-player-profile-3"></select></label>
+            <label><span data-en="Player 3">Spieler 3</span><input id="three-name-3" maxlength="26" autocomplete="off"></label>
+          </div>
+          <div class="fourme-player-fields">
+            <label hidden><span data-en="Profile for player 4">Profil für Spieler 4</span><select id="fourme-player-profile-4"></select></label>
+            <label><span data-en="Player 4">Spieler 4</span><input id="three-name-4" maxlength="26" autocomplete="off"></label>
+          </div>
         </div></details>
         <div class="three-actions controls">
           <button type="submit" data-en="Play on this device">Auf diesem Gerät spielen</button>
@@ -267,6 +281,7 @@
   <dialog id="three-help" aria-labelledby="three-help-title">
     <div class="dialog-head"><h2 id="three-help-title" data-en="Help">Hilfe</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
     <div class="dialog-body">
+      <p data-en="For a game on one device without computers, open Player names (optional) to see names suggested in profile order. Choose another profile for any seat, or edit the name for this match. Manage profiles under Settings → Local player names.">Öffne für eine Partie ohne Computer an einem Gerät „Spielernamen (optional)“ für Namensvorschläge in deiner Profilreihenfolge. Du kannst pro Platz ein anderes Profil wählen oder den Namen für diese Partie ändern. Die Profile verwaltest du unter „Einstellungen → Lokale Spielernamen“.</p>
       <p data-en="In 2D, tap anywhere on a slot in the column or use its number above the board. On a keyboard, press the corresponding number key. The piece falls to the lowest empty slot.">Tippe in 2D direkt auf ein Feld der gewünschten Spalte oder auf die Zahl darüber. An der Tastatur geht auch die entsprechende Zahlentaste. Der Stein fällt an die unterste freie Stelle.</p>
       <p data-en="Choose a height (1 is the bottom) or a vertical slice (A, B, C …) on the cube or in the lists above it. Use + or − to step through either axis. — turns off the corresponding highlight. Next to zoom, switch from “All balls” to “Layers only” to show just the balls on the highlighted planes. If no plane is highlighted, all balls stay visible.">Wähle die Höhe (1 ist unten) oder einen senkrechten Schnitt (A, B, C …) direkt am Würfel oder über die Listen. Mit + und − wechselst du den jeweiligen Schnitt, mit „—“ blendest du ihn aus. Schalte neben dem Zoom von „Alle Kugeln“ auf „Nur Ebenen“, um nur die Kugeln auf den markierten Ebenen zu sehen. Ohne markierte Ebene bleiben alle Kugeln sichtbar.</p>
       <p data-en="Choose “Landing neighbors” next to zoom, then select a column on top of the cube or in the grid. The preview shows the landing spot, its immediate neighbors, and any unbroken same-color lines continuing from those neighbors in that direction, including 3D diagonals. With no landing spot selected, all balls stay visible.">Wähle neben dem Zoom „Am Landeplatz“ und tippe oben am Würfel oder im Raster auf eine Spalte. Du siehst den Landeplatz, seine direkten Nachbarn und gleichfarbige Reihen, die von diesen Nachbarn in derselben Richtung ohne Lücke weiterlaufen, auch diagonal im Raum. Ohne ausgewählten Landeplatz bleiben alle Kugeln sichtbar.</p>
