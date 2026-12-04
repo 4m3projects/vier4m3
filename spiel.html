@@ -14,7 +14,7 @@
   <script defer src="round-view.js?v=4"></script>
   <script defer src="fourme-rules.js?v=2"></script>
   <script defer src="qr-code.js?v=1"></script>
-  <script defer src="fourme.js?v=26-join-qr"></script>
+  <script defer src="fourme.js?v=27-player-profile"></script>
 </head>
 <body class="three-page">
   <header class="top">
@@ -110,7 +110,7 @@
         <p id="fourme-clear-hint" class="hint" hidden></p>
         <label><input id="three-manual" type="checkbox"> <span data-en="Players must claim a win">Sieg selbst ansagen</span></label>
         <details><summary data-en="Player names (optional)">Spielernamen (optional)</summary><div class="three-actions" id="three-names">
-          <label><span data-en="Player 1">Spieler 1</span><input id="three-name-1" maxlength="24" autocomplete="off"></label>
+          <label><span data-en="Player 1">Spieler 1</span><input id="three-name-1" maxlength="24" autocomplete="off" aria-describedby="fourme-profile-hint"><small id="fourme-profile-hint" hidden></small></label>
           <label><span data-en="Player 2">Spieler 2</span><input id="three-name-2" maxlength="24" autocomplete="off"></label>
           <label><span data-en="Player 3">Spieler 3</span><input id="three-name-3" maxlength="24" autocomplete="off"></label>
           <label><span data-en="Player 4">Spieler 4</span><input id="three-name-4" maxlength="24" autocomplete="off"></label>
@@ -289,6 +289,7 @@
   <dialog id="three-settings" aria-labelledby="three-settings-title">
     <div class="dialog-head"><h2 id="three-settings-title" data-en="Settings">Einstellungen</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
     <div class="dialog-body">
+      <p id="fourme-profile-settings"><a class="download-link" id="fourme-profile-link" href="https://4m3projects.github.io/brettspiel4m3/spielerprofil.html" target="_blank" rel="noopener" data-en="My player profile">Mein Spielerprofil</a></p>
       <label><span data-en="Appearance">Darstellung</span> <select id="three-theme"><option value="system">System</option><option value="light" data-en="Light">Hell</option><option value="dark" data-en="Dark">Dunkel</option></select></label>
       <div class="sound-control" id="sound-control">
         <button type="button" class="tool" id="sound-toggle" aria-pressed="false" aria-label="Ton">♫</button>

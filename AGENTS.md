@@ -59,3 +59,8 @@ Deutsch bleibt die Ausgangssprache; `?lang=en` öffnet 2D oder Würfel auf Engli
 - Regelgrenzen stehen in `fourme-rules.js`; die Oberfläche muss dieselben Grenzen anwenden. Im Gruppenspiel gehören CPU-Aktionen ausschließlich zum Gerät des Spielleiters. Empfänger führen die eingebetteten Codes nach vollständiger Prüfung aus, berechnen aber keine Computerzüge. Kein Internetserver für die Partie. 2D und 3D, lokale und geteilte Partien, alte Einstiege und Offline-Build abnehmen.
 
 - Neuladen in `spiel.html`: Partie, Rolle, ausstehende/zuletzt gesendete Codes und lokales Vor/Zurück nur im selben Tab und zum selben Navigationseintrag wiederherstellen. Eine neue Einladung hat Vorrang. „Partie beenden“ löscht die Wiederherstellung. Keine Spielstände in LocalStorage und keine Übertragung an einen Server.
+ 
+## Gemeinsames Spielerprofil
+
+- Lies den [zentralen Profilstandard](https://github.com/4m3projects/4m3projects.github.io/blob/main/docs/4m3-projektstandard.md#7-gemeinsames-spielerprofil). „Mein Spielerprofil“ in den Einstellungen öffnet den gemeinsamen 4M3-Editor. Lege kein zusätzliches Vier4m3-Profil an.
+- In Vier4m3 ist der gemeinsame Name ein Vorschlag für einen leeren ersten menschlichen Platz. Aktiv gewählte Namen, Spielstände, Einladungen und Zugcodes bleiben unverändert. Lieblingsfiguren gehören nicht in die Vier4m3-Zugcodes oder in die Offline-HTML. Das Online-Profil ist in der Offline-Datei nicht verfügbar.
