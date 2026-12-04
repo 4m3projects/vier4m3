@@ -70,3 +70,6 @@ Auf der Spiel-Startseite öffnet „QR-Code“ neben 2D und 3D den Scanner für 
 ### Lokale Mitspieler
 
 Die 4M3-Spieleübersicht verwaltet [lokale Spielernamen](https://4m3projects.github.io/infos/projekte/spiele/#lokale-spieler) im selben Browserprofil. In Vier4m3 werden sie in 2D und 3D für Partien ohne Computer auf demselben Gerät vorgeschlagen. Beim Start einer solchen Partie werden ausschließlich manuell geänderte Namen übernommen. Figuren-IDs anderer Spiele bleiben erhalten. Einladungen, Messenger-Partien und Offline-HTML verwenden nicht diese gemeinsame Namensliste.
+
+Pro menschlichem Platz kann zusätzlich ein wiederverwendbares Profil gewählt werden. Dazu gehört auch „Mein Profil“. Die Namenseingabe bleibt für eine einzelne Partie bearbeitbar; sie ändert kein ausgewähltes Profil. Vier4m3 behält seine eigenen Steine und Kugeln und zeigt nur den Profilnamen.
+Ohne Auswahl gelten die Profile in der Reihenfolge aus der 4M3-Spieleübersicht. Für übrige Plätze bleiben die nummerierten Namen als Vorschläge verfügbar.

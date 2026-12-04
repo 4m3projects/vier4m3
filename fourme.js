@@ -30,9 +30,14 @@
   }
   const sharedProfileKey="4m3-player-profile-v1";
   const sharedLocalKey="4m3-local-players-v1";
+  const sharedLocalProfilesKey="4m3-local-player-profiles-v1";
+  const selfProfileId="__self__", noProfileId="__none__";
   const offline=!!file||location.protocol==="file:";
   const nameFields=R.seats(4).map(p=>$("three-name-"+p));
   const editedNames=new Set();
+  const chooserFields=R.seats(4).map(n=>$("fourme-player-profile-"+n));
+  const drafts=nameFields.map(()=>({id:"",label:"",name:"",manual:"",picking:false}));
+  let activeNameSeat=-1;
   const cleanName=value=>typeof value==="string"?
     value.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,"").trim().slice(0,26).replace(/[\ud800-\udbff]$/,"").trim():"";
   function sharedName(){
@@ -56,11 +61,78 @@
     }catch{return null;}
   }
   const eligibleLocal=()=>setupHumans().length>=2&&Number($("fourme-cpu").value)===0;
+  function readPlayerProfiles(personalName){
+    if(offline)return [];
+    const choices=personalName?[{id:selfProfileId,label:t("Mein Profil","My profile")+" · "+personalName,name:personalName}]:[];
+    try{
+      const data=JSON.parse(localStorage.getItem(sharedLocalProfilesKey));
+      if(data?.version!==1||!Array.isArray(data.profiles))return choices;
+      const seen=new Set();
+      for(const entry of data.profiles.slice(0,128)){
+        const id=entry?.id,name=cleanName(entry?.name);
+        if(typeof id!=="string"||!/^[a-z0-9][a-z0-9-]{0,62}$/.test(id)||seen.has(id)||!name)continue;
+        seen.add(id);
+        choices.push({id,label:name,name});
+      }
+      if(Array.isArray(data.order)){
+        const rank=new Map();
+        const available=new Set(choices.map(c=>c.id));
+        for(const id of data.order.slice(0,129)){
+          if(typeof id==="string"&&available.has(id)&&!rank.has(id))rank.set(id,rank.size);
+        }
+        choices.sort((a,b)=>(rank.get(a.id)??rank.size)-(rank.get(b.id)??rank.size));
+      }
+    }catch{}
+    return choices;
+  }
+  function defaultProfiles(choices){
+    const humans=setupHumans();
+    const chosen=new Set(humans.map(p=>drafts[p-1].id).filter(Boolean));
+    return humans.map((p,i)=>{
+      const offered=choices[i];
+      return !drafts[i].id&&!editedNames.has(i)&&offered&&!chosen.has(offered.id)?offered:null;
+    });
+  }
+  function usedByOtherSeat(id,i,assigned){
+    return setupHumans().some(p=>{
+      const j=p-1;
+      return j!==i&&(drafts[j].id===id||assigned[j]?.id===id);
+    });
+  }
+  function refreshChoosers(choices,eligible,assigned){
+    $("fourme-player-profile-hint").hidden=!choices.length;
+    chooserFields.forEach((select,i)=>{
+      const draft=drafts[i],show=eligible&&(choices.length>0||!!draft.id),picking=show&&!!draft.id;
+      if(draft.picking!==picking){
+        nameFields[i].value=picking?draft.name:draft.manual;
+        draft.picking=picking;
+      }
+      select.closest("label").hidden=!show||activeNameSeat!==i;
+      if(!show)return;
+      const opts=[new Option(t("Automatisch","Automatic"),""),new Option(t("Kein Profil","No profile"),noProfileId)];
+      for(const choice of choices){
+        const option=new Option(choice.label,choice.id);
+        option.disabled=usedByOtherSeat(choice.id,i,assigned);
+        opts.push(option);
+      }
+      // A deleted profile must not discard an edit already made in this setup.
+      if(draft.id&&draft.id!==noProfileId&&!choices.some(c=>c.id===draft.id)){
+        opts.push(new Option(draft.label+" "+t("(für diese Partie)","(for this match)"),draft.id));
+      }
+      if(select.options.length!==opts.length||opts.some((o,j)=>{
+        const old=select.options[j];
+        return old.value!==o.value||old.text!==o.text||old.disabled!==o.disabled;
+      }))select.replaceChildren(...opts);
+      if(select.value!==draft.id)select.value=draft.id;
+    });
+  }
   function refreshProfile(){
-    const profile=sharedName(), local=eligibleLocal()?readLocalPlayers():null, hint=$("fourme-profile-hint");
+    const profile=sharedName(), eligible=eligibleLocal(), local=eligible?readLocalPlayers():null, hint=$("fourme-profile-hint");
+    const choices=eligible?readPlayerProfiles(profile):[], assigned=defaultProfiles(choices);
+    refreshChoosers(choices,eligible,assigned);
     nameFields.forEach((f,i)=>{
-      const presetName=local?.[i]?.name||"";
-      f.placeholder=presetName||(i===0?profile:"");
+      const presetName=assigned[i]?.name||local?.[i]?.name||"";
+      f.placeholder=drafts[i].picking?"":presetName||(i===0?profile:"");
       if(i===0){
         hint.hidden=!f.placeholder;
         hint.textContent=presetName?
@@ -73,12 +145,14 @@
     $("fourme-local-player-link").href=t("https://4m3projects.github.io/infos/projekte/spiele/#lokale-spieler","https://4m3projects.github.io/en/projects/games/#lokale-spieler");
   }
   function setupNames({local=false}={}){
-    const presets=local&&eligibleLocal()?readLocalPlayers():null, profile=sharedName();
+    const eligible=local&&eligibleLocal(), profile=sharedName(), presets=eligible?readLocalPlayers():null;
+    const assigned=eligible?defaultProfiles(readPlayerProfiles(profile)):[];
     return setupSeats().map((p,i)=>{
       if(!setupHumans().includes(p))return "";
-      const typed=cleanName(nameFields[i].value);
+      if(local&&drafts[i].picking)return cleanName(drafts[i].name);
+      const typed=cleanName(drafts[i].picking?drafts[i].manual:nameFields[i].value);
       const fallback=i===0?profile:"";
-      return typed||(!editedNames.has(i)&&presets?.[i]?.name)||fallback;
+      return typed||(!editedNames.has(i)&&(assigned[i]?.name||presets?.[i]?.name))||fallback;
     });
   }
   function saveLocalPlayers(){
@@ -88,7 +162,7 @@
     let changed=false;
     for(const p of setupHumans()){
       const i=p-1;
-      if(!editedNames.has(i))continue;
+      if(!editedNames.has(i)||drafts[i].picking)continue;
       const name=cleanName(nameFields[i].value);
       if(name===(players[i]?.name||""))continue;
       while(players.length<=i)players.push({name:"",figure:""});
@@ -98,12 +172,66 @@
   }
   function clearOnlineNameEdits(){
     if(offline)return;
-    for(const f of nameFields)f.value="";
+    nameFields.forEach((f,i)=>{
+      f.value="";
+      Object.assign(drafts[i],{id:"",label:"",name:"",manual:"",picking:false});
+    });
     editedNames.clear();
+    activeNameSeat=-1;
     refreshProfile();
   }
-  nameFields.forEach((f,i)=>f.addEventListener("input",()=>editedNames.add(i)));
-  window.addEventListener("storage",e=>{if(e.key===null||[sharedProfileKey,sharedLocalKey].includes(e.key))refreshProfile();});
+  nameFields.forEach((f,i)=>f.addEventListener("input",()=>{
+    if(drafts[i].picking)drafts[i].name=f.value;
+    else {
+      drafts[i].manual=f.value;
+      if(!editedNames.has(i)){editedNames.add(i);refreshProfile();}
+    }
+  }));
+  chooserFields.forEach((select,i)=>select.addEventListener("change",()=>{
+    const draft=drafts[i],id=select.value;
+    if(id===draft.id)return;
+    const choices=readPlayerProfiles(sharedName());
+    const profile=choices.find(entry=>entry.id===id);
+    if(id&&id!==noProfileId&&(!profile||usedByOtherSeat(id,i,defaultProfiles(choices)))){
+      select.value=draft.id;return;
+    }
+    if(!draft.picking)draft.manual=nameFields[i].value;
+    Object.assign(draft,{id,label:profile?.label||"",name:profile?.name||"",picking:!!id});
+    nameFields[i].value=draft.picking?draft.name:draft.manual;
+    refreshProfile();
+  }));
+  function activateNameSeat(i){
+    if(i===activeNameSeat)return;
+    activeNameSeat=i;
+    refreshProfile();
+  }
+  function insideNameSeat(target){
+    return activeNameSeat>=0&&nameFields[activeNameSeat].closest(".fourme-player-fields").contains(target);
+  }
+  function updateNameSeat(target){
+    const i=nameFields.indexOf(target);
+    if(i>=0)activateNameSeat(i);
+    else if(!insideNameSeat(target))activateNameSeat(-1);
+  }
+  let pointerOutsideName=false;
+  document.addEventListener("pointerdown",event=>{
+    pointerOutsideName=!insideNameSeat(event.target);
+  },true);
+  // Don't shift controls under the pointer between pointerdown and its click.
+  document.addEventListener("pointerup",()=>{
+    if(pointerOutsideName)setTimeout(()=>{pointerOutsideName=false;},0);
+  },true);
+  document.addEventListener("pointercancel",()=>{pointerOutsideName=false;},true);
+  document.addEventListener("click",event=>{
+    pointerOutsideName=false;
+    updateNameSeat(event.target);
+  },true);
+  document.addEventListener("focusin",event=>{
+    if(!pointerOutsideName)updateNameSeat(event.target);
+  });
+  // No focusout handler: native select dialogs can temporarily blur the field
+  // with no next focused element, especially on phones.
+  window.addEventListener("storage",e=>{if(e.key===null||[sharedProfileKey,sharedLocalKey,sharedLocalProfilesKey].includes(e.key))refreshProfile();});
   window.addEventListener("pageshow",refreshProfile);
   window.addEventListener("focus",refreshProfile);
   function readArgs(){
@@ -159,7 +287,7 @@
     }
     if(!targets.includes(chosen))$("three-target").value=String(targets.includes(4)&&count===2?4:targets[0]);
     for(const p of R.seats(4)){
-      const f=$("three-name-"+p);f.closest("label").hidden=p>count-cpu;
+      const f=$("three-name-"+p);f.closest(".fourme-player-fields").hidden=p>count-cpu;
     }
     $("fourme-2d").toggleAttribute("aria-current",!cube);
     $("fourme-3d").toggleAttribute("aria-current",cube);
