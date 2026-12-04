@@ -151,3 +151,22 @@ test("Zwei Computer auf Stufe 5 lassen den ersten Spieler nicht ungestört am Ra
     assert.ok(s.winner===2||s.winner===3,kind);
   }
 });
+
+test("Zufällige Partien in allen Regelkombinationen bleiben spielbar und enden",()=>{
+  let seed=99;
+  const random=()=>((seed=Math.imul(seed^(seed>>>15),2654435761)+12345|0)>>>0)/4294967296;
+  for(const kind of ["2d","cube"])for(const count of [2,3,4])for(const rotation of ["off","optional","required"])
+  for(const angle of [90,180])for(const clear of [false,true])for(const manual of [false,true]){
+    const size=4,target=R.targets(kind,count,size)[0];
+    let s=R.create(args({kind,size,target,rotation,angle,clear,goal:clear?40:0,manual,count}),1);
+    for(let i=0;i<1500&&s.phase!=="done";i++){
+      const choices=R.actions(s);
+      assert.ok(choices.length,`Keine Aktion in Phase ${s.phase}`);
+      const action=manual&&R.mayClaim(s)&&random()<.3&&R.step(s,"W")?"W":choices[Math.floor(random()*choices.length)];
+      const next=R.step(s,action);
+      assert.ok(next,`Angebotene Aktion ${action} wurde abgelehnt`);
+      s=next;
+    }
+    assert.equal(s.phase,"done",JSON.stringify({kind,count,rotation,angle,clear,manual}));
+  }
+});

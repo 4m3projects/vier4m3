@@ -492,7 +492,7 @@
       }
       try {
         if(offline?.workerSource&&!workerBlob)workerBlob=URL.createObjectURL(new Blob([offline.workerSource],{type:"text/javascript"}));
-        worker=new Worker(workerBlob||"./cube-computer.js?v=3");
+        worker=new Worker(workerBlob||"./cube-computer.js?v=4");
         worker.onmessage=e=>{if(e.data.id===id)finish(e.data.action);};
         worker.onerror=fallback;
         worker.postMessage({state:snapshot,level,id});

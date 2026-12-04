@@ -174,3 +174,49 @@ test("Neue Kippregeln, geräumte Ebenen und keine Spielereignisse im Link", () =
   }
 });
 
+
+// Small deterministic generator, so a failing random game can be replayed.
+function seeded(seed) {
+  return () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let n = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    n ^= n + Math.imul(n ^ (n >>> 7), 61 | n);
+    return ((n ^ (n >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+test("Jeder in echten 2D-Partien erreichte fertige Stand lässt sich als Link teilen", () => {
+  const random = seeded(42);
+  for (const target of [3, 4, 5]) for (const variant of ["classic", "rotate"]) for (const angle of [90, 180])
+  for (const rotationPolicy of ["required", "optional"]) for (const clearRows of [false, true]) for (const manualVictory of [false, true]) {
+    let state = Board.create({ rows: 6, columns: 7, target }, variant, clearRows, { angle, rotationPolicy, goal: 40, manualVictory });
+    for (let i = 0; i < 120 && !state.winner && !state.draws; i++) {
+      const choices = Board.actions(state);
+      state = Board.prepareAction(state, choices[Math.floor(random() * choices.length)]).settled;
+      if (manualVictory && random() < .3) state = Board.claimVictory(state, state.actor) ?? state;
+      // The UI ends an unclaimed full manual game first (actor 0) before sharing it.
+      const shared = manualVictory && state.drawReason === "full" ? { ...state, actor: 0 } : state;
+      const link = Codec.encode({ kind: "2d", state: shared, settings });
+      assert.ok(link, `Kein Link für ${JSON.stringify({ target, variant, angle, rotationPolicy, clearRows, manualVictory, moves: state.moves })}`);
+      assert.deepEqual(Codec.decode(link).state.board, shared.board);
+    }
+  }
+});
+
+test("Jeder in echten Würfelpartien erreichte fertige Stand lässt sich als Link teilen", () => {
+  const random = seeded(7);
+  for (const size of [3, 4]) for (const variant of ["classic", "tilt"]) for (const tiltAngle of [90, 180])
+  for (const tiltPolicy of ["optional", "required"]) for (const clearPlanes of [false, true]) for (const manualWin of [false, true]) {
+    let state = Cube.create({ size, target: 3, variant, tiltAngle, tiltPolicy, clearPlanes, manualWin });
+    for (let i = 0; i < 100 && !state.winner && !state.draw; i++) {
+      const choices = Cube.legalActions(state);
+      if (!choices.length) break;
+      state = Cube.prepare(state, choices[Math.floor(random() * choices.length)]).settled;
+      if (manualWin && random() < .3) state = Cube.claim(state, state.actor);
+      if (manualWin) state = Cube.finishBoard(state);
+      const link = Codec.encode({ kind: "cube", state, settings });
+      assert.ok(link, `Kein Link für ${JSON.stringify({ size, variant, tiltAngle, tiltPolicy, clearPlanes, manualWin, turns: state.turns })}`);
+      assert.deepEqual(Codec.decode(link).state.board, state.board);
+    }
+  }
+});

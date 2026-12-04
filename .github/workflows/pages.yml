@@ -16,25 +16,12 @@ jobs:
       artifact: ${{ steps.pack.outputs.name }}
     steps:
       - uses: actions/checkout@v4
-      - run: node --test rules.test.js cube-rules.test.js share-state.test.js friend-codes.test.js three-rules.test.js fourme-rules.test.js qr-code.test.js scripts/build-offline.test.cjs
-      - run: |
-          node --check round-view.js
-          node --check three.js
-          node --check fourme-rules.js
-          node --check fourme.js
-          node --check scripts/build-entry.cjs
-          node --check game.js
-          node --check computer.js
-          node --check rotation.js
-          node --check theme.js
-          node --check focus-actions.js
-          node --check sound.js
-          node --check language.js
-          node --check cube-rules.js
-          node --check cube-computer.js
-          node --check cube.js
-          node --check share-state.js
-          node -e "JSON.parse(require('node:fs').readFileSync('docs/help/topics.json','utf8'))"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Test- und Syntaxprüfung stehen an einer Stelle in package.json.
+      - run: npm test
+      - run: npm run check
       - id: pack
         if: github.event_name != 'pull_request'
         run: |

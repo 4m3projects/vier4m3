@@ -1,5 +1,5 @@
 "use strict";
-importScripts("rules.js?v=8");
+importScripts("rules.js?v=9");
 self.onmessage = event => {
   const state = event.data;
   if(state.manualVictory||VierRules.advancedRotation(state)||state.target!==4) {

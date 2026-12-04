@@ -2,7 +2,7 @@
 
 - Lies vor Änderungen die gemeinsamen Anweisungen im 4M3-Hauptrepository. Folge dem [4M3-Projektstandard](https://github.com/4m3projects/4m3projects.github.io/blob/main/docs/4m3-projektstandard.md).
 - Vier4M3 bleibt browserbasiert. Keine externen Spieldienste, Konten, Tracking, Schriftarten oder Skripte hinzufügen. „Teilen“ wählt in 2D und 3D die aktuelle Partie mit Spielstand und Spieleinstellungen voraus. Bei einem offenen Zug kein stiller Wechsel zum allgemeinen Seitenlink. „Nur das Spiel teilen“ wählt den Seitenlink ausdrücklich.
-- Neue Regelvarianten als klar getrennte Spieloptionen ergänzen und mit `node --test rules.test.js` abdecken. Offline-fähige Spielzüge und die Suche im Web Worker nicht blockieren. Beim Neustart laufende Computerzüge abbrechen.
+- Neue Regelvarianten als klar getrennte Spieloptionen ergänzen und mit `node --test rules.test.js` abdecken. `npm test` führt alle Tests aus, `npm run check` prüft die Syntax. Wird eine gemeinsam geladene Datei geändert, ihre `?v=`-Nummer in allen Seiten und Workern gleich erhöhen; ein Test prüft das. Offline-fähige Spielzüge und die Suche im Web Worker nicht blockieren. Beim Neustart laufende Computerzüge abbrechen.
 - Hilfetexte liegen unter `docs/help/topics.json`, optionale Bilder unter `docs/help/images/`. Hilfetexte erst beim Öffnen laden.
 - Auf Handy und Desktop beide Modi prüfen: Start, Züge, Gewinn, Neustart und Spielwechsel während des Computerzugs. Veröffentlichte Bedienung an der echten Pages-URL prüfen.
 

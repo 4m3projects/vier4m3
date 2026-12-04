@@ -1,7 +1,7 @@
 (function(root) {
   "use strict";
   if (!root.VierCube && typeof importScripts==="function") {
-    importScripts("./cube-rules.js?v=3");
+    importScripts("./cube-rules.js?v=4");
   }
   const api=typeof module!=="undefined" && module.exports ? require("./cube-rules.js") : root.VierCube;
   const {geometry,index,landing,legalActions,searchPlay,countThreats}=api;
