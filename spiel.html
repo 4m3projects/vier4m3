@@ -6,7 +6,7 @@
   <title>Vier4m3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css?v=24">
-  <link rel="stylesheet" href="three.css?v=25">
+  <link rel="stylesheet" href="three.css?v=26">
   <script defer src="rules.js?v=9"></script>
   <script defer src="cube-rules.js?v=4"></script>
   <script defer src="language.js?v=6"></script>
@@ -14,7 +14,7 @@
   <script defer src="round-view.js?v=4"></script>
   <script defer src="fourme-rules.js?v=3"></script>
   <script defer src="qr-code.js?v=1"></script>
-  <script defer src="fourme.js?v=29-local-profiles"></script>
+  <script defer src="fourme.js?v=30-profile-picker"></script>
 </head>
 <body class="three-page">
   <header class="top">
@@ -114,19 +114,19 @@
           <div class="three-actions fourme-local-names" id="three-names">
           <div class="fourme-player-fields">
             <label><span data-en="Player 1">Spieler 1</span><input id="three-name-1" maxlength="26" autocomplete="off" aria-describedby="fourme-profile-hint"><small id="fourme-profile-hint" hidden></small></label>
-            <label hidden><span data-en="Profile for player 1">Profil für Spieler 1</span><select id="fourme-player-profile-1"></select></label>
+            <button type="button" class="fourme-profile-button" id="fourme-player-profile-1" aria-haspopup="dialog" aria-label="Spielprofil für Spieler 1" data-aria-en="Profile for player 1" data-en="Choose a player profile" hidden>Spielprofil wählen</button>
           </div>
           <div class="fourme-player-fields">
             <label><span data-en="Player 2">Spieler 2</span><input id="three-name-2" maxlength="26" autocomplete="off"></label>
-            <label hidden><span data-en="Profile for player 2">Profil für Spieler 2</span><select id="fourme-player-profile-2"></select></label>
+            <button type="button" class="fourme-profile-button" id="fourme-player-profile-2" aria-haspopup="dialog" aria-label="Spielprofil für Spieler 2" data-aria-en="Profile for player 2" data-en="Choose a player profile" hidden>Spielprofil wählen</button>
           </div>
           <div class="fourme-player-fields">
             <label><span data-en="Player 3">Spieler 3</span><input id="three-name-3" maxlength="26" autocomplete="off"></label>
-            <label hidden><span data-en="Profile for player 3">Profil für Spieler 3</span><select id="fourme-player-profile-3"></select></label>
+            <button type="button" class="fourme-profile-button" id="fourme-player-profile-3" aria-haspopup="dialog" aria-label="Spielprofil für Spieler 3" data-aria-en="Profile for player 3" data-en="Choose a player profile" hidden>Spielprofil wählen</button>
           </div>
           <div class="fourme-player-fields">
             <label><span data-en="Player 4">Spieler 4</span><input id="three-name-4" maxlength="26" autocomplete="off"></label>
-            <label hidden><span data-en="Profile for player 4">Profil für Spieler 4</span><select id="fourme-player-profile-4"></select></label>
+            <button type="button" class="fourme-profile-button" id="fourme-player-profile-4" aria-haspopup="dialog" aria-label="Spielprofil für Spieler 4" data-aria-en="Profile for player 4" data-en="Choose a player profile" hidden>Spielprofil wählen</button>
           </div>
         </div></details>
         <div class="three-actions controls">
@@ -300,6 +300,10 @@
       <p data-en="If the page reloads, your match, role and unsent codes are restored in the same browser tab. To continue on another tab or device, use a fresh match link. ‘End match’ clears the saved match.">Beim Neuladen bleibt deine Partie im selben Browser-Tab erhalten, samt Rolle und noch nicht gesendeten Codes. Für einen anderen Tab oder ein anderes Gerät brauchst du einen frischen Partielink. „Partie beenden“ löscht den gespeicherten Stand.</p>
       <p data-en="When playing via messenger, the host configures the match and sends each person a separate link. The host’s device calculates the computer moves; share those codes with everyone too. Every action can be replayed via a code. Always paste the full copied code; it checks the move and previous position. No account or automatic sync.">Beim Spielen per Messenger richtet eine Person die Partie ein und schickt jedem Mitspieler seinen Link. Das Gerät des Spielleiters berechnet die Computerzüge; auch diese Codes gehen an alle. Alle Aktionen gibt es als Code. Tragt immer den vollständigen kopierten Code ein; er prüft den Zug und den vorherigen Spielstand. Kein Konto und keine automatische Synchronisierung.</p>
     </div>
+  </dialog>
+  <dialog id="fourme-profile-dialog" aria-labelledby="fourme-profile-dialog-title">
+    <div class="dialog-head"><h2 id="fourme-profile-dialog-title">Spielprofil wählen</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
+    <div class="dialog-body"><ul class="fourme-profile-list"></ul></div>
   </dialog>
   <dialog id="three-settings" aria-labelledby="three-settings-title">
     <div class="dialog-head"><h2 id="three-settings-title" data-en="Settings">Einstellungen</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
