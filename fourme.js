@@ -37,7 +37,8 @@
   const editedNames=new Set();
   const chooserFields=R.seats(4).map(n=>$("fourme-player-profile-"+n));
   const drafts=nameFields.map(()=>({id:"",label:"",name:"",manual:"",picking:false}));
-  let activeNameSeat=-1;
+  const chooserMenus=nameFields.map(()=>[]);
+  const profileDialog=$("fourme-profile-dialog");
   const cleanName=value=>typeof value==="string"?
     value.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,"").trim().slice(0,26).replace(/[\ud800-\udbff]$/,"").trim():"";
   function sharedName(){
@@ -101,29 +102,20 @@
   }
   function refreshChoosers(choices,eligible,assigned){
     $("fourme-player-profile-hint").hidden=!choices.length;
-    chooserFields.forEach((select,i)=>{
+    chooserFields.forEach((button,i)=>{
       const draft=drafts[i],show=eligible&&(choices.length>0||!!draft.id),picking=show&&!!draft.id;
       if(draft.picking!==picking){
         nameFields[i].value=picking?draft.name:draft.manual;
         draft.picking=picking;
       }
-      select.closest("label").hidden=!show||activeNameSeat!==i;
-      if(!show)return;
-      const opts=[new Option(t("Automatisch","Automatic"),""),new Option(t("Kein Profil","No profile"),noProfileId)];
-      for(const choice of choices){
-        const option=new Option(choice.label,choice.id);
-        option.disabled=usedByOtherSeat(choice.id,i,assigned);
-        opts.push(option);
-      }
+      button.hidden=!show;
+      const rows=[{id:"",label:t("Automatisch","Automatic")},{id:noProfileId,label:t("Kein Profil","No profile")}];
+      for(const choice of choices)if(!usedByOtherSeat(choice.id,i,assigned))rows.push(choice);
       // A deleted profile must not discard an edit already made in this setup.
       if(draft.id&&draft.id!==noProfileId&&!choices.some(c=>c.id===draft.id)){
-        opts.push(new Option(draft.label+" "+t("(für diese Partie)","(for this match)"),draft.id));
+        rows.push({id:draft.id,label:draft.label+" "+t("(für diese Partie)","(for this match)")});
       }
-      if(select.options.length!==opts.length||opts.some((o,j)=>{
-        const old=select.options[j];
-        return old.value!==o.value||old.text!==o.text||old.disabled!==o.disabled;
-      }))select.replaceChildren(...opts);
-      if(select.value!==draft.id)select.value=draft.id;
+      chooserMenus[i]=rows;
     });
   }
   function refreshProfile(){
@@ -177,7 +169,6 @@
       Object.assign(drafts[i],{id:"",label:"",name:"",manual:"",picking:false});
     });
     editedNames.clear();
-    activeNameSeat=-1;
     refreshProfile();
   }
   nameFields.forEach((f,i)=>f.addEventListener("input",()=>{
@@ -187,50 +178,43 @@
       if(!editedNames.has(i)){editedNames.add(i);refreshProfile();}
     }
   }));
-  chooserFields.forEach((select,i)=>select.addEventListener("change",()=>{
-    const draft=drafts[i],id=select.value;
+  function chooseProfile(i,id){
+    const draft=drafts[i];
     if(id===draft.id)return;
     const choices=readPlayerProfiles(sharedName());
     const profile=choices.find(entry=>entry.id===id);
-    if(id&&id!==noProfileId&&(!profile||usedByOtherSeat(id,i,defaultProfiles(choices)))){
-      select.value=draft.id;return;
-    }
+    if(id&&id!==noProfileId&&(!profile||usedByOtherSeat(id,i,defaultProfiles(choices))))return;
     if(!draft.picking)draft.manual=nameFields[i].value;
     Object.assign(draft,{id,label:profile?.label||"",name:profile?.name||"",picking:!!id});
     nameFields[i].value=draft.picking?draft.name:draft.manual;
     refreshProfile();
-  }));
-  function activateNameSeat(i){
-    if(i===activeNameSeat)return;
-    activeNameSeat=i;
-    refreshProfile();
   }
-  function insideNameSeat(target){
-    return activeNameSeat>=0&&nameFields[activeNameSeat].closest(".fourme-player-fields").contains(target);
-  }
-  function updateNameSeat(target){
-    const i=nameFields.indexOf(target);
-    if(i>=0)activateNameSeat(i);
-    else if(!insideNameSeat(target))activateNameSeat(-1);
-  }
-  let pointerOutsideName=false;
-  document.addEventListener("pointerdown",event=>{
-    pointerOutsideName=!insideNameSeat(event.target);
-  },true);
-  // Don't shift controls under the pointer between pointerdown and its click.
-  document.addEventListener("pointerup",()=>{
-    if(pointerOutsideName)setTimeout(()=>{pointerOutsideName=false;},0);
-  },true);
-  document.addEventListener("pointercancel",()=>{pointerOutsideName=false;},true);
-  document.addEventListener("click",event=>{
-    pointerOutsideName=false;
-    updateNameSeat(event.target);
-  },true);
-  document.addEventListener("focusin",event=>{
-    if(!pointerOutsideName)updateNameSeat(event.target);
+  let profileTrigger=null;
+  profileDialog.addEventListener("close",()=>{
+    if(profileDialog.open)return;
+    const target=profileTrigger;profileTrigger=null;
+    if(target?.isConnected&&!target.hidden)target.focus({preventScroll:true});
   });
-  // No focusout handler: native select dialogs can temporarily blur the field
-  // with no next focused element, especially on phones.
+  chooserFields.forEach((trigger,i)=>trigger.addEventListener("click",()=>{
+    if(!eligibleLocal()||trigger.hidden)return;
+    const list=profileDialog.querySelector(".fourme-profile-list");
+    $("fourme-profile-dialog-title").textContent=t("Spielprofil für Spieler ","Profile for player ")+(i+1);
+    list.replaceChildren(...chooserMenus[i].map(({id,label})=>{
+      const li=document.createElement("li"),option=document.createElement("button");
+      option.type="button";option.textContent=label;option.dataset.localProfile=id;
+      if(drafts[i].id===id)option.setAttribute("aria-current","true");
+      option.onclick=()=>{
+        chooseProfile(i,id);profileDialog.close();
+        if(trigger.isConnected&&!trigger.hidden)trigger.focus({preventScroll:true});
+      };
+      li.append(option);return li;
+    }));
+    trigger.focus({preventScroll:true});
+    profileTrigger=trigger;
+    profileDialog.querySelector(".dialog-body").scrollTop=0;
+    profileDialog.showModal();
+    (list.querySelector('[aria-current=true]')||list.querySelector("button"))?.focus({preventScroll:true});
+  }));
   window.addEventListener("storage",e=>{if(e.key===null||[sharedProfileKey,sharedLocalKey,sharedLocalProfilesKey].includes(e.key))refreshProfile();});
   window.addEventListener("pageshow",refreshProfile);
   window.addEventListener("focus",refreshProfile);

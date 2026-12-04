@@ -197,3 +197,9 @@ html.three-active,html.fourme-full{scroll-padding-top:var(--fourme-head-space,64
 .fourme-player-fields{display:grid;gap:.24rem;min-width:0}
 #three-names.fourme-local-names :is(input,select){width:100%;min-width:0}
 .fourme-player-fields small{overflow-wrap:anywhere}
+
+.fourme-profile-button{width:100%;margin:3px 0 0;text-align:start;font-size:.86rem;min-height:44px}
+.fourme-profile-list{display:grid;gap:6px;list-style:none;padding:0;margin:0}
+.fourme-profile-list button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;gap:8px;overflow-wrap:anywhere;text-align:start}
+.fourme-profile-list button[aria-current=true]{border-color:currentColor}
+.fourme-profile-list button[aria-current=true]::after{content:"✓";flex:none}
