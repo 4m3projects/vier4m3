@@ -66,3 +66,7 @@ Die QR-Erzeugung (`qr-code.js`) ist eigener Browsercode ohne Bibliothek. Der ers
 Auf der Spiel-Startseite öffnet „QR-Code“ neben 2D und 3D den Scanner für eine Einladung. Ein gültiger persönlicher Einladungslink öffnet die Partie im selben Tab. Die normale Handykamera kann denselben Link weiterhin öffnen.
  
 **Spielerprofil:** Unter Einstellungen → Mein Spielerprofil erreichst du das gemeinsame 4M3-Profil. Der Name wird bei einer neuen Partie für Platz 1 verwendet, wenn du dort keinen anderen Namen eingibst. Vier4m3 behält seine eigenen Steine und Kugeln.
+
+### Lokale Mitspieler
+
+Die 4M3-Spieleübersicht verwaltet [lokale Spielernamen](https://4m3projects.github.io/infos/projekte/spiele/#lokale-spieler) im selben Browserprofil. In Vier4m3 werden sie in 2D und 3D für Partien ohne Computer auf demselben Gerät vorgeschlagen. Beim Start einer solchen Partie werden ausschließlich manuell geänderte Namen übernommen. Figuren-IDs anderer Spiele bleiben erhalten. Einladungen, Messenger-Partien und Offline-HTML verwenden nicht diese gemeinsame Namensliste.

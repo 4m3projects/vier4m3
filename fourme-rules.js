@@ -169,7 +169,7 @@
     const [version,id,starter,args,names,moves,host=0]=value;
     if(![1,2].includes(version)||(version===1&&value.length!==6)||(version===2&&(value.length!==7||args?.length!==12))||
        typeof id!=="string"||!/^[a-z0-9]{8,24}$/.test(id)||
-       !Array.isArray(names)||!names.every(n=>typeof n==="string"&&n.length<=24)||
+       !Array.isArray(names)||!names.every(n=>typeof n==="string"&&n.length<=(version===2?26:24))||
        !Array.isArray(moves)||moves.length>1800)return null;
     let state=create(args,starter);
     if(!state||names.length!==state.c.count||(host!==0&&(!humans(state.c).includes(host)||humans(state.c).length<2)))return null;

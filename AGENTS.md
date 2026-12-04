@@ -64,3 +64,8 @@ Deutsch bleibt die Ausgangssprache; `?lang=en` öffnet 2D oder Würfel auf Engli
 
 - Lies den [zentralen Profilstandard](https://github.com/4m3projects/4m3projects.github.io/blob/main/docs/4m3-projektstandard.md#7-gemeinsames-spielerprofil). „Mein Spielerprofil“ in den Einstellungen öffnet den gemeinsamen 4M3-Editor. Lege kein zusätzliches Vier4m3-Profil an.
 - In Vier4m3 ist der gemeinsame Name ein Vorschlag für einen leeren ersten menschlichen Platz. Aktiv gewählte Namen, Spielstände, Einladungen und Zugcodes bleiben unverändert. Lieblingsfiguren gehören nicht in die Vier4m3-Zugcodes oder in die Offline-HTML. Das Online-Profil ist in der Offline-Datei nicht verfügbar.
+
+## Lokale Mitspieler
+
+- Nutze für reine Mehrspielerpartien an einem Gerät die gemeinsamen lokalen Voreinstellungen `4m3-local-players-v1` aus der [4M3-Spieleübersicht](https://4m3projects.github.io/infos/projekte/spiele/#lokale-spieler). Nur aktiv geänderte Felder menschlicher Plätze beim Start einer lokalen Partie speichern. Unbenutzte Plätze, Zwischenplätze und Figuren-IDs beibehalten; Vier4m3 nutzt eigene Stein- und Kugeldarstellungen.
+- Preset-Namen sind Vorschläge, keine Namen für Messenger-Partien. Erst bei leerem Preset auf Platz 1 den persönlichen Profilnamen vorschlagen. Beim Tabwechsel offen getippte Felder erhalten. Computer, Einladungen, Neuladen und die Offline-Datei schreiben nicht in die gemeinsame Ablage.

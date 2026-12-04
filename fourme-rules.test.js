@@ -170,3 +170,9 @@ test("Zufällige Partien in allen Regelkombinationen bleiben spielbar und enden"
     assert.equal(s.phase,"done",JSON.stringify({kind,count,rotation,angle,clear,manual}));
   }
 });
+
+test("Neue Partien übernehmen 26 Zeichen aus den gemeinsamen Namensvorgaben",()=>{
+  const data=[2,"examplehost",1,args(),["a".repeat(26),"B"],[],0];
+  assert.ok(R.restore(data));
+  assert.equal(R.restore([...data.slice(0,4),["a".repeat(27),"B"],[],0]),null);
+});
