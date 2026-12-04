@@ -190,11 +190,13 @@
     refreshProfile();
   }
   let profileTrigger=null;
-  profileDialog.addEventListener("close",()=>{
-    if(profileDialog.open)return;
+  function closeProfilePicker(){
     const target=profileTrigger;profileTrigger=null;
+    if(profileDialog.open)profileDialog.close();
     if(target?.isConnected&&!target.hidden)target.focus({preventScroll:true});
-  });
+  }
+  profileDialog.addEventListener("cancel",event=>{event.preventDefault();closeProfilePicker();});
+  profileDialog.querySelector("form").addEventListener("submit",event=>{event.preventDefault();closeProfilePicker();});
   chooserFields.forEach((trigger,i)=>trigger.addEventListener("click",()=>{
     if(!eligibleLocal()||trigger.hidden)return;
     const list=profileDialog.querySelector(".fourme-profile-list");
@@ -203,10 +205,7 @@
       const li=document.createElement("li"),option=document.createElement("button");
       option.type="button";option.textContent=label;option.dataset.localProfile=id;
       if(drafts[i].id===id)option.setAttribute("aria-current","true");
-      option.onclick=()=>{
-        chooseProfile(i,id);profileDialog.close();
-        if(trigger.isConnected&&!trigger.hidden)trigger.focus({preventScroll:true});
-      };
+      option.onclick=()=>{chooseProfile(i,id);closeProfilePicker();};
       li.append(option);return li;
     }));
     trigger.focus({preventScroll:true});
