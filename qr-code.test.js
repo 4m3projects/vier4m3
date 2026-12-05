@@ -1,8 +1,8 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {matrix}=require("./qr-code.js");
-const read=require("./qr-reader.js");
+const {matrix}=require("./shared/qr-code.js");
+const read=require("./shared/qr-reader.js");
 
 function decode(modules){
   const scale=4,size=(modules.length+8)*scale;

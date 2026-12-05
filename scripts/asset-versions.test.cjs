@@ -9,7 +9,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const sources = fs.readdirSync(root).filter(file => /\.(html|js)$/.test(file) && file !== "qr-reader.js");
+const sources = fs.readdirSync(root).filter(file => /\.(html|js)$/.test(file));
 
 test("Jede gemeinsam genutzte Datei hat überall dieselbe Cache-Version", () => {
   const versions = new Map();
@@ -30,7 +30,7 @@ test("Jede gemeinsam genutzte Datei hat überall dieselbe Cache-Version", () => 
 test("Alle referenzierten Skripte und Stylesheets existieren", () => {
   for (const source of sources.filter(file => file.endsWith(".html"))) {
     const text = fs.readFileSync(path.join(root, source), "utf8");
-    for (const [, file] of text.matchAll(/(?:src|href)="(?:\.\/)?([a-z0-9-]+\.(?:js|css))(?:\?[^"]*)?"/g)) {
+    for (const [, file] of text.matchAll(/(?:src|href)="(?:\.\/)?((?:shared\/)?[a-z0-9-]+\.(?:js|css))(?:\?[^"]*)?"/g)) {
       assert.ok(fs.existsSync(path.join(root, file)), source + " verweist auf fehlende Datei " + file);
     }
   }

@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {createClient,enabled}=require('./game4m3-relay');
+const {createClient,sessionKey,backoff}=require('./game4m3-relay');
 const gameId='1234567890', token='a'.repeat(64),joinKey='b'.repeat(64);
 const status={gameId,ready:true,joined:2,expiresAt:1700000000};
 function fixture(handler){
@@ -16,12 +16,13 @@ function fixture(handler){
  }});
  return {next,requests,storage};
 }
-test('no automatic requests; explicit flag never enables downloaded file',()=>{
+test('no automatic requests; shared session names and backoff',()=>{
  const {next,requests}=fixture(()=>null);next();
  assert.equal(requests.length,0);
- assert.equal(enabled('https://x.test?game4m3-test=1'),true);
- assert.equal(enabled('https://x.test'),false);
- assert.equal(enabled('file:///x.html?game4m3-test=1'),false);
+ assert.equal(sessionKey('chess',2),'4m3-game4m3-chess-v1-2');
+ assert.equal(sessionKey('vier'),'4m3-game4m3-vier-v1');
+ assert.equal(backoff(0,null),3000);assert.equal(backoff(20000,null),30000);
+ assert.equal(backoff(3000,{retryAfter:9}),9000);
 });
 test('outgoing payload and state survive reload; retry uses same sequence and body',async()=>{
  let sends=0;
