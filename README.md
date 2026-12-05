@@ -15,7 +15,7 @@ Das Spiel ist eine eigenständige Umsetzung des Spielprinzips mit eigenen Texten
 
 Gegen den Computer kann bei „Wer beginnt?“ auch der Computer den ersten Stein einwerfen. Die Spielerfarben werden nicht vertauscht. Ein Computer-Eröffnungszug bleibt bei Rücknahme deines ersten Zuges erhalten.
 
-Die Offline-Datei enthält Oberfläche, Hilfetexte und Computerlogik. Sie lässt sich ohne Netz starten. „Teilen“ wählt in 2D und 3D standardmäßig die aktuelle Partie mit Spielstand und Spielregeln. Über „Nur das Spiel teilen“ gibt es weiterhin den allgemeinen Seitenlink. Auch Links aus der Offline-Datei führen zur öffentlichen Version. Partieverlauf und Brett werden nicht zwischen Seitenaufrufen gespeichert.
+Die Offline-Datei enthält Oberfläche, Hilfetexte und Computerlogik. Sie lässt sich ohne Netz starten. „Teilen“ wählt in 2D und 3D standardmäßig die aktuelle Partie mit Spielstand und Spielregeln. Über „Nur das Spiel teilen“ gibt es weiterhin den allgemeinen Seitenlink. Auch Links aus der Offline-Datei führen zur öffentlichen Version. Für den gemeinsamen Einstieg steht „Spielstand fortsetzen“ zur Verfügung; die Offline-Datei hat eine vom Webauftritt getrennte Ablage, sofern der Browser sie unterstützt.
 
 ## 3D-Würfel
 
@@ -73,3 +73,12 @@ Die 4M3-Spieleübersicht verwaltet [lokale Spielernamen](https://4m3projects.git
 
 Pro menschlichem Platz kann zusätzlich ein wiederverwendbares Profil gewählt werden. Dazu gehört auch „Mein Profil“. Die Namenseingabe bleibt für eine einzelne Partie bearbeitbar; sie ändert kein ausgewähltes Profil. Vier4m3 behält seine eigenen Steine und Kugeln und zeigt nur den Profilnamen.
 Ohne Auswahl gelten die Profile in der Reihenfolge aus der 4M3-Spieleübersicht. Für übrige Plätze bleiben die nummerierten Namen als Vorschläge verfügbar.
+
+
+### Online-Partie über Game4M3
+
+Bei „Online spielen“ erstellt die Spielleitung einen Raum und gibt den Einladungslink oder Einladungs-QR an Mitspielende weiter. Alle bestätigen die Verbindung zu Game4M3, bevor ein Gerät dem Raum beitritt. Es ist kein Konto nötig; Anzeigename und Spielfigur werden aus dem 4M3-Spielerprofil vorgeschlagen. Die Mitspielenden sehen Namen und Figuren. Der Spielserver bekommt dafür nur authentifiziert verschlüsselte Nachrichten, keine Bilder. Alle Online-Aktionen gehen automatisch über den Server.
+
+Für einen Online-Raum sind mindestens zwei menschliche Plätze nötig. Wenn weitere Plätze mit Computern besetzt sind, berechnet sie das Gerät der Spielleitung. Nicht besetzte menschliche Plätze können bei entsprechender Serverunterstützung geschlossen werden. Beim Neuladen im selben Tab „Online-Partie fortsetzen“ wählen. „Per Messenger spielen“ und der HTML-Download bleiben unabhängig vom Spielserver. Siehe [öffentlicher Spielstandard](https://github.com/4m3projects/4m3projects.github.io/blob/main/docs/game4m3-spielintegration.md).
+
+„Spielstand fortsetzen“ zeigt die Spielstände dieses Spiels auf dem Gerät. Die öffentliche Browserfassung nutzt die gemeinsame Speicherverwaltung der 4M3-Spiele: Namespace `vier4m3/vier4m3`, Adapter `fourme-save.js`, Format 1. Der Speichereintrag enthält Regeln, Rollen, Anzeigenamen, gültige Aktionen und ggf. offene Offline-Zugcodes. Server-Zugangsdaten gehören nicht ins Archiv. Eine noch verfügbare Online-Partie wird getrennt im selben Browser-Tab fortgesetzt. Der Verlauf zeigt die tatsächlich ausgeführten Züge und Spielaktionen.

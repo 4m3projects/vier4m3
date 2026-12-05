@@ -6,21 +6,29 @@
   <title>Vier4m3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="style.css?v=24">
-  <link rel="stylesheet" href="three.css?v=26">
+  <link rel="stylesheet" href="three.css?v=29">
   <script defer src="rules.js?v=9"></script>
   <script defer src="cube-rules.js?v=4"></script>
   <script defer src="language.js?v=6"></script>
   <script defer src="sound.js?v=3"></script>
   <script defer src="round-view.js?v=4"></script>
-  <script defer src="fourme-rules.js?v=3"></script>
+  <script defer src="fourme-rules.js?v=4"></script>
   <script defer src="qr-code.js?v=1"></script>
-  <script defer src="fourme.js?v=30-profile-picker"></script>
+  <script defer src="saved-games.js?v=1"></script>
+  <script defer src="fourme-save.js?v=1"></script>
+  <link data-online-only rel="stylesheet" href="vier-online.css?v=2">
+  <script data-online-only defer src="shared/game4m3-relay.js?v=1"></script>
+  <script data-online-only defer src="shared/game4m3-profile.js?v=1"></script>
+  <script data-online-only defer src="vier-online-protocol.js?v=1"></script>
+  <script data-online-only defer src="vier-online.js?v=2"></script>
+  <script defer src="fourme-flat-camera.js?v=1"></script>
+  <script defer src="fourme.js?v=33"></script>
 </head>
-<body class="three-page">
+<body class="three-page fourme-page">
   <header class="top">
-    <div class="top-inner">
+    <div class="top-inner" id="fourme-setup-header">
       <nav class="crumbs" aria-label="Brotkrümel" data-aria-en="Breadcrumb"><a id="fourme-crumb-home" href="https://4m3projects.github.io/">4M3</a><span aria-hidden="true">›</span><a id="fourme-crumb-games" href="https://4m3projects.github.io/infos/projekte/spiele/" data-en="Games">Spiele</a><span aria-hidden="true">›</span><span aria-current="page">Vier4m3</span></nav>
-      <details class="language-control">
+      <details class="language-control" id="fourme-language">
         <summary class="tool language-trigger"><span aria-hidden="true" data-language-flag>🇩🇪</span><span data-language-code>DE</span></summary>
         <ul><li><a href="?lang=de" lang="de" hreflang="de">🇩🇪 Deutsch</a></li><li><a href="?lang=en" lang="en" hreflang="en">🇬🇧 English</a></li></ul>
       </details>
@@ -30,9 +38,10 @@
   <nav id="fourme-focus-head" class="fourme-focus-head" aria-label="Spielsteuerung" data-aria-en="Game controls" hidden>
     <div class="top-inner fourme-gamebar-inner">
       <button class="fourme-end" id="three-end" type="button" aria-label="Partie beenden" data-aria-en="End match" title="Partie beenden" hidden><span data-en="End">Beenden</span></button>
+      <button class="fourme-end" id="fourme-history" data-open="fourme-history-dialog" type="button" aria-haspopup="dialog" aria-label="Verlauf" title="Verlauf" data-aria-en="History" hidden><svg class="toolbar-symbol" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7m-1-7V5m0 5h5m3-3v5l3 2"/></svg><span class="toolbar-label" data-en="History">Verlauf</span></button>
       <span class="fourme-turn-chip" id="fourme-turn-chip" hidden></span>
       <div id="fourme-main-action-inline"></div>
-      <button class="tool" type="button" id="fourme-fullscreen-exit" aria-label="Vollbild beenden" data-aria-en="Exit full screen" title="Vollbild beenden" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"/></svg></button>
+      <button class="tool" type="button" id="fourme-fullscreen-exit" aria-label="Vollbild beenden" data-aria-en="Exit full screen" title="Vollbild beenden" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"/></svg></button>
       <button class="tool help-open" type="button" data-open="three-help" aria-label="Hilfe öffnen" data-aria-en="Open help" title="Hilfe öffnen">?</button>
     </div>
     <div id="fourme-game-actions" class="fourme-game-actions" hidden>
@@ -113,44 +122,76 @@
           <p id="fourme-player-profile-hint" class="hint" hidden data-en="Without a selection, names are suggested in your local profile order. To free a profile for someone else, choose “No profile” for its current seat. You can edit names for this match without changing any saved profiles or game pieces.">Ohne Auswahl gilt deine lokale Profilreihenfolge. Wähle am bisherigen Platz „Kein Profil“, um ein Profil für einen anderen Platz freizugeben. Namensänderungen gelten nur für diese Partie; gespeicherte Profile und Spielsteine bleiben unverändert.</p>
           <div class="three-actions fourme-local-names" id="three-names">
           <div class="fourme-player-fields">
-            <label><span data-en="Player 1">Spieler 1</span><input id="three-name-1" maxlength="26" autocomplete="off" aria-describedby="fourme-profile-hint"><small id="fourme-profile-hint" hidden></small></label>
+            <label><span class="fourme-field-caption"><span class="fourme-field-dot three-p1" aria-hidden="true"></span><span data-en="Player 1">Spieler 1</span></span><input id="three-name-1" maxlength="26" autocomplete="off" aria-describedby="fourme-profile-hint"><small id="fourme-profile-hint" hidden></small></label>
             <button type="button" class="fourme-profile-button" id="fourme-player-profile-1" aria-haspopup="dialog" aria-label="Spielprofil für Spieler 1" data-aria-en="Profile for player 1" data-en="Choose a player profile" hidden>Spielprofil wählen</button>
           </div>
           <div class="fourme-player-fields">
-            <label><span data-en="Player 2">Spieler 2</span><input id="three-name-2" maxlength="26" autocomplete="off"></label>
+            <label><span class="fourme-field-caption"><span class="fourme-field-dot three-p2" aria-hidden="true"></span><span data-en="Player 2">Spieler 2</span></span><input id="three-name-2" maxlength="26" autocomplete="off"></label>
             <button type="button" class="fourme-profile-button" id="fourme-player-profile-2" aria-haspopup="dialog" aria-label="Spielprofil für Spieler 2" data-aria-en="Profile for player 2" data-en="Choose a player profile" hidden>Spielprofil wählen</button>
           </div>
           <div class="fourme-player-fields">
-            <label><span data-en="Player 3">Spieler 3</span><input id="three-name-3" maxlength="26" autocomplete="off"></label>
+            <label><span class="fourme-field-caption"><span class="fourme-field-dot three-p3" aria-hidden="true"></span><span data-en="Player 3">Spieler 3</span></span><input id="three-name-3" maxlength="26" autocomplete="off"></label>
             <button type="button" class="fourme-profile-button" id="fourme-player-profile-3" aria-haspopup="dialog" aria-label="Spielprofil für Spieler 3" data-aria-en="Profile for player 3" data-en="Choose a player profile" hidden>Spielprofil wählen</button>
           </div>
           <div class="fourme-player-fields">
-            <label><span data-en="Player 4">Spieler 4</span><input id="three-name-4" maxlength="26" autocomplete="off"></label>
+            <label><span class="fourme-field-caption"><span class="fourme-field-dot three-p4" aria-hidden="true"></span><span data-en="Player 4">Spieler 4</span></span><input id="three-name-4" maxlength="26" autocomplete="off"></label>
             <button type="button" class="fourme-profile-button" id="fourme-player-profile-4" aria-haspopup="dialog" aria-label="Spielprofil für Spieler 4" data-aria-en="Profile for player 4" data-en="Choose a player profile" hidden>Spielprofil wählen</button>
           </div>
         </div></details>
         <div class="three-actions controls">
-          <button type="submit" data-en="Play on this device">Auf diesem Gerät spielen</button>
-          <button type="button" id="three-join" data-en="Play via messenger">Per Messenger spielen</button>
+          <button class="fourme-primary" type="submit" data-en="Play on the same device">Am selben Gerät spielen</button>
+          <button data-online-only type="button" id="fourme-online-host" aria-haspopup="dialog" data-en="Play online">Online spielen</button>
+          <button data-online-only type="button" id="fourme-online-join" aria-haspopup="dialog" data-en="Accept online invitation" hidden>Online-Einladung annehmen</button>
+          <button type="button" id="three-join" data-en="Play via QR or messenger">Per QR oder Messenger spielen</button>
         </div>
         <p class="hint" data-en="Different devices? Send each other the move codes in your chat. No live connection.">Verschiedene Geräte? Schickt euch die Zugcodes im Chat. Es gibt keine Live-Verbindung.</p>
         <p id="fourme-group-hint" class="hint" hidden></p>
+        <p data-online-only class="hint" data-en="Online moves are sent automatically over Game4M3. Messenger and invitation QR codes still work without the game server.">Online werden Züge automatisch über Game4M3 übertragen. Messenger und Einladungs-QR funktionieren weiterhin auch ohne Spielserver.</p>
       </form>
       <div id="three-match" hidden>
-        <h2 class="round-outcome" id="three-result-title" hidden></h2>
-        <ul class="round-points" id="three-result-points" aria-label="Punktestand" hidden></ul>
-        <div class="three-actions controls">
-          <button data-open="three-invite" id="three-share" type="button" data-en="Share match links" hidden>Partielinks teilen</button>
+        <div id="fourme-match-side">
+          <div id="fourme-match-state">
+            <p id="three-seat" class="fourme-seat" hidden></p>
+            <p id="three-status" class="turn-info" role="status" tabindex="-1"></p>
+            <p id="fourme-turn-hint" class="fourme-turn-hint" hidden></p>
+          </div>
+          <h2 class="round-outcome" id="three-result-title" hidden></h2>
+          <ul class="round-points" id="three-result-points" aria-label="Punktestand" data-aria-en="Scores" hidden></ul>
+          <ul class="three-players" id="three-players" aria-label="Spieler und Punktestand" data-aria-en="Players and scores"></ul>
+          <div class="three-actions controls fourme-match-invites">
+            <button data-open="three-invite" id="three-share" type="button" data-en="Share match links" hidden>Partielinks teilen</button>
+          </div>
+          <div data-online-only id="fourme-online-panel" hidden>
+            <p id="fourme-online-status" role="status" hidden></p>
+            <p id="fourme-online-result" role="status" hidden></p>
+            <div class="three-actions controls">
+              <button type="button" id="fourme-online-early" aria-haspopup="dialog" data-en="Start with the joined players" hidden>Mit den Beigetretenen starten</button>
+              <button type="button" id="fourme-online-pass" data-en="End turn" hidden>Zug abschließen</button>
+            </div>
+          </div>
+          <p id="three-replay-hint" class="hint" hidden></p>
         </div>
-        <p id="three-replay-hint" class="hint" hidden></p>
-        <div id="fourme-match-state">
-          <p id="three-seat" class="fourme-seat" hidden></p>
-          <p id="three-status" class="turn-info" role="status" tabindex="-1"></p>
-          <p id="fourme-turn-hint" class="fourme-turn-hint" hidden></p>
+        <div id="fourme-flat-visual" hidden>
+          <div id="fourme-flat-viewport">
+            <div id="three-board" class="three-board"></div>
+          </div>
+          <div class="three-actions controls fourme-flat-camera" id="fourme-flat-controls" aria-label="Brettansicht steuern" data-aria-en="Control board view" role="group">
+            <div class="fourme-flat-toolgroup" aria-label="Brett verschieben" data-aria-en="Pan board" role="group">
+              <button type="button" class="tool" data-flat-pan="-1,0" aria-label="Brett nach links schieben" data-aria-en="Pan board left" title="Brett nach links schieben">←</button>
+              <button type="button" class="tool" data-flat-pan="0,-1" aria-label="Brett nach oben schieben" data-aria-en="Pan board up" title="Brett nach oben schieben">↑</button>
+              <button type="button" class="tool" id="fourme-flat-home" aria-label="Standardansicht wiederherstellen" data-aria-en="Reset board view" title="Standardansicht wiederherstellen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-7 9 7M5 10v10h14V10m-9 10v-6h4v6"/></svg></button>
+              <button type="button" class="tool" data-flat-pan="0,1" aria-label="Brett nach unten schieben" data-aria-en="Pan board down" title="Brett nach unten schieben">↓</button>
+              <button type="button" class="tool" data-flat-pan="1,0" aria-label="Brett nach rechts schieben" data-aria-en="Pan board right" title="Brett nach rechts schieben">→</button>
+            </div>
+            <div class="fourme-flat-toolgroup" aria-label="Brettzoom" data-aria-en="Board zoom" role="group">
+              <button type="button" class="tool" data-flat-zoom="out" aria-label="Herauszoomen" data-aria-en="Zoom out" title="Herauszoomen">−</button>
+              <button type="button" class="tool" data-flat-zoom="reset" aria-label="Zoom auf 100 Prozent zurücksetzen" data-aria-en="Reset zoom to 100 percent" title="Zoom auf 100 Prozent zurücksetzen">100 %</button>
+              <button type="button" class="tool" data-flat-zoom="in" aria-label="Hineinzoomen" data-aria-en="Zoom in" title="Hineinzoomen">+</button>
+            </div>
+          </div>
         </div>
-        <ul class="three-players" id="three-players" aria-label="Spieler und Punktestand"></ul>
-        <div id="three-board" class="three-board" hidden></div>
         <div id="three-space" hidden>
+          <div class="fourme-cube-visual">
           <div class="three-cube-frame">
             <svg id="three-cube" viewBox="0 -28 640 496" role="img" aria-label="Drehbare Würfelansicht"></svg>
           </div>
@@ -174,8 +215,11 @@
               </select>
             </div>
           </div>
-          <p id="three-preview" class="hint"></p>
-          <div id="three-grid" class="three-grid" role="group" aria-label="Wurfspalten"></div>
+          </div>
+          <div class="fourme-cube-targets">
+            <p id="three-preview" class="hint"></p>
+            <div id="three-grid" class="three-grid" role="group" aria-label="Wurfspalten" data-aria-en="Drop columns"></div>
+          </div>
         </div>
 
       </div>
@@ -205,15 +249,20 @@
   </section>
   <nav id="fourme-dock" class="dock" aria-label="Werkzeuge" data-aria-en="Tools">
     <div class="dock-inner">
-      <a class="tool fourme-global" href="https://4m3projects.github.io/infos/projekte/spiele/" id="fourme-home" aria-label="4M3: Spiele" data-aria-en="4M3: Games" title="4M3: Spiele"><strong>4M3</strong></a>
-      <button class="tool fourme-global" type="button" data-open="three-settings" aria-haspopup="dialog" aria-label="Einstellungen" data-aria-en="Settings" title="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.08A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.08A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.08A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.08A1.7 1.7 0 0 0 19.4 15Z"/></svg></button>
+      <div class="fourme-dock-side">
+        <a class="tool fourme-global" href="https://4m3projects.github.io/infos/projekte/spiele/" id="fourme-home" aria-label="4M3: Spiele" data-aria-en="4M3: Games" title="4M3: Spiele"><strong>4M3</strong></a>
+        <button class="tool fourme-global" type="button" data-open="three-settings" aria-haspopup="dialog" aria-label="Einstellungen" data-aria-en="Settings" title="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/><circle cx="12" cy="12" r="7"/></svg></button>
+        <button class="tool fourme-global" type="button" data-open="three-download" aria-haspopup="dialog" aria-label="Offline herunterladen" data-aria-en="Download for offline use" title="Offline herunterladen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button>
+      </div>
       <div class="fourme-dock-center">
         <button id="three-undo" class="tool fourme-history" hidden type="button" aria-label="Zug zurück" data-aria-en="Undo move" title="Zug zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m0 0 7 7m-7-7 7-7"/></svg></button>
-        <button class="tool fourme-global" type="button" data-open="three-download" aria-haspopup="dialog" aria-label="Offline speichern" data-aria-en="Save offline" title="Offline speichern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button>
         <button id="three-redo" class="tool fourme-history" hidden type="button" aria-label="Zug vor" data-aria-en="Redo move" title="Zug vor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m0 0-7-7m7 7-7 7"/></svg></button>
       </div>
-      <button class="tool" id="fourme-fullscreen" type="button" aria-pressed="false" aria-label="Vollbild öffnen" data-aria-en="Enter full screen" title="Vollbild öffnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
-      <button class="tool" type="button" id="fourme-share-page" data-open="fourme-share-dialog" aria-haspopup="dialog" aria-label="Teilen" data-aria-en="Share" title="Teilen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg></button>
+      <div class="fourme-dock-side">
+        <button class="tool" id="fourme-fullscreen" type="button" aria-pressed="false" aria-label="Vollbild öffnen" data-aria-en="Enter full screen" title="Vollbild öffnen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+        <button class="tool" id="fourme-dock-scan" type="button" aria-haspopup="dialog" aria-label="QR scannen" data-aria-en="Scan QR" title="QR scannen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M9 8h2v2H9zm5 0h2v2h-2zm-5 5h2v2H9zm5 0h2m-2 2h2"/></svg></button>
+        <button class="tool fourme-global" type="button" id="fourme-share-page" data-open="fourme-share-dialog" aria-haspopup="dialog" aria-label="Teilen" data-aria-en="Share" title="Teilen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 11 8-5m-8 7 8 5"/><circle cx="5" cy="12" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="19" cy="19" r="3"/></svg></button>
+      </div>
     </div>
   </nav>
 
@@ -230,8 +279,10 @@
         <input id="fourme-share-link" type="text" readonly>
         <div class="three-actions controls">
           <button id="fourme-share-copy" type="button" data-en="Copy link">Link kopieren</button>
+          <button id="fourme-share-qr-button" type="button" aria-controls="fourme-share-qr" aria-expanded="false" data-en="Show QR code">Als QR zeigen</button>
           <button id="fourme-share-native" type="button" data-en="Share …" hidden>Teilen …</button>
         </div>
+        <div id="fourme-share-qr" hidden></div>
       </div>
       <p id="fourme-share-status" class="hint" role="status"></p>
     </div>
@@ -283,6 +334,7 @@
     <div class="dialog-body">
       <p data-en="For a game on one device without computers, open Player names (optional) to see names suggested in profile order. Tap a name field to choose a different profile or edit the name for this match. Manage profiles under Settings → Local player names.">Öffne für eine Partie ohne Computer an einem Gerät „Spielernamen (optional)“ für Namensvorschläge in deiner Profilreihenfolge. Tippe auf ein Namensfeld, um ein anderes Profil zu wählen oder den Namen für diese Partie zu ändern. Die Profile verwaltest du unter „Einstellungen → Lokale Spielernamen“.</p>
       <p data-en="In 2D, tap anywhere on a slot in the column or use its number above the board. On a keyboard, press the corresponding number key. The piece falls to the lowest empty slot.">Tippe in 2D direkt auf ein Feld der gewünschten Spalte oder auf die Zahl darüber. An der Tastatur geht auch die entsprechende Zahlentaste. Der Stein fällt an die unterste freie Stelle.</p>
+      <p data-en="In 2D, zoom with + and − or spread two fingers. Once zoomed in, move the board by dragging it or using the arrows. At 100%, a vertical swipe scrolls the page.">Zoome in 2D mit + und − oder mit zwei Fingern. In der vergrößerten Ansicht kannst du das Brett ziehen oder mit den Pfeiltasten verschieben. Bei 100 % scrollst du mit einem Finger durch die Seite.</p>
       <p data-en="Choose a height (1 is the bottom) or a vertical slice (A, B, C …) on the cube or in the lists above it. Use + or − to step through either axis. — turns off the corresponding highlight. Next to zoom, switch from “All balls” to “Layers only” to show just the balls on the highlighted planes. If no plane is highlighted, all balls stay visible.">Wähle die Höhe (1 ist unten) oder einen senkrechten Schnitt (A, B, C …) direkt am Würfel oder über die Listen. Mit + und − wechselst du den jeweiligen Schnitt, mit „—“ blendest du ihn aus. Schalte neben dem Zoom von „Alle Kugeln“ auf „Nur Ebenen“, um nur die Kugeln auf den markierten Ebenen zu sehen. Ohne markierte Ebene bleiben alle Kugeln sichtbar.</p>
       <p data-en="Choose “Landing neighbors” next to zoom, then select a column on top of the cube or in the grid. The preview shows the landing spot, its immediate neighbors, and any unbroken same-color lines continuing from those neighbors in that direction, including 3D diagonals. With no landing spot selected, all balls stay visible.">Wähle neben dem Zoom „Am Landeplatz“ und tippe oben am Würfel oder im Raster auf eine Spalte. Du siehst den Landeplatz, seine direkten Nachbarn und gleichfarbige Reihen, die von diesen Nachbarn in derselben Richtung ohne Lücke weiterlaufen, auch diagonal im Raum. Ohne ausgewählten Landeplatz bleiben alle Kugeln sichtbar.</p>
       <p data-en="Choose “Last ball” to see the last ball played, its neighbors, and unbroken same-color lines continuing from those neighbors. Selecting your next drop does not move this view. If the last ball was removed, all balls are shown.">Mit „Letzte Kugel“ siehst du die zuletzt gelegte Kugel, ihre Nachbarn und gleichfarbige Reihen, die von den Nachbarn ohne Lücke weiterlaufen. Die Auswahl für deinen nächsten Wurf ändert diesen Ausschnitt nicht. Wurde die letzte Kugel abgeräumt, sind wieder alle Kugeln sichtbar.</p>
@@ -301,6 +353,18 @@
       <p data-en="When playing via messenger, the host configures the match and sends each person a separate link. The host’s device calculates the computer moves; share those codes with everyone too. Every action can be replayed via a code. Always paste the full copied code; it checks the move and previous position. No account or automatic sync.">Beim Spielen per Messenger richtet eine Person die Partie ein und schickt jedem Mitspieler seinen Link. Das Gerät des Spielleiters berechnet die Computerzüge; auch diese Codes gehen an alle. Alle Aktionen gibt es als Code. Tragt immer den vollständigen kopierten Code ein; er prüft den Zug und den vorherigen Spielstand. Kein Konto und keine automatische Synchronisierung.</p>
     </div>
   </dialog>
+  <dialog data-online-only id="fourme-online-dialog" aria-labelledby="fourme-online-dialog-title">
+    <div class="dialog-head"><h2 id="fourme-online-dialog-title">Game4M3</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen" data-aria-en="Close">×</button></form></div>
+    <div class="dialog-body"></div>
+  </dialog>
+  <dialog data-online-only id="fourme-online-figures" aria-labelledby="fourme-online-figures-title">
+    <div class="dialog-head fourme-online-picker-head">
+      <h2 id="fourme-online-figures-title" data-en="Choose your figure">Spielfigur wählen</h2>
+      <span id="fourme-online-figures-none"></span>
+      <form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen" data-aria-en="Close">×</button></form>
+    </div>
+    <div class="dialog-body" id="fourme-online-figure-list"></div>
+  </dialog>
   <dialog id="fourme-profile-dialog" aria-labelledby="fourme-profile-dialog-title">
     <div class="dialog-head"><h2 id="fourme-profile-dialog-title">Spielprofil wählen</h2><form method="dialog"><button class="tool close" autofocus aria-label="Schließen" title="Schließen">×</button></form></div>
     <div class="dialog-body"><ul class="fourme-profile-list"></ul></div>
@@ -310,6 +374,7 @@
     <div class="dialog-body">
       <p id="fourme-profile-settings"><a class="download-link" id="fourme-profile-link" href="https://4m3projects.github.io/brettspiel4m3/spielerprofil.html" target="_blank" rel="noopener" data-en="My player profile">Mein Spielerprofil</a></p>
       <p id="fourme-local-player-settings" hidden><a class="download-link" id="fourme-local-player-link" href="https://4m3projects.github.io/infos/projekte/spiele/#lokale-spieler" target="_blank" rel="noopener" data-en="Local player names">Lokale Spielernamen</a></p>
+      <p class="fourme-web-storage"><a class="download-link" id="fourme-storage-link" target="_blank" rel="noopener" href="https://4m3projects.github.io/brettspiel4m3/?settings=storage" data-en="Manage saved games">Speicherverwaltung</a></p>
       <label><span data-en="Appearance">Darstellung</span> <select id="three-theme"><option value="system">System</option><option value="light" data-en="Light">Hell</option><option value="dark" data-en="Dark">Dunkel</option></select></label>
       <div class="sound-control" id="sound-control">
         <button type="button" class="tool" id="sound-toggle" aria-pressed="false" aria-label="Ton">♫</button>

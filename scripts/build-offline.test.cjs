@@ -132,6 +132,7 @@ test("4 for Me enthält die einheitliche Einrichtung sowie Brett, Würfel und Co
   assert.match(html,/id="fourme-cpu"/);
   assert.match(html,/id="fourme-2d"/);
   assert.match(html,/id="fourme-3d"/);
+  assert.doesNotMatch(html,/id="fourme-online-|data-online-only|api\.game4m3\.net|Game4M3Relay/);
   assert.match(html,/id="three-cube"/);
   assert.doesNotMatch(html,/<script[^>]+src=|rel="stylesheet"/i);
 });
