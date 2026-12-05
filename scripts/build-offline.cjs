@@ -63,7 +63,11 @@ function buildPage(read, page) {
     ["./" + outputName, canonicalUrl + outputName],
     ["./" + cubeOutputName, canonicalUrl + cubeOutputName],
   ]);
-  let html = read(page.html);
+  // Strip online-only controls and dependencies completely from the offline file.
+  let html = read(page.html).replace(/^  <dialog data-online-only\b[^>]*>[^]*?^  <\/dialog>\r?\n/gm,"")
+    .replace(/^([ \t]*)<div data-online-only\b[^>]*>[^]*?^\1<\/div>\r?\n/gm,"")
+    .replace(/^[ \t]*<[^\n]*\bdata-online-only\b[^\n]*\r?\n/gm,"");
+  if (page.html === "spiel.html") html = html.replace("<html ", "<html data-offline ");
   const styles = [];
   html = html.replace(/<link\s+rel="stylesheet"\s+href="([a-z-]+\.css)(?:\?[^"]*)?"\s*>/g, (_, file) => {
     styles.push(file);
@@ -143,7 +147,7 @@ function buildFourMeOffline(read=readAsset) {
   return buildPage(read,{
     html:"spiel.html",
     styles:["style.css","three.css"],
-    scripts:["theme.js","rules.js","cube-rules.js","language.js","sound.js","round-view.js","fourme-rules.js","qr-code.js","fourme.js"],
+    scripts:["theme.js","rules.js","cube-rules.js","language.js","sound.js","round-view.js","fourme-rules.js","qr-code.js","saved-games.js","fourme-save.js","fourme-flat-camera.js","fourme.js"],
     config:{canonicalUrl:fourMeCanonicalUrl,fourMeWorkerSource:fourMeWorkerBody(read),qrReaderSource:read("qr-reader.js")},
   });
 }

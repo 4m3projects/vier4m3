@@ -21,14 +21,16 @@
   const isComputer=(c,p)=>computers(c).includes(p);
   // Fixed schema; untrusted links never become HTML or add additional settings.
   function config(args=defaultArgs){
-    if(!Array.isArray(args)||(![8,9,12].includes(args.length)))return null;
-    const [kind,size,target,rotation,angle,clear,goal,manual,palette="mint",count=3,cpu=0,level=3]=args;
+    if(!Array.isArray(args)||(![8,9,12,13].includes(args.length)))return null;
+    const [kind,size,target,rotation,angle,clear,goal,manual,palette="mint",count=3,cpu=0,level=3,cpuLevels]=args;
     if(!["2d","cube"].includes(kind)||!within(size,3,7)||!within(target,3,5)||
        (kind==="cube"&&target>size)||!["off","optional","required"].includes(rotation)||
        ![90,180].includes(angle)||typeof clear!=="boolean"||
        !within(goal,0,9999)||typeof manual!=="boolean"||!within(count,2,4)||!within(cpu,0,count-1)||!within(level,1,5)||!["mint","sun","mono"].includes(palette))return null;
-    if(args.length===12&&!targets(kind,count,size).includes(target))return null;
-    return {kind,size,target,rotation,angle,clear,goal,manual,palette,count,cpu,level};
+    if(args.length>=12&&!targets(kind,count,size).includes(target))return null;
+    if(args.length===13&&(!Array.isArray(cpuLevels)||cpu<2||cpuLevels.length!==cpu||
+      cpuLevels.some(x=>!within(x,1,5))||cpuLevels[0]!==level))return null;
+    return {kind,size,target,rotation,angle,clear,goal,manual,palette,count,cpu,level,...(cpuLevels?{cpuLevels:[...cpuLevels]}:{})};
   }
   function create(args=defaultArgs,starter=1){
     const c=config(args);
@@ -167,7 +169,7 @@
   function restore(value){
     if(!Array.isArray(value)||![6,7].includes(value.length))return null;
     const [version,id,starter,args,names,moves,host=0]=value;
-    if(![1,2].includes(version)||(version===1&&value.length!==6)||(version===2&&(value.length!==7||args?.length!==12))||
+    if(![1,2].includes(version)||(version===1&&value.length!==6)||(version===2&&(value.length!==7||![12,13].includes(args?.length)))||
        typeof id!=="string"||!/^[a-z0-9]{8,24}$/.test(id)||
        !Array.isArray(names)||!names.every(n=>typeof n==="string"&&n.length<=(version===2?26:24))||
        !Array.isArray(moves)||moves.length>1800)return null;
@@ -348,7 +350,7 @@
     const choices=actions(s);
     if(!choices.length)return null;
     if(choices.length===1)return choices[0];
-    const level=s.c.level;
+    const level=s.c.cpuLevels?.[s.turn-(s.c.count-s.c.cpu)-1]??s.c.level;
     if(level===1)return choices[Math.floor(random()*choices.length)];
     // Use the original bounded classic solver where its two-player assumptions apply.
     if(s.c.count===2&&s.c.kind==="2d"&&s.c.target===4&&s.c.rotation==="off"&&!s.c.clear&&!s.c.manual&&s.phase==="drop"){

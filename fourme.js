@@ -5,6 +5,8 @@
   const el=document.documentElement;
   const setup=$("three-setup"), match=$("three-match"), out=$("three-out"), input=$("three-in");
   const board=$("three-board"), grid=$("three-grid"), svg=$("three-cube");
+  const flatCamera=VierBoardCamera.createFlat($("fourme-flat-viewport"),board,$("fourme-flat-controls"));
+  const {repeatButton}=VierBoardCamera;
   const storageKey="4forme.setup.v1";
   const resumeKey="vier4m3.match.v1";
   const de=new Map([...document.querySelectorAll("[data-en]")].map(node=>[node,node.textContent]));
@@ -17,14 +19,14 @@
   let zoom=1, pinch=null, multiTouch=false, activeLayer=null, columnLayer=null, layerSize=0;
   let frame=null,state=null,seat=0,host=0,hash=0,notice=null,feedback=null;
   let burst=[],offered=[],lastSent=[],showingSent=false,cpuTimer=0,cpuWorker=null,selection=null, yaw=yawStart, pitch=pitchStart, dragging=null, drawRequest=0;
-  let lastStarter=0, setupError=false, moveHistory=[], redoHistory=[];
+  let lastStarter=0, setupError=false, moveHistory=[], redoHistory=[], online;
   const file=globalThis.VierOffline;
   const setupSeats=()=>R.seats(Number($("fourme-count").value));
   const setupHumans=()=>setupSeats().slice(0,Number($("fourme-count").value)-Number($("fourme-cpu").value));
   const seats=()=>R.seats(state.c.count);
   function label(player){
     if(!player)return "";
-    const name=frame?.[4]?.[player-1];
+    const name=online?.profile(player)?.name||frame?.[4]?.[player-1];
     if(state&&R.isComputer(state.c,player))return t("Computer ","Computer ")+(player-state.c.count+state.c.cpu);
     return name||t("Spieler ","Player ")+player;
   }
@@ -217,9 +219,35 @@
   window.addEventListener("storage",e=>{if(e.key===null||[sharedProfileKey,sharedLocalKey,sharedLocalProfilesKey].includes(e.key))refreshProfile();});
   window.addEventListener("pageshow",refreshProfile);
   window.addEventListener("focus",refreshProfile);
+  const additionalLevels=[];
+  const primaryLevel=$("fourme-level");
+  function syncComputerLevels(count){
+    const original=$("fourme-level-label");
+    original.querySelector("span").textContent=count>1?t("Computer 1 · Spielstärke","Computer 1 · Skill level"):t("Spielstärke","Skill level");
+    for(let i=1;i<3;i++){
+      if(!additionalLevels[i]){
+        const row=document.createElement("label"),caption=document.createElement("span"),level=document.createElement("select");
+        row.append(caption,level);original.parentElement.append(row);
+        additionalLevels[i]={row,caption,level};
+        level.addEventListener("change",()=>{level.dataset.chosen="1";});
+      }
+      const {row,caption,level}=additionalLevels[i];
+      row.hidden=i>=count;level.disabled=i>=count;
+      caption.textContent=t("Computer ","Computer ")+(i+1)+t(" · Spielstärke"," · Skill level");
+      const value=level.dataset.chosen?level.value:primaryLevel.value;
+      level.replaceChildren(...Array.from(primaryLevel.options,o=>new Option(t(
+        ({1:"1 · Zufall",2:"2 · Leicht",3:"3 · Mittel",4:"4 · Stark",5:"5 · Stärkster"})[o.value],o.dataset.en),o.value)));
+      level.value=value;
+    }
+  }
   function readArgs(){
-    return [$("three-kind").value,Number($("three-size").value),Number($("three-target").value),$("three-rotation").value,
-      Number($("three-angle").value),$("three-clear").value!=="off",$("three-clear").value==="points"?Number($("three-goal").value):0,$("three-manual").checked,$("three-palette").value,Number($("fourme-count").value),Number($("fourme-cpu").value),Number($("fourme-level").value)];
+    const args=[$("three-kind").value,Number($("three-size").value),Number($("three-target").value),$("three-rotation").value,
+      Number($("three-angle").value),$("three-clear").value!=="off",$("three-clear").value==="points"?Number($("three-goal").value):0,$("three-manual").checked,$("three-palette").value,Number($("fourme-count").value),Number($("fourme-cpu").value),Number(primaryLevel.value)];
+    if(args[10]>1){
+      const levels=[args[11],...additionalLevels.slice(1,args[10]).map(({level})=>Number(level.value)||args[11])];
+      if(levels.some(level=>level!==args[11]))args.push(levels);
+    }
+    return args;
   }
   function applySetup(args,names){
     const c=R.create(args)?.c;
@@ -231,11 +259,16 @@
     $("fourme-count").value=c.count;
     $("fourme-level").value=c.level;
     syncSetup(c.cpu);
+    additionalLevels.slice(1).forEach(({level},i)=>{
+      if(c.cpuLevels?.[i+1]!==undefined){level.value=c.cpuLevels[i+1];level.dataset.chosen="1";}
+      else {delete level.dataset.chosen;level.value=c.level;}
+    });
     if(Array.isArray(names))R.seats(4).forEach(p=>{$("three-name-"+p).value=typeof names[p-1]==="string"?names[p-1].slice(0,26):"";});
     syncSetup();
   }
   function syncSetup(preferred=null){
     const kind=$("three-kind").value,cube=kind==="cube",size=Number($("three-size").value);
+    if(!state)el.dataset.threePalette=$("three-palette").value;
     const count=Number($("fourme-count").value),cpuSelect=$("fourme-cpu");
     const cpu=Math.min(preferred??Number(cpuSelect.value),count-1);
     if(cpuSelect.options.length!==count)cpuSelect.replaceChildren(...R.seats(count).map(p=>new Option(String(p-1),String(p-1))));
@@ -258,7 +291,7 @@
     $("three-angle-label").hidden=$("three-rotation").value==="off";
     $("three-goal-label").hidden=$("three-clear").value!=="points";
     $("three-goal").disabled=$("three-goal-label").hidden;
-    $("fourme-level-label").hidden=!cpu;
+    $("fourme-level-label").hidden=!cpu;syncComputerLevels(cpu);
     $("fourme-cpu-hint").hidden=!cpu;
     $("fourme-cpu-hint").textContent=cpu?t("Computer besetzen die letzten Spielerplätze.","Computers fill the last seats."):"";
     $("three-join").disabled=count-cpu<2;
@@ -277,7 +310,7 @@
     $(cube?"fourme-3d":"fourme-2d").setAttribute("aria-current","page");
     $("fourme-title-mode").textContent=cube?t(" Würfel"," Cube"):"";
     $("fourme-title-mode").hidden=!cube;
-    refreshProfile();
+    refreshProfile();online?.entryControls();
     document.title=cube?t("4M3 Würfel","4M3 Cube")+" | Vier4m3":"Vier4m3 | 4M3 Spiele";
   }
   function saveSetup(){
@@ -311,6 +344,103 @@
     history.replaceState(null,"",u);
   });
 
+  const saves=globalThis.FourM3Saves, saveAdapter=globalThis.VierFourMeSave;
+  let catalogId=null,catalogRevision=0,archivedSnapshot="";
+  const saveTranslations={
+    "Hier findest du die Spielstände dieses Spiels auf diesem Gerät.":"Here are this game's saves on this device.",
+    "Spielstände werden geladen …":"Loading saved games …",
+    "Spielstand fortsetzen":"Resume a saved game",
+    "Abgeschlossen":"Finished","Laufend":"In progress","Ansehen":"View","Fortsetzen":"Resume",
+    "Dieser Spielstand ist nicht mehr verfügbar.":"This saved game is no longer available.",
+    "Hier sind noch keine Partien gespeichert.":"No matches have been saved here yet.",
+    "Der Browser konnte nicht auf die Spielstände zugreifen.":"The browser could not access saved games.",
+    "Vier4m3 Würfel":"Vier4m3 Cube","Spieler":"players"
+  };
+  const saveT=message=>t(message,saveTranslations[message]??message);
+  function gameDialog(id,german,english){
+    const dialog=document.createElement("dialog");dialog.id=id;
+    dialog.setAttribute("aria-labelledby",id+"-title");
+    const head=document.createElement("div");head.className="dialog-head";
+    const title=document.createElement("h2");title.id=id+"-title";title.textContent=t(german,english);
+    const form=document.createElement("form");form.method="dialog";
+    const x=document.createElement("button");x.className="tool close";x.autofocus=true;
+    x.textContent="×";x.setAttribute("aria-label",t("Schließen","Close"));
+    const body=document.createElement("div");body.className="dialog-body";
+    form.append(x);head.append(title,form);dialog.append(head,body);document.body.append(dialog);
+    return {dialog,body,title};
+  }
+  const resumeDialog=gameDialog("fourme-resume-dialog","Spielstand fortsetzen","Resume a saved game");
+  const historyDialog=gameDialog("fourme-history-dialog","Verlauf","History");
+  const resumeButton=document.createElement("button");resumeButton.type="button";resumeButton.id="fourme-resume";
+  resumeButton.setAttribute("aria-haspopup","dialog");
+  resumeButton.textContent=saveT("Spielstand fortsetzen");$("fourme-join-qr").after(resumeButton);
+  function resumeRecord(record,checked){
+    if(!checked)return false;
+    catalogId=record.id;catalogRevision=checked.revision;
+    const {frame:data,seat:mySeat}=checked.snapshot;
+    if(!boot(data,mySeat,checked.resumed,{keepCatalog:true}))return false;
+    if(resumeDialog.dialog.open)resumeDialog.dialog.close();
+    return true;
+  }
+  resumeButton.addEventListener("click",()=>{
+    if(!saves||!saveAdapter)return;
+    const onlineActions=online?.resumeAvailable()?[{label:t("Online-Partie fortsetzen","Resume online match"),action:()=>{
+      resumeDialog.dialog.close();online.enter("resume",resumeButton);
+    }}]:[];
+    void saves.resumeDialog({adapter:saveAdapter,t:saveT,online:onlineActions,
+      open:(title,...children)=>{
+        resumeDialog.title.textContent=title;resumeDialog.body.replaceChildren(...children);
+        modal(resumeDialog.dialog.id,resumeButton);
+      },stillOpen:()=>resumeDialog.dialog.open,resume:resumeRecord});
+  });
+  const matchProfileDialog=gameDialog("fourme-player-detail","Spielerprofil","Player profile");
+  let detailPlayer=0;
+  function historyRows(player=0){
+    const rows=[];
+    const first=frame?.slice();if(!first)return rows;
+    first[5]=[];
+    let pos=R.restore(first)?.state;
+    for(const action of frame[5]){
+      if(!pos)break;
+      const owner=R.owner(pos,action);
+      if(!player||owner===player){
+        const item=document.createElement("li"),rotation={L:["links","left"],R:["rechts","right"],
+          F:["nach vorn","forward"],B:["nach hinten","back"],U:["180°","180°"]};
+        const details=action==="C"?t("Geräumt","Cleared"):action==="W"?t("Sieg angesagt","Claimed a win"):
+          action==="X"?t("Partie beendet","Ended the match"):R.directions(pos).includes(action)?
+          (pos.c.kind==="cube"?t("Würfel gekippt: ","Tilted cube: "):t("Brett gedreht: ","Rotated board: "))+t(...rotation[action]):
+          (pos.c.kind==="cube"?t("Feld ","Cell "):t("Spalte ","Column "))+action;
+        const mark=stone(owner,false,false);mark.setAttribute("aria-hidden","true");
+        item.append(mark,document.createTextNode(label(owner)+" · "+details));
+        rows.push(item);
+      }
+      pos=R.step(pos,action);
+    }
+    return rows;
+  }
+  function showHistory(){
+    historyDialog.title.textContent=t("Verlauf","History");
+    const rows=historyRows(),list=document.createElement("ol");list.className="fourme-history-list";
+    list.append(...rows);
+    if(rows.length)historyDialog.body.replaceChildren(list);
+    else historyDialog.body.textContent=t("Noch keine Züge.","No moves yet.");
+  }
+  function showMatchPlayer(player){
+    if(!state||!seats().includes(player))return;
+    detailPlayer=player;
+    matchProfileDialog.title.textContent=label(player);
+    const portrait=online?.portrait(player);
+    if(portrait)portrait.classList.add("fourme-player-large");
+    const stats=document.createElement("p"),rows=historyRows(player);
+    const stones=state.board.flat().filter(p=>p===player).length;
+    stats.textContent=t("Spieler ","Player ")+player+" · "+stones+" "+(state.c.kind==="cube"?t("Kugeln im Würfel","balls in the cube"):t("Steine auf dem Brett","pieces on the board"))+
+      (state.c.clear&&state.c.goal?" · "+state.scores[player-1]+" "+t("Punkte","points"):"");
+    if(R.isComputer(state.c,player))stats.textContent+=" · "+t("Spielstärke ","Skill level ")+
+      (state.c.cpuLevels?.[player-(state.c.count-state.c.cpu)-1]??state.c.level);
+    const list=document.createElement("ul");list.className="fourme-history-list";list.append(...rows);
+    if(!rows.length)list.textContent=t("Noch keine Züge.","No moves yet.");
+    matchProfileDialog.body.replaceChildren(...[portrait,stats,list].filter(Boolean));
+  }
   function randomId(){
     const words=new Uint32Array(2);
     if(globalThis.crypto?.getRandomValues)crypto.getRandomValues(words);
@@ -324,16 +454,34 @@
     try{sessionStorage.removeItem(resumeKey);}catch{}
   }
   function saveMatch(){
-    if(!state||!frame)return;
+    if(!state||!frame||online?.active())return;
+    archiveMatch();
     try{
       const historyState=history.state??{};
       const marker=historyState.vierMatch??randomId();
       if(!historyState.vierMatch)history.replaceState({...historyState,vierMatch:marker},"");
       sessionStorage.setItem(resumeKey,JSON.stringify({
-        marker,url:resumeUrl(),frame,seat,redo:redoHistory.map(item=>item.action).reverse(),
+        marker,url:resumeUrl(),frame,seat,catalogId,catalogRevision,redo:redoHistory.map(item=>item.action).reverse(),
         pending:burst.map(item=>item.code),sent:lastSent.map(item=>item.code),offered:offered.map(item=>item.code),showingSent
       }));
     }catch{}
+  }
+  function archiveMatch(){
+    if(!saves||!saveAdapter||!state||!frame||frame[5].length+redoHistory.length>1800||
+      !frame[5].length&&!catalogId)return;
+    const value={
+      version:1,frame:frame.slice(0,7),seat,redo:redoHistory.map(item=>item.action).reverse(),
+      pending:burst.map(item=>item.code),sent:lastSent.map(item=>item.code),
+      offered:offered.map(item=>item.code),showingSent
+    };
+    const signature=JSON.stringify(value);
+    if(signature===archivedSnapshot)return;
+    catalogId??=randomId();
+    catalogRevision=Math.max(Date.now(),catalogRevision+1);
+    archivedSnapshot=signature;
+    const revision=catalogRevision,snapshot={...JSON.parse(signature),revision};
+    void saves.write({project:saveAdapter.project,game:saveAdapter.game,id:catalogId,updated:Date.now(),
+      revision,finished:state.phase==="done",data:snapshot},{trim:true}).catch(()=>{if(archivedSnapshot===signature)archivedSnapshot="";});
   }
   function readMatch(){
     try{
@@ -364,19 +512,23 @@
       const queue=pending.map(code=>({code})),previous=sent.map(code=>({code}));
       const copying=copied.map(code=>queue.find(item=>item.code===code)??previous.find(item=>item.code===code));
       if(copying.some(item=>!item))return false;
+      catalogId=typeof saved.catalogId==="string"&&/^[a-z0-9-]{1,96}$/.test(saved.catalogId)?saved.catalogId:null;
+      catalogRevision=Number.isSafeInteger(saved.catalogRevision)&&saved.catalogRevision>=0?saved.catalogRevision:0;
       return boot(data,mySeat,{
         rebuilt,moveHistory:played,redoHistory:future.reverse(),burst:queue,lastSent:previous,
         offered:copying,showingSent:showSent===true&&!!previous.length
-      });
+      },{keepCatalog:true});
     }catch{return false;}
   }
-  function boot(data,mySeat,resumed=null){
+  function boot(data,mySeat,resumed=null,{keepCatalog=false}={}){
     const rebuilt=resumed?.rebuilt??R.restore(data);
     if(!rebuilt)return false;
     setupError=false;$("three-error").hidden=true;
     const c=rebuilt.state.c;
     if(mySeat&&!R.humans(c).includes(mySeat))return false;
     cancelComputer();
+    if(!keepCatalog){catalogId=null;catalogRevision=0;archivedSnapshot="";}
+    flatCamera.reset();
     frame=data;state=rebuilt.state;hash=rebuilt.hash;seat=mySeat;host=data[6]??0;lastStarter=data[2];
     burst=[];offered=[];lastSent=[];showingSent=false;moveHistory=[];redoHistory=[];notice=null;feedback=null;input.value="";selection=null;yaw=yawStart;pitch=pitchStart;
     if(resumed)({burst,offered,lastSent,showingSent,moveHistory,redoHistory}=resumed);
@@ -446,10 +598,15 @@
     dialog.querySelector(".dialog-body").scrollTop=0;
     dialog.showModal();
     dialog.querySelector(".close").focus();
-    dialog.addEventListener("close",()=>{if(trigger.isConnected&&!trigger.hidden)trigger.focus({preventScroll:true});},{once:true});
+    dialog.addEventListener("close",()=>{
+      const next=trigger.isConnected?trigger:trigger.dataset.detailPlayer?document.querySelector('[data-detail-player="'+trigger.dataset.detailPlayer+'"]'):null;
+      if(next&&!next.hidden)next.focus({preventScroll:true});
+    },{once:true});
   }
   for(const button of document.querySelectorAll("[data-open]"))button.addEventListener("click",()=>{
+    if(button.dataset.open==="three-invite"&&online?.active())return;
     if(button.dataset.open==="three-invite")showLinks();
+    if(button.dataset.open==="fourme-history-dialog")showHistory();
     if(button.dataset.open==="fourme-share-dialog"){
       cancelComputer();
       $("fourme-share-mode").hidden=!state||!!seat;
@@ -460,6 +617,7 @@
     modal(button.dataset.open,button);
   });
   $("three-theme").addEventListener("change",e=>VierTheme.set(e.target.value));
+  if(offline)$("fourme-storage-link").parentElement.hidden=true;
   if(file)document.querySelector('[data-open="three-download"]').hidden=true;
   async function copy(field,status){
     if(!field.value)return;
@@ -467,6 +625,11 @@
     catch{field.focus();field.select();status.textContent=t("Zum Kopieren markiert.","Selected for copying.");}
   }
   const pageShare=$("fourme-share-dialog"),shareField=$("fourme-share-link");
+  const shareQr=$("fourme-share-qr"),shareQrButton=$("fourme-share-qr-button");
+  function resetShareQr(){
+    shareQr.hidden=true;shareQr.replaceChildren();
+    shareQrButton.setAttribute("aria-expanded","false");
+  }
   function gameUrl(){
     const url=localUrl(new URL(file?.canonicalUrl??"./spiel.html",location.href));
     url.hash="";url.searchParams.delete("seat");
@@ -477,6 +640,7 @@
     const shareMatch=!!state&&!seat&&$("fourme-share-mode").querySelector('[value="match"]').checked;
     const link=shareMatch?encodedLink(0):gameUrl();
     shareField.value=link??"";
+    resetShareQr();
     $("fourme-share-output").hidden=!link;
     $("fourme-share-native").hidden=typeof navigator.share!=="function";
     $("fourme-share-status").textContent="";
@@ -492,18 +656,35 @@
     try{await navigator.share({title:"Vier4m3",url:shareField.value});}
     catch(error){if(error.name!=="AbortError")copy(shareField,$("fourme-share-status"));}
   });
-  pageShare.addEventListener("close",()=>{shareField.value="";scheduleComputer();});
+  shareQrButton.addEventListener("click",()=>{
+    if(!shareQr.hidden){resetShareQr();return;}
+    const picture=shareField.value&&qrGraphic(shareField.value,t("QR-Code für den geteilten Link","QR code for the shared link"));
+    if(!picture){
+      $("fourme-share-status").textContent=t("Der Link ist zu lang für einen QR-Code. Kopiere stattdessen den Link.","The link is too long for a QR code. Copy the link instead.");
+      return;
+    }
+    $("fourme-share-status").textContent="";
+    shareQr.replaceChildren(picture);shareQr.hidden=false;
+    shareQrButton.setAttribute("aria-expanded","true");
+  });
+  pageShare.addEventListener("close",()=>{shareField.value="";resetShareQr();scheduleComputer();});
 
   const dock=$("fourme-dock"),fullButton=$("fourme-fullscreen"),throwButton=$("three-throw"),actionRow=$("fourme-game-actions");
   const primary=$("fourme-main-action"),inlinePrimary=$("fourme-main-action-inline");
-  const inlineActions=matchMedia("(min-width: 480px)");
+  const inlineActions=matchMedia("(min-width: 760px)");
   inlineActions.addEventListener("change",syncActionRow);
   const focusHead=$("fourme-focus-head"),exit=$("fourme-fullscreen-exit"),turnChip=$("fourme-turn-chip");
+  const languageControl=$("fourme-language"),setupHeader=$("fourme-setup-header");
   function syncGamebar(on=el.classList.contains("fourme-full")){
     focusHead.hidden=!state&&!on;
     $("three-end").hidden=!state;
     turnChip.hidden=!state;
     exit.hidden=!on;
+    const destination=focusHead.hidden?setupHeader:exit.parentNode;
+    if(languageControl.parentNode!==destination){
+      languageControl.open=false;
+      destination.insertBefore(languageControl,focusHead.hidden?setupHeader.lastElementChild:exit);
+    }
   }
   function setFullView(on){
     const focusExit=on&&exit.hidden&&document.activeElement===fullButton;
@@ -614,13 +795,18 @@
     }));
     modal("three-role",$("three-join"));
   });
-  $("three-end").addEventListener("click",()=>{
+  function closeMatch(){
     cancelComputer();
     applySetup(frame[3],offline?frame[4]:undefined);state=null;seat=host=0;forgetMatch();stripInvite();if(el.classList.contains("fourme-full"))leaveFullView();render();
     window.scrollTo({top:0,behavior:"instant"});$("fourme-count").focus({preventScroll:true});
+  }
+  $("three-end").addEventListener("click",e=>{
+    if(online?.active())online.leave(e.currentTarget);else closeMatch();
   });
+  $("three-share").addEventListener("click",e=>{if(online?.active())online.showInvite(e.currentTarget);});
   $("three-next").addEventListener("click",()=>{
     if(state?.phase!=="done")return;
+    if(online?.active()){online.replay();return;}
     const args=frame[3],names=frame[4],starter=R.next(frame[2],state.c.count);
     // Everyone with the completed round derives the same new id, without another exchange.
     const id=seat?R.replayId(hash):randomId();
@@ -632,7 +818,7 @@
 
   const controlOf=(s,action)=>R.controller(s.c,host,R.owner(s,action));
   function mayAct(action,incoming=false,computer=false,s=state){
-    if(!s)return false;
+    if(!s||!incoming&&online?.active()&&!online.permits(action,s))return false;
     const owner=R.owner(s,action),fromComputer=R.isComputer(s.c,owner);
     if(incoming)return !!seat&&controlOf(s,action)!==seat;
     if(fromComputer!==computer)return false;
@@ -640,6 +826,10 @@
   }
   function cpuAllowed(s){
     if(!s||s.phase==="done"||seat&&seat!==host)return false;
+    if(online?.active()){
+      if(!online.canAct())return false;
+      if(online.waitingClaim(s))return R.isComputer(s.c,s.actor);
+    }
     return R.isComputer(s.c,s.turn)||(R.mayClaim(s)&&R.isComputer(s.c,s.actor)&&Boolean(R.step(s,"W")));
   }
   function cancelComputer(){
@@ -655,6 +845,11 @@
     const play=action=>{if(action&&current())apply(action,false,true);};
     cpuTimer=setTimeout(()=>{
       if(!current())return;
+      if(online?.waitingClaim(position)){
+        if(R.step(position,"W"))play("W");
+        else online.pass();
+        return;
+      }
       let worker,blobUrl;
       const fallback=()=>{if(current())play(R.chooseComputer(position));};
       try{
@@ -662,7 +857,7 @@
           if(!file.fourMeWorkerSource){fallback();return;}
           blobUrl=URL.createObjectURL(new Blob([file.fourMeWorkerSource],{type:"text/javascript"}));
         }
-        worker=new Worker(blobUrl??new URL("./fourme-computer.js?v=2",location.href));
+        worker=new Worker(blobUrl??new URL("./fourme-computer.js?v=3",location.href));
         cpuWorker=worker;
         const finish=()=>{
           if(cpuWorker!==worker)return false;
@@ -683,10 +878,10 @@
   function apply(action,incoming=false,computer=false){
     if(!state||!mayAct(action,incoming,computer))return false;
     const before=state,next=R.step(state,action);
-    if(!next)return false;
+    if(!next||(!incoming&&online?.active()&&!online.queueMove(action,{frame,state,hash})))return false;
     if(!seat){moveHistory.push({state,hash,computer});redoHistory.length=0;}
     const code=action+"-"+R.key(hash,state,action);
-    if(seat&&!incoming){burst.push({code});showingSent=false;}
+    if(seat&&!incoming&&!online?.active()){burst.push({code});showingSent=false;}
     state=next;frame[5].push(action);hash=R.checksum(action+";",hash);selection=null;notice=null;feedback=null;
     if(before.turn!==state.turn){yaw=yawStart;pitch=pitchStart;}
     saveMatch();
@@ -757,7 +952,7 @@
     receiveMoveCodes(input.value);
   });
   function codePhase(){
-    if(!state||!seat)return "idle";
+    if(!state||!seat||online?.active())return "idle";
     if(burst.length||showingSent)return "send";
     if(state.phase==="done")return "idle";
     if(state.turn!==seat)return R.isComputer(state.c,state.turn)&&seat===host?"idle":"receive";
@@ -911,6 +1106,9 @@
     if(!value||value===lastScanned)return false;
     lastScanned=value;
     if(inviteScan){
+      if(online?.scanInvite(value)){
+        stopScan();scanDialog.close();online.enter("join",$("fourme-join-qr"));return true;
+      }
       if(scanInviteLink(value))return true;
       scanStatus.textContent=t("Das ist keine gültige Vier4m3-Einladung für einen Spielerplatz.","This is not a valid Vier4m3 invitation for a player seat.");
       return false;
@@ -943,17 +1141,21 @@
     lastScanned="";scanStatus.textContent="";
     modal("fourme-scan-dialog",trigger);
   }
-  $("fourme-join-qr").addEventListener("click",()=>{
+  const dockScan=$("fourme-dock-scan");
+  function scanInvitation(trigger){
     if(state||scanDialog.open)return;
-    openQrScanner($("fourme-join-qr"),true);
+    openQrScanner(trigger,true);
     void startScanCamera(true);
-  });
-  qrScan.addEventListener("click",()=>{
+  }
+  function scanMove(trigger){
     if(codePhase()!=="receive"||scanDialog.open)return;
     qrHandled=qrPhaseKey("receive");
-    openQrScanner(qrScan,false);
+    openQrScanner(trigger,false);
     if(autoQr&&qrCamera)void startScanCamera(false);
-  });
+  }
+  $("fourme-join-qr").addEventListener("click",e=>scanInvitation(e.currentTarget));
+  qrScan.addEventListener("click",e=>scanMove(e.currentTarget));
+  dockScan.addEventListener("click",()=>state?scanMove(dockScan):scanInvitation(dockScan));
   scanDialog.addEventListener("close",()=>{if(!scanDialog.open)stopScan();});
   document.addEventListener("visibilitychange",()=>{
     if(document.hidden&&scanDialog.open)stopScan();
@@ -1016,8 +1218,9 @@
     }finally{URL.revokeObjectURL(src);}
   });
   function renderCodes(){
-    $("three-code").hidden=!state||!seat;
-    if(!state||!seat)return;
+    $("three-code").hidden=!state||!seat||!!online?.active();
+    dockScan.hidden=!!state&&codePhase()!=="receive";
+    if($("three-code").hidden)return;
     const mode=codePhase(),sending=mode==="send",receiving=mode==="receive";
     $("fourme-send").hidden=!sending;
     $("three-receive").hidden=!receiving;
@@ -1084,6 +1287,10 @@
       board.replaceChildren(controls,stones);
     }
     board.style.setProperty("--three-cols",cols);
+    board.style.setProperty("--three-rows",rows);
+    const viewport=$("fourme-flat-viewport");
+    viewport.style.setProperty("--three-cols",cols);
+    viewport.style.setProperty("--three-rows",rows);
     for(const b of board.firstElementChild.children){
       const action=b.dataset.drop;
       b.setAttribute("aria-label",t("Spalte ","Column ")+action);
@@ -1307,25 +1514,6 @@
     if(direction==="L"||direction==="R")adjustOrbit(direction==="L"?-step:step,0);
     else adjustOrbit(0,direction==="F"?step:-step);
   }
-  function repeatButton(button,step,repeat=step,interval=110){
-    let startTimer=0,repeatTimer=0,repeated=false;
-    const stop=()=>{clearTimeout(startTimer);clearInterval(repeatTimer);startTimer=repeatTimer=0;};
-    button.addEventListener("click",event=>{if(!repeated||event.detail===0)step();repeated=false;});
-    button.addEventListener("pointerdown",event=>{
-      if(!event.isPrimary||event.button!==0||button.disabled)return;
-      stop();repeated=false;
-      button.setPointerCapture?.(event.pointerId);
-      startTimer=setTimeout(()=>{
-        repeated=true;
-        const tick=()=>{if(button.disabled||button.getClientRects().length===0){stop();return;}repeat();if(button.disabled)stop();};
-        repeatTimer=setInterval(tick,interval);
-        tick();
-      },310);
-    });
-    for(const event of ["pointercancel","pointerup","lostpointercapture"])button.addEventListener(event,stop);
-    button.addEventListener("contextmenu",event=>{if(startTimer||repeatTimer||repeated)event.preventDefault();});
-    window.addEventListener("blur",stop);
-  }
   for(const b of document.querySelectorAll("[data-view]"))repeatButton(b,()=>camera(b.dataset.view),()=>camera(b.dataset.view,.075),32);
   function setZoom(scale){
     const value=Math.max(minZoom,Math.min(maxZoom,scale));
@@ -1448,7 +1636,7 @@
     const n=state.size;
     syncLayers(n);
     if(gridSize!==n){
-      gridSize=n;grid.style.setProperty("--three-cols",n);grid.replaceChildren();
+      gridSize=n;grid.style.setProperty("--three-cols",n);match.style.setProperty("--fourme-cube-cols",n);grid.replaceChildren();
       for(let z=0;z<n;z++)for(let x=0;x<n;x++){
         const b=document.createElement("button"),code=String.fromCharCode(65+x)+(z+1);
         b.textContent=code;b.type="button";b.dataset.drop=code;
@@ -1485,17 +1673,22 @@
   }
   function renderTurn(message,done){
     const header=$("fourme-match-state"), identity=$("three-seat"), hint=$("fourme-turn-hint");
-    const own=!done&&seat===state.turn;
+    const server=!!online?.active(),claim=server&&online.waitingClaim(state);
+    const turn=claim?state.actor:state.turn;
+    const own=!done&&seat===turn;
     const computer=!done&&R.isComputer(state.c,state.turn);
     identity.hidden=!seat;
     hint.hidden=true;
     header.dataset.yourTurn=String(own);
     if(seat){
-      if(match.firstElementChild!==header)match.prepend(header);
-      identity.textContent=t("Du: ","You: ")+label(seat)+(frame[4][seat-1]?t(" · Spieler "," · Player ")+seat:"")+
+      identity.textContent=t("Du: ","You: ")+label(seat)+(frame[4][seat-1]||online?.profile(seat)?.name?t(" · Spieler "," · Player ")+seat:"")+
         (seat===host?t(" · Spielleiter"," · Host"):"");
       if(!done){
-        if(own){
+        if(server){
+          if(claim)message=own?t("Sieg ansagen oder Zug abschließen.","Claim a win or end your turn."):
+            label(turn)+t(" schließt den Zug ab."," is finishing their turn.");
+          else if(own&&state.phase==="drop")message=t("Du bist am Zug.","Your turn.");
+        }else if(own){
           message=state.phase==="clear"?t("Du bist am Zug: Räumen bestätigen.","Your turn: confirm clearing."):
             state.phase==="rotate"?t("Du bist am Zug: Drehung bestätigen.","Your turn: confirm the rotation."):
             state.phase==="final-claim"?t("Du bist am Zug: Sieg ansagen oder beenden.","Your turn: claim a win or end."):
@@ -1514,54 +1707,59 @@
           t("Schick den Code im Chat und tippe unten auf „Gesendet“.","Send the code in your chat, then tap ‘Sent’ below.");
         hint.hidden=false;
       }
-    }else if(header.nextElementSibling!==$("three-players")){
-      $("three-players").before(header);
     }
     const status=$("three-status");
     status.textContent=(feedback?t(...feedback)+" ":"")+message;
     // The pinned chip already names the active player; keep only distinct details on the board.
-    status.classList.toggle("quiet-turn",done||(!feedback&&state.phase==="drop"&&(!seat||codePhase()!=="send")));
+    status.classList.toggle("quiet-turn",done||(!claim&&!feedback&&state.phase==="drop"&&(!seat||codePhase()!=="send")));
     header.classList.toggle("compact-match-state",identity.hidden&&hint.hidden&&status.classList.contains("quiet-turn"));
   }
   function renderTurnChip(done){
-    const player=done?state.winner:state.turn;
+    const onlineStatus=!done&&online?.turnStatus();
+    if(onlineStatus){
+      turnChip.textContent=onlineStatus;turnChip.title=onlineStatus;
+      return;
+    }
+    const player=done?state.winner:online?.waitingClaim(state)?state.actor:state.turn;
     const name=done?(player?t(label(player)+" gewinnt",label(player)+" wins"):t("Unentschieden","Draw")):label(player);
     const prefix=done?"":t("Am Zug: ","To move: ");
     const visible=document.createElement("span");visible.className="turn-name";
     visible.textContent=prefix+name;
     turnChip.title=prefix+name;
-    const mark=player?stone(player,false,false):null;
-    if(mark){mark.setAttribute("aria-hidden","true");turnChip.replaceChildren(mark,visible);}
+    const mark=player?stone(player,false,false):null,portrait=player?online?.portrait(player):null;
+    if(mark){mark.setAttribute("aria-hidden","true");turnChip.replaceChildren(...[portrait,mark,visible].filter(Boolean));}
     else turnChip.replaceChildren(visible);
   }
   function render(){
     setup.hidden=!!state;match.hidden=!state;
+    resumeButton.hidden=!!state;$("fourme-history").hidden=!state;
     el.classList.toggle("three-active",!!state);
     el.classList.toggle("three-remote",!!state&&!!seat);
     el.classList.toggle("three-complete",state?.phase==="done");
-    renderCodes();
+    online?.render();renderCodes();
     syncGamebar();renderSliceSwitches();syncActionRow();
     $("three-undo").hidden=$("three-redo").hidden=!state||!!seat;
     if(el.classList.contains("fourme-full")){
-      if(seat)leaveFullView();else setFullView(true);
+      if(seat&&!online?.active())leaveFullView();else setFullView(true);
     }
     if(!state)return;
     el.dataset.threePalette=state.c.palette;
     const cube=state.c.kind==="cube",done=state.phase==="done";
-    $("three-share").hidden=!seat;
+    $("three-share").hidden=online?.active()?!online.mayInvite():!seat;
     $("three-undo").disabled=!moveHistory.some(x=>!x.computer);
     $("three-redo").disabled=!redoHistory.length;
     VierResult.show($("three-result-title"),$("three-result-points"),done?{
       winner:state.winner,winnerName:label(state.winner),reason:state.wonBy==="simultaneous"?"both":state.wonBy,
       points:state.c.clear&&state.c.goal?state.scores.map((points,i)=>({player:i+1,name:label(i+1),points})):null
     }:null,t);
-    $("three-next").hidden=!done;
-    $("three-next").disabled=!!seat&&burst.length>0;
-    $("three-replay-hint").hidden=!done||!seat;
-    $("three-replay-hint").textContent=t("Für die Revanche tippt ihr auf allen Geräten auf „Nochmal“.","To replay, select ‘Play again’ on every device.");
-    board.hidden=cube;$("three-space").hidden=!cube;
+    $("three-next").hidden=!done||(online?.active()&&!online.host());
+    $("three-next").disabled=online?.active()?!online.canReplay():!!seat&&burst.length>0;
+    $("three-replay-hint").hidden=!done||!seat||(online?.active()&&online.host());
+    $("three-replay-hint").textContent=online?.active()?t("Die Spielleitung kann eine Revanche starten.","The host can start a rematch."):
+      t("Für die Revanche tippt ihr auf allen Geräten auf „Nochmal“.","To replay, select ‘Play again’ on every device.");
+    $("fourme-flat-visual").hidden=cube;$("three-space").hidden=!cube;
     if(!cube)throwButton.hidden=true;
-    $("three-players").hidden=state.c.count===2&&!state.c.clear;
+    $("three-players").hidden=false;
     const message=done?
       state.winner?t(label(state.winner)+(state.wonBy==="points"?" gewinnt nach Punkten!":" gewinnt!"),label(state.winner)+(state.wonBy==="points"?" wins on points!":" wins!")):
       state.wonBy==="simultaneous"?t("Unentschieden. Mehrere haben eine Gewinnreihe.","Draw. More than one player made a winning line."):t("Unentschieden. Das Spielfeld ist voll.","Draw. The board is full."):
@@ -1572,13 +1770,20 @@
     renderTurnChip(done);
     $("three-players").replaceChildren(...seats().map(p=>{
       const row=document.createElement("li");
-      if(!done&&state.turn===p)row.setAttribute("aria-current","true");
-      row.append(stone(p,false,false),document.createTextNode(label(p)+(state.c.clear&&state.c.goal?": "+state.scores[p-1]:"")));
-      return row;
+      if(!done&&(online?.waitingClaim(state)?state.actor:state.turn)===p)row.setAttribute("aria-current","true");
+      const portrait=online?.portrait(p);
+      const button=document.createElement("button");button.type="button";button.className="fourme-player-detail-btn";
+      button.dataset.detailPlayer=String(p);button.setAttribute("aria-haspopup","dialog");
+      const mark=stone(p,false,false);mark.setAttribute("aria-hidden","true");
+      button.append(...[portrait,mark,document.createTextNode(label(p)+(state.c.clear&&state.c.goal?": "+state.scores[p-1]:""))].filter(Boolean));
+      button.addEventListener("click",()=>{showMatchPlayer(p);modal(matchProfileDialog.dialog.id,button);});
+      row.append(button);return row;
     }));
     if(state.c.clear&&state.c.goal){
       const goal=document.createElement("li");goal.textContent=t("Ziel: ","Target: ")+state.c.goal;$("three-players").append(goal);
     }
+    if(historyDialog.dialog.open)showHistory();
+    if(matchProfileDialog.dialog.open)showMatchPlayer(detailPlayer);
     const dirs=R.directions(state);
     for(const b of partButtons){
       const action=b.dataset.action;
@@ -1604,6 +1809,9 @@
     }
     $("fourme-crumb-home").href=t("https://4m3projects.github.io/","https://4m3projects.github.io/en/");
     refreshProfile();
+    resumeButton.textContent=saveT("Spielstand fortsetzen");
+    $("fourme-storage-link").href=localUrl(new URL("https://4m3projects.github.io/brettspiel4m3/?settings=storage")).href;
+    for(const dialog of [resumeDialog.dialog,historyDialog.dialog,matchProfileDialog.dialog])dialog.querySelector(".close").setAttribute("aria-label",t("Schließen","Close"));
     $("fourme-crumb-games").href=$("fourme-home").href=t("https://4m3projects.github.io/infos/projekte/spiele/","https://4m3projects.github.io/en/projects/games/");
     setFullView(el.classList.contains("fourme-full"));
     if(pageShare.open)showPageShare();
@@ -1618,8 +1826,32 @@
     }
     translate();
   }
-  window.addEventListener("hashchange",()=>{if(/^#(?:partie4|drei)=/.test(location.hash))importOrRender();});
+  if(!offline&&globalThis.VierOnline){
+    // Use the ordinary game transitions; the relay supplies only transport and seat checks.
+    online=VierOnline.create({R,t,$,modal,qrGraphic,cleanName,label,boot,render,scheduleComputer,readArgs,gameUrl,copy,
+      hasMatch:()=>!!state,position:()=>state?{frame,state,hash}:null,apply:action=>apply(action,true),
+      reportValidity:()=>setup.reportValidity(),humanCount:()=>setupHumans().length,reset:closeMatch});
+  }
+  window.addEventListener("hashchange",()=>{
+    if(online?.rememberInvite())return;
+    if(!online?.active()&&/^#(?:partie4|drei)=/.test(location.hash))importOrRender();
+  });
   if(readMatch())translate();else importOrRender();
+  const initialOnlineInvite=online?.rememberInvite();
+  const savedId=params.get("saved");
+  if(!initialOnlineInvite&&!state&&!location.hash&&savedId&&/^[a-z0-9-]{1,96}$/.test(savedId)&&saves&&saveAdapter){
+    void saves.read(saveAdapter.project,saveAdapter.game,savedId).then(record=>{
+      if(!state&&resumeRecord(record,saveAdapter.validate(record?.data)))return;
+      if(!state)throw new Error("Missing match");
+    }).catch(()=>{
+      if(state)return;
+      const alert=$("three-error");alert.textContent=saveT("Dieser Spielstand ist nicht mehr verfügbar.");alert.hidden=false;
+    }).finally(()=>{
+      const url=new URL(location.href);if(url.searchParams.get("saved")===savedId){
+        url.searchParams.delete("saved");history.replaceState(history.state,"",url);saveMatch();
+      }
+    });
+  }
   if(!state&&(params.get("hilfe")==="1"||params.get("help")==="1")){
     document.querySelector('[data-open="three-help"]').click();
   }

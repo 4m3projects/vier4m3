@@ -1,7 +1,7 @@
 # Vier4M3: Hinweise für Änderungen
 
 - Lies vor Änderungen die gemeinsamen Anweisungen im 4M3-Hauptrepository. Folge dem [4M3-Projektstandard](https://github.com/4m3projects/4m3projects.github.io/blob/main/docs/4m3-projektstandard.md).
-- Vier4M3 bleibt browserbasiert. Keine externen Spieldienste, Konten, Tracking, Schriftarten oder Skripte hinzufügen. „Teilen“ wählt in 2D und 3D die aktuelle Partie mit Spielstand und Spieleinstellungen voraus. Bei einem offenen Zug kein stiller Wechsel zum allgemeinen Seitenlink. „Nur das Spiel teilen“ wählt den Seitenlink ausdrücklich.
+- Vier4M3 bleibt browserbasiert. Nur den ausdrücklich gewählten Online-Modus über den eigenen Game4M3-Relay anbinden; keine fremden Spieldienste, Konten, Tracking, Schriftarten oder fremden Skripte hinzufügen. „Teilen“ wählt in 2D und 3D die aktuelle Partie mit Spielstand und Spieleinstellungen voraus. Bei einem offenen Zug kein stiller Wechsel zum allgemeinen Seitenlink. „Nur das Spiel teilen“ wählt den Seitenlink ausdrücklich.
 - Neue Regelvarianten als klar getrennte Spieloptionen ergänzen und mit `node --test rules.test.js` abdecken. `npm test` führt alle Tests aus, `npm run check` prüft die Syntax. Wird eine gemeinsam geladene Datei geändert, ihre `?v=`-Nummer in allen Seiten und Workern gleich erhöhen; ein Test prüft das. Offline-fähige Spielzüge und die Suche im Web Worker nicht blockieren. Beim Neustart laufende Computerzüge abbrechen.
 - Hilfetexte liegen unter `docs/help/topics.json`, optionale Bilder unter `docs/help/images/`. Hilfetexte erst beim Öffnen laden.
 - Auf Handy und Desktop beide Modi prüfen: Start, Züge, Gewinn, Neustart und Spielwechsel während des Computerzugs. Veröffentlichte Bedienung an der echten Pages-URL prüfen.
@@ -22,12 +22,12 @@
 
 - Ziel einer Partie sind genau die angebotenen 3, 4 oder 5 in einer Reihe, Standard 4; längere Reihen zählen mit. Das Brett startet unabhängig davon mit 7 × 6. Nur Ziel 4 nutzt die auf vier passende Bitboard-KI. Bei Ziel 5 dürfen volle Reihen Vierergruppen enthalten, die beim Räumen 32 Punkte geben.
 
-- Zurück/Vor arbeiten mit bereits erreichten Ständen einschließlich offener Bestätigung, Punktestand, Orientierung und Brettmaßen. Ein erneuter Zug verwirft den Vorwärtsverlauf. Beim Computer gehört die bereits gespielte Antwort zur gleichen Rücknahmeeinheit; weder Computer-Eröffnung noch Wiederherstellung dürfen heimlich neu ausgespielt werden. Keine dauerhafte Speicherung des Verlaufs; die vorübergehende Wiederherstellung im selben Tab ist zulässig.
+- Zurück/Vor arbeiten mit bereits erreichten Ständen einschließlich offener Bestätigung, Punktestand, Orientierung und Brettmaßen. Ein erneuter Zug verwirft den Vorwärtsverlauf. Beim Computer gehört die bereits gespielte Antwort zur gleichen Rücknahmeeinheit; weder Computer-Eröffnung noch Wiederherstellung dürfen heimlich neu ausgespielt werden. Der Zugverlauf gehört zum gespeicherten Spielstand, nicht in die Profile oder in eine separate Nutzungsstatistik.
 - Im eigenständigen Offline-Dokument Hilfe, Worker-Code und Ziel für Teilen über die eingebettete VierOffline-Schnittstelle verwenden. Offline keine zusätzliche Datei zum Start benötigen und den Download-Knopf dort ausblenden.
 
 ## Würfelmodus
 
-- Halte die reine Ansichtsdrehung und das physische Kippen getrennt. Nur Kippen darf den Spielzustand und die Schwerkraft ändern. Prüfe Gewinnreihen in allen 13 eindeutigen Richtungen, Kollisionen, Fall und Tastatur-/Touch-Bedienung. Die Browserfassung und ihr Offline-Download dürfen keine externen Spielanfragen senden.
+- Halte die reine Ansichtsdrehung und das physische Kippen getrennt. Nur Kippen darf den Spielzustand und die Schwerkraft ändern. Prüfe Gewinnreihen in allen 13 eindeutigen Richtungen, Kollisionen, Fall und Tastatur-/Touch-Bedienung. Die Offline-Datei und die lokale/QR-/Messenger-Browserpartie dürfen keine Spielserveranfragen senden.
 
 
 - Bei neuen Würfelregeln müssen Vorschau, Computer und Linkformat denselben Zug abbilden. Volle Ebenen vor dem Abräumen sichtbar lassen. Alte Partielinks weiterhin lesen und neue Regelwerte in den Export aufnehmen.
@@ -56,9 +56,9 @@ Deutsch bleibt die Ausgangssprache; `?lang=en` öffnet 2D oder Würfel auf Engli
 ## Gemeinsamer Einstieg „Vier4m3“
 
 - Öffentlich liegen die gemeinsamen 2D-/3D-Reiter und die Konfiguration (2–4 Sitze, davon höchstens alle bis auf einer mit Computer) in `spiel.html`. Öffentliche Einstiegsseiten werden mit `scripts/build-entry.cjs` gebaut. Zwei-Spieler-Links mit `#partie=` werden auf die passende Kompatibilitätsansicht umgeleitet. Alte Dreierlinks `#drei=` bleiben lesbar.
-- Regelgrenzen stehen in `fourme-rules.js`; die Oberfläche muss dieselben Grenzen anwenden. Im Gruppenspiel gehören CPU-Aktionen ausschließlich zum Gerät des Spielleiters. Empfänger führen die eingebetteten Codes nach vollständiger Prüfung aus, berechnen aber keine Computerzüge. Kein Internetserver für die Partie. 2D und 3D, lokale und geteilte Partien, alte Einstiege und Offline-Build abnehmen.
+- Regelgrenzen stehen in `fourme-rules.js`; die Oberfläche muss dieselben Grenzen anwenden. Im Gruppenspiel gehören CPU-Aktionen ausschließlich zum Gerät des Spielleiters. Empfänger führen die eingebetteten Codes nach vollständiger Prüfung aus, berechnen aber keine Computerzüge. QR-/Messenger-Partien verwenden keinen Internetserver. Serverpartien benutzen die getrennte, freiwillige Game4M3-Verbindung. 2D und 3D, lokale und geteilte Partien, alte Einstiege und Offline-Build abnehmen.
 
-- Neuladen in `spiel.html`: Partie, Rolle, ausstehende/zuletzt gesendete Codes und lokales Vor/Zurück nur im selben Tab und zum selben Navigationseintrag wiederherstellen. Eine neue Einladung hat Vorrang. „Partie beenden“ löscht die Wiederherstellung. Keine Spielstände in LocalStorage und keine Übertragung an einen Server.
+- Neuladen in `spiel.html`: Partie, Rolle, ausstehende/zuletzt gesendete Codes und lokales Vor/Zurück nur im selben Tab und zum selben Navigationseintrag wiederherstellen. Eine neue Einladung hat Vorrang. „Partie beenden“ löscht die Wiederherstellung. Keine Spielstände in LocalStorage. Für gespeicherte Partien gilt der gemeinsame IndexedDB-Standard; Online-Zugangsdaten bleiben getrennt im Tab und werden nie exportiert.
  
 ## Gemeinsames Spielerprofil
 
@@ -73,3 +73,18 @@ Deutsch bleibt die Ausgangssprache; `?lang=en` öffnet 2D oder Würfel auf Engli
 - Wiederverwendbare Profile aus `4m3-local-player-profiles-v1` sind eine freiwillige Auswahl pro menschlichem Platz vor einer Partie auf einem Gerät, ohne Computer. „Mein Profil“ liest `4m3-player-profile-v1`. Das Spiel zeigt nur den Namen; keine Profilfigur ersetzt den Spielstein/die Kugel. Auswahl und Änderungen für die aktuelle Partie schreiben weder das Profil noch die Nummernvoreinstellung. Beim Import oder Wechsel in eine Messenger-/Computerpartie keine lokal ausgewählten Profile weitergeben.
 - Werte die optionale Profilreihenfolge `order` aus. Fehlende Plätze verwenden die Nummernvoreinstellung. Vorgeschlagene Profile oder ihre Reihenfolge gehören nicht in die Regeln, Profil-Daten bleiben unverändert.
 - Das Namensfeld steht oberhalb des Buttons, der die antippbare 4M3-Profilliste öffnet, ohne die Bildschirmtastatur zu öffnen. Dieselbe Profil-ID darf nur einmal pro lokaler Aufstellung verwendet werden, auch bei automatischer Zuteilung. „Kein Profil“ gibt den Platz frei. Gleichlautende manuelle Namen sind davon unabhängig.
+
+
+## Gemeinsamer Spielaufbau und Online-Modus
+
+- Nutze den [4M3-Spielaufbau](https://github.com/4m3projects/4m3projects.github.io/blob/main/docs/4m3-projektstandard.md#11-gemeinsamer-spielaufbau), insbesondere die Leiste mit 4M3, Einstellungen, Download links und Vollbild, QR-Scanner, Teilen rechts. Verlauf und Beenden stehen während einer Partie oben links. Verwende wiederverwendbare Komponenten; bestehende Offline-, QR- und Messenger-Einstiege erhalten.
+- Online gilt der [öffentliche Game4M3-Standard](https://github.com/4m3projects/4m3projects.github.io/blob/main/docs/game4m3-spielintegration.md). Online-bezogene Verbindungen erst nach aktiver Bestätigung; Deutsch und Englisch auf den spezifischen Datenschutzhinweis verlinken. Keine Konten, keine Änderung an der Serverimplementierung. Spielbezogenen Namen und Figuren-ID wie bei Brettspiel4M3 verschlüsseln; Spielsteine und Kugeln behalten ihre Farben.
+- „Spielstand fortsetzen“ nutzt den [gemeinsamen Speicherstandard](https://github.com/4m3projects/4m3projects.github.io/blob/main/docs/4m3-projektstandard.md#6-gemeinsame-speicherverwaltung-für-spiele). `saved-games.js` ist der gebündelte gemeinsame Baustein von Brettspiel4M3. Beim Aktualisieren aus dessen Repository übernehmen, nicht separat weiterentwickeln. `fourme-save.js` validiert und beschreibt Archivformat 1. Der eigenständige Offline-Download verwendet eine getrennte Datenbank. Keine Token in diese Datenbanken, Sicherungen oder Verläufe schreiben.
+- Hinterlege Einzelstufen nur bei unterschiedlichen Spielstärken; bestehende Regeln ohne Einzelwerte behalten die gemeinsame Stufe. Die Computer-Suche kennt die Stufe des aktiven Computers. Anzeigenamen, Farbrollen und Profildaten nicht mit Netzwerkplätzen verwechseln.
+
+## Online über Game4M3
+
+- Folge dem [öffentlichen Game4M3-Spielstandard](https://github.com/4m3projects/4m3projects.github.io/blob/main/docs/game4m3-spielintegration.md) und dem [Datenschutz-/Dialogstandard](https://github.com/4m3projects/4m3projects.github.io/blob/main/docs/game4m3-datenschutz.md). Kein Servercode, keine privaten Einstellungen und keine Zugangsdaten ins Spielrepository.
+- Game4M3 nur nach Bestätigung im Start-, Beitritts- oder Fortsetzen-Dialog ansprechen. Die Online-Einladung enthält die technischen Startregeln, nicht den bisherigen Spielstand. Profile transportieren nur Anzeigenamen und Figurenkennung mit separatem AES-GCM-Partienschlüssel; sie beeinflussen weder Zugprüfung noch Figuren oder Farben auf dem Brett. Die Spielleitung berechnet ggf. Computerzüge.
+- Züge vor dem Senden, Eingänge vor dem ACK speichern. Empfangsprüfung bindet jede Aktion an Regeln, bisherigen Spielstand und zuständigen Spielerplatz. Manuelle Siegansagen dürfen sich nicht mit einem Zug des nächsten Geräts überschneiden. Für die Revanche und ein reguläres Ende alle Ergebnisbestätigungen abwarten. Ende/Abbruch entfernt die Sitzung im Tab.
+- Einladungen im Link oder als QR, keine Serveranfragen vor Bestätigung, Zugversand samt Wiederholung, Spielstand beim Neuladen und Räume mit mehr als zwei Geräten prüfen. Den Offline-Download ohne Online-Steuerelemente und ohne Zugriff auf Game4M3 prüfen.

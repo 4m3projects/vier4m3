@@ -203,3 +203,104 @@ html.three-active,html.fourme-full{scroll-padding-top:var(--fourme-head-space,64
 .fourme-profile-list button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;gap:8px;overflow-wrap:anywhere;text-align:start}
 .fourme-profile-list button[aria-current=true]{border-color:currentColor}
 .fourme-profile-list button[aria-current=true]::after{content:"✓";flex:none}
+
+/* Common 4M3 game shell; scope to the current entry, not older invitation views. */
+.fourme-page .top,.fourme-page #fourme-focus-head,.fourme-page #fourme-dock{box-shadow:0 2px 9px #13284414}
+.fourme-page .top-inner,.fourme-page #fourme-dock .dock-inner{width:100%;gap:6px;padding:.375rem max(8px,env(safe-area-inset-right)) .375rem max(8px,env(safe-area-inset-left))}
+.fourme-page #fourme-dock .dock-inner{justify-content:space-between;overflow:visible}
+.fourme-page .fourme-dock-side,.fourme-page .fourme-dock-center{display:flex;align-items:center;gap:inherit}
+.fourme-page .fourme-dock-center{flex:1}
+.fourme-page .tool,.fourme-page .fourme-end{border-radius:8px;background:var(--surface)}
+.fourme-page .tool:hover:not(:disabled),.fourme-page .fourme-end:hover:not(:disabled){background:var(--accent-soft)}
+.fourme-page .language-trigger{font-size:.82rem;width:64px}
+.fourme-page .fourme-gamebar-inner{gap:4px}
+.fourme-page .fourme-gamebar-inner .language-control{margin-inline-start:auto}
+.fourme-page #fourme-fullscreen-exit:not([hidden]),.fourme-page .fourme-gamebar-inner>.tool:last-child{margin-inline-start:0}
+.fourme-page #fourme-history{white-space:nowrap}
+.fourme-page #fourme-history .toolbar-symbol{display:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.fourme-page .fourme-turn-chip{font-size:.9rem}
+.fourme-page .intro h1{line-height:1.06;letter-spacing:-.04em}
+html:not(.three-active) .fourme-page main{width:min(calc(100% - 24px),840px)}
+.fourme-page .game{border-radius:18px;padding:clamp(12px,2.4vw,24px)}
+.fourme-page .fourme-setup-first{background:transparent;padding:0;border:0}
+.fourme-page .three-setup>.three-actions:not(.controls){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.6rem),1fr));align-items:start;gap:9px}
+.fourme-page .three-setup>.three-actions:not(.controls) label{min-width:0;font-weight:650;gap:3px}
+.fourme-page .three-setup>.three-actions:not(.controls) :is(select,input){width:100%;padding-inline:.5rem}
+.fourme-page #three-names.fourme-local-names{gap:9px}
+.fourme-page .fourme-player-fields{grid-template-rows:auto 1fr}
+.fourme-field-caption{display:flex;align-items:center;gap:.32rem;font-weight:650}
+.fourme-field-dot{width:.84em;height:.84em;flex:none;border:1px solid currentColor;border-radius:50%;background:var(--three-color)}
+.fourme-page .three-setup .fourme-primary{color:#fff;background:#215ca7;border-color:#215ca7}
+.fourme-page .game-view-switch :is(a,button){border-radius:8px}
+.fourme-page .game-view-switch button{min-height:44px;padding:.3rem .85rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:650}
+.fourme-page .game-view-switch button:hover{background:var(--accent-soft)}
+.three-active .fourme-page .game{padding:.35rem;background:none;border:0;box-shadow:none}
+.fourme-page .fourme-match-invites:not(:has(> :not([hidden]))){display:none}
+.fourme-page #fourme-match-side .three-players li{background:var(--surface);border-radius:20px;line-height:1.35}
+.fourme-page #fourme-match-side .three-players li[aria-current=true]{background:var(--accent-soft)}
+.fourme-page #fourme-match-side .three-players .three-stone{flex:none}
+.three-active:not(.three-remote):not(.fourme-full) .fourme-page #fourme-share-page{display:inline-grid}
+.three-remote .fourme-page #fourme-fullscreen{display:none}
+.three-remote .fourme-page #fourme-dock:has(#fourme-dock-scan:not([hidden])){display:block}
+.three-remote .fourme-page #three-code{inset-block-end:var(--fourme-qr-dock-base,0px)}
+html.three-remote:has(.fourme-page #fourme-dock-scan:not([hidden])){--fourme-qr-dock-base:calc(var(--fourme-dock-space,64px) - 10px)}
+html.three-remote:has(.fourme-page #fourme-dock-scan:not([hidden])) body{padding-bottom:calc(var(--three-code-height,9rem) + var(--fourme-qr-dock-base) + .75rem)}
+html.three-remote:has(.fourme-page #fourme-dock-scan:not([hidden])){scroll-padding-bottom:calc(var(--three-code-height,9rem) + var(--fourme-qr-dock-base) + .5rem)}
+@media(max-width:550px){
+  .fourme-page .fourme-gamebar-inner{flex-wrap:wrap}
+  .fourme-page .fourme-turn-chip:not([hidden]){order:1;flex:0 0 100%;padding:.08rem .1rem .24rem}
+  .fourme-page #fourme-history{width:44px;display:inline-grid;place-items:center;padding:0}
+  .fourme-page #fourme-history .toolbar-symbol{display:block}
+  .fourme-page #fourme-history .toolbar-label{display:none}
+}
+@media(max-width:370px){
+  .fourme-page .top-inner,.fourme-page #fourme-dock .dock-inner{gap:3px}
+  .fourme-page .game-view-switch button{padding-inline:.46rem;font-size:.84rem}
+}
+@media(min-width:930px) and (min-height:480px){
+  html.three-active .fourme-page main{width:min(calc(100% - 24px),1500px)}
+  .fourme-page #three-match:not([hidden]){
+    --fourme-board-height:calc(100dvh - var(--fourme-head-space,64px) - var(--fourme-dock-space,64px) - 18px);
+    display:grid;grid-template-columns:minmax(162px,1fr) minmax(0,3fr) minmax(162px,1fr);gap:10px;align-items:start;
+  }
+  .three-remote .fourme-page #three-match{--fourme-board-height:calc(100dvh - var(--fourme-head-space,64px) - var(--three-code-height,100px) - var(--fourme-qr-dock-base,0px) - 18px)}
+  .fourme-page #three-match:has(#three-space:not([hidden])){grid-template-columns:minmax(162px,1fr) minmax(0,3fr) minmax(max(162px,calc(var(--fourme-cube-cols,4) * 47px + 3px)),1fr)}
+  .fourme-page #fourme-match-side{grid-column:1;min-width:0;max-height:var(--fourme-board-height);overflow:auto;scrollbar-width:thin;padding:2px}
+  .fourme-page #fourme-match-side .three-players{flex-direction:column;align-items:stretch;gap:5px;margin-top:0}
+  .fourme-page #fourme-flat-visual:not([hidden]){display:contents}
+  .fourme-page #fourme-flat-viewport{grid-column:2;grid-row:1;width:min(100%,max(260px,calc((var(--fourme-board-height) - 72px) * var(--three-cols,7) / var(--three-rows,6))));margin-inline:auto}
+  .fourme-page #fourme-flat-controls{grid-column:3;grid-row:1;margin:0;justify-content:flex-start}
+  .fourme-page #fourme-flat-controls .fourme-flat-toolgroup{justify-content:flex-start}
+  .fourme-page .three-tiles .three-stone{width:100%}
+  .fourme-page #three-space:not([hidden]){display:contents}
+  .fourme-page .fourme-cube-visual{grid-column:2;grid-row:1;min-width:0}
+  .fourme-page #three-cube{height:max(180px,calc(var(--fourme-board-height) - 104px));max-height:none}
+  .fourme-page .fourme-cube-targets{grid-column:3;grid-row:1;padding:2px;max-height:var(--fourme-board-height);overflow:auto;scrollbar-width:thin}
+  .fourme-page .fourme-cube-targets .hint{margin-top:0}
+}
+
+#fourme-history-dialog .fourme-history-list{display:grid;gap:.45rem;margin:0;padding-inline-start:2rem}
+#fourme-history-dialog li{padding:.32rem .25rem;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#fourme-history-dialog li .three-stone{display:inline-block;width:1em;height:1em;margin-inline-end:.5em;vertical-align:-.1em}
+#fourme-resume-dialog .resume-save-list{display:grid;gap:.5rem;padding:0;list-style:none}
+#fourme-resume-dialog .resume-save-entry{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;padding:.55rem;border-bottom:1px solid var(--line)}
+#fourme-resume-dialog .resume-save-entry small{display:block}
+#fourme-resume-dialog .resume-save-entry button{min-height:44px}
+
+#fourme-match-side .three-players li:has(> .fourme-player-detail-btn){padding:0}
+.fourme-player-detail-btn{display:flex;align-items:center;gap:.45rem;min-height:44px;width:100%;padding:.28rem .52rem;border:none;border-radius:20px;background:none;color:inherit;text-align:start;overflow-wrap:anywhere}
+.fourme-player-detail-btn:hover{background:var(--accent-soft)}
+#fourme-player-detail .fourme-player-large{display:block;width:min(192px,65vw);height:min(192px,65vw);margin-inline:auto}
+#fourme-player-detail .fourme-history-list{padding-inline-start:1.6rem}
+#fourme-player-detail li .three-stone{display:inline-grid;width:1em;height:1em;margin-inline-end:.4rem}
+
+/* The flat board is always centered before scaling; do not capture ordinary
+   page scroll at fit. The camera moves only within the clipped overflow. */
+#fourme-flat-viewport{overflow:clip;border-radius:.65rem;touch-action:pan-y;user-select:none;-webkit-touch-callout:none}
+#fourme-flat-viewport.fourme-flat-zoomed{touch-action:none;overscroll-behavior:contain;cursor:grab}
+#fourme-flat-viewport.fourme-flat-zoomed:active{cursor:grabbing}
+#fourme-flat-controls{margin-top:.35rem;justify-content:center;align-items:center}
+#fourme-flat-controls .fourme-flat-toolgroup{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.22rem}
+#fourme-flat-controls button{padding:0;touch-action:manipulation;user-select:none;-webkit-touch-callout:none}
+#fourme-flat-controls [data-flat-zoom=reset]{width:62px;font-size:.86rem;font-variant-numeric:tabular-nums}
+#fourme-flat-home svg{fill:none}

@@ -26,10 +26,11 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           echo "name=github-pages-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
-          mkdir -p public/docs
+          mkdir -p public/docs public/shared
           cp index.html style.css theme.js rules.js rotation.js game.js computer.js share-state.js focus-actions.js language.js sound.js friend-codes.js round-view.js public/
           cp wuerfel.html cube.css cube-rules.js cube-computer.js cube.js public/
-          cp zu-dritt.html three.css three.js three-rules.js spiel.html fourme.js fourme-rules.js qr-code.js qr-reader.js qr-reader-LICENSE.txt public/
+          cp zu-dritt.html three.css three.js three-rules.js spiel.html fourme.js fourme-flat-camera.js fourme-rules.js qr-code.js qr-reader.js qr-reader-LICENSE.txt saved-games.js fourme-save.js vier-online.css vier-online.js vier-online-protocol.js public/
+          cp shared/game4m3-relay.js shared/game4m3-profile.js public/shared/
           node scripts/build-entry.cjs public
           cp -r docs/help public/docs/
           node scripts/build-offline.cjs public/Vier4M3-offline.html

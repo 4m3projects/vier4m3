@@ -4,7 +4,7 @@
   "description": "Vier4M3: Browser-Strategiespiel ohne Abhängigkeiten. Diese Datei dient nur den Tests.",
   "license": "MIT",
   "scripts": {
-    "test": "node --test rules.test.js cube-rules.test.js share-state.test.js friend-codes.test.js three-rules.test.js fourme-rules.test.js qr-code.test.js scripts/build-offline.test.cjs scripts/asset-versions.test.cjs",
-    "check": "for f in *.js scripts/*.cjs; do node --check \"$f\" || exit 1; done && node -e \"for (const f of ['docs/help/topics.json','docs/help/topics-en.json']) JSON.parse(require('node:fs').readFileSync(f,'utf8'))\""
+    "test": "node --test rules.test.js cube-rules.test.js share-state.test.js friend-codes.test.js three-rules.test.js fourme-rules.test.js fourme-save.test.js qr-code.test.js vier-online-protocol.test.js shared/game4m3-relay.test.cjs scripts/build-offline.test.cjs scripts/asset-versions.test.cjs",
+    "check": "for f in *.js scripts/*.cjs shared/*.js shared/*.cjs; do node --check \"$f\" || exit 1; done && node -e \"for (const f of ['docs/help/topics.json','docs/help/topics-en.json']) JSON.parse(require('node:fs').readFileSync(f,'utf8'))\""
   }
 }
