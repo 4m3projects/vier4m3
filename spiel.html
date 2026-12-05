@@ -13,14 +13,16 @@
   <script defer src="sound.js?v=3"></script>
   <script defer src="round-view.js?v=4"></script>
   <script defer src="fourme-rules.js?v=4"></script>
-  <script defer src="qr-code.js?v=1"></script>
-  <script defer src="saved-games.js?v=1"></script>
+  <script defer src="shared/qr-code.js?v=2"></script>
+  <script defer src="shared/saved-games.js?v=2"></script>
+  <script defer src="shared/local-players.js?v=2"></script>
   <script defer src="fourme-save.js?v=1"></script>
   <link data-online-only rel="stylesheet" href="vier-online.css?v=2">
-  <script data-online-only defer src="shared/game4m3-relay.js?v=1"></script>
-  <script data-online-only defer src="shared/game4m3-profile.js?v=1"></script>
-  <script data-online-only defer src="vier-online-protocol.js?v=1"></script>
-  <script data-online-only defer src="vier-online.js?v=2"></script>
+  <script data-online-only defer src="shared/game4m3-relay.js?v=2"></script>
+  <script data-online-only defer src="shared/game4m3-profile.js?v=2"></script>
+  <script data-online-only defer src="shared/game4m3-invite.js?v=2"></script>
+  <script data-online-only defer src="vier-online-protocol.js?v=2"></script>
+  <script data-online-only defer src="vier-online.js?v=3"></script>
   <script defer src="fourme-flat-camera.js?v=1"></script>
   <script defer src="fourme.js?v=33"></script>
 </head>
@@ -140,9 +142,8 @@
         </div></details>
         <div class="three-actions controls">
           <button class="fourme-primary" type="submit" data-en="Play on the same device">Am selben Gerät spielen</button>
-          <button data-online-only type="button" id="fourme-online-host" aria-haspopup="dialog" data-en="Play online">Online spielen</button>
+          <button type="button" id="three-join" aria-haspopup="dialog" data-en="On several devices">Auf mehreren Geräten</button>
           <button data-online-only type="button" id="fourme-online-join" aria-haspopup="dialog" data-en="Accept online invitation" hidden>Online-Einladung annehmen</button>
-          <button type="button" id="three-join" data-en="Play via QR or messenger">Per QR oder Messenger spielen</button>
         </div>
         <p class="hint" data-en="Different devices? Send each other the move codes in your chat. No live connection.">Verschiedene Geräte? Schickt euch die Zugcodes im Chat. Es gibt keine Live-Verbindung.</p>
         <p id="fourme-group-hint" class="hint" hidden></p>

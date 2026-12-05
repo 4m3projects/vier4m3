@@ -1,48 +1,22 @@
 (function(root,factory){
   "use strict";
-  if(typeof module==="object"&&module.exports)module.exports=factory(require("./fourme-rules.js"),require("./shared/game4m3-profile.js"));
-  else root.VierOnlineProtocol=factory(root.VierFourMe,root.Game4M3Profiles);
-})(globalThis,(R,profiles)=>{
+  if(typeof module==="object"&&module.exports)module.exports=factory(require("./fourme-rules.js"),require("./shared/game4m3-profile.js"),require("./shared/game4m3-invite.js"));
+  else root.VierOnlineProtocol=factory(root.VierFourMe,root.Game4M3Profiles,root.Game4M3Invite);
+})(globalThis,(R,profiles,invites)=>{
   "use strict";
   const {newRoomKey,sealProfile,openProfile,roomKeyOk}=profiles.create("Game4M3:Vier4m3:profile:1","V4P1");
-  const invitationPrefix="#vier-online=";
   const canonical="https://4m3projects.github.io/vier4m3/spiel.html";
-  const idOk=value=>typeof value==="string"&&/^[1-9][0-9]{9}$/.test(value);
-  const joinKeyOk=value=>typeof value==="string"&&/^[0-9a-f]{64}$/.test(value);
-  const bytesToText=bytes=>btoa(String.fromCharCode(...bytes)).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
-  const textToBytes=text=>Uint8Array.from(atob(text.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
-  const encode=data=>bytesToText(new TextEncoder().encode(JSON.stringify(data)));
-  const decode=token=>JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(textToBytes(token)));
+  const idOk=invites.gameIdOk;
   function options(args,starter){
     if(!Array.isArray(args)||![12,13].includes(args.length))return null;
     const c=R.create(args,starter)?.c;
     return c&&R.humans(c).length>=2?{args:[...args],starter,humans:R.humans(c).length}:null;
   }
-  function link(session,rules,roomKey,href=canonical){
-    if(!idOk(session?.gameId)||!joinKeyOk(session?.joinKey)||!options(rules?.args,rules?.starter)||!roomKeyOk(roomKey))throw Error("invalid_invite");
-    const u=new URL(href);
-    u.hash=invitationPrefix.slice(1)+encode([1,session.gameId,session.joinKey,rules.starter,rules.args,roomKey]);
-    return u.href;
-  }
-  function parse(hash){
-    try{
-      if(typeof hash!=="string"||!hash.startsWith(invitationPrefix))return null;
-      const token=hash.slice(invitationPrefix.length);
-      if(!/^[A-Za-z0-9_-]{1,950}$/.test(token))return null;
-      const packet=decode(token);
-      if(!Array.isArray(packet)||packet.length!==6)return null;
-      const [version,gameId,joinKey,starter,args,roomKey]=packet, rules=options(args,starter);
-      return version===1&&idOk(gameId)&&joinKeyOk(joinKey)&&rules&&roomKeyOk(roomKey)?{gameId,joinKey,rules,roomKey}:null;
-    }catch{return null;}
-  }
-  function scan(value,currentHref=canonical){
-    try{
-      if(typeof value!=="string"||value.length>1500)return null;
-      const u=new URL(value),current=new URL("./spiel.html",currentHref),official=new URL(canonical);
-      if(u.username||u.password||![current,official].some(page=>page.origin===u.origin&&page.pathname===u.pathname))return null;
-      return parse(u.hash);
-    }catch{return null;}
-  }
+  const codec=invites.create({prefix:"vier-online",rules:value=>options(value?.args,value?.starter)});
+  const invitationPrefix="#"+codec.prefix+"=";
+  const link=(session,rules,roomKey,href=canonical)=>{const u=new URL(href);u.hash="";return codec.link(session,roomKey,rules,u.href);};
+  const parse=hash=>codec.parse(hash);
+  const scan=(value,currentHref=canonical)=>codec.scan(value,[new URL("./spiel.html",currentHref).href,canonical]);
   function initialFrame(gameId,rules){
     if(!idOk(gameId)||!options(rules?.args,rules?.starter))return null;
     const {args,starter}=rules;

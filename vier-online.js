@@ -2,7 +2,6 @@
 
 ((root)=>{
   const P=root.VierOnlineProtocol;
-  const storeKey="4m3-vier-online-v1";
   const figuresRoot="https://4m3projects.github.io/spiele-assets/figuren/";
   const groups={
     team:["4M3-Team","4M3 team"],jobs:["Berufe","Jobs"],adults:["Erwachsene","Adults"],children:["Kinder","Children"],
@@ -14,7 +13,7 @@
   };
   function create(h){
     const {R,t,$,modal,qrGraphic,cleanName}=h;
-    const client=root.Game4M3Relay.createClient({storageKey:storeKey});
+    const client=root.Game4M3Relay.createClient({storageKey:root.Game4M3Relay.sessionKey("vier")});
     let active=false,ready=false,busy=false,closing=false,entering=false,halted=false,backoff=0,timer=0,early=false,joined=0;
     let snapshot=null,notice=null,invitation=null,reopen=null,catalog={},catalogRequest,mySeat=0,hasPending=false;
     const dialog=$("fourme-online-dialog"),title=$("fourme-online-dialog-title"),body=dialog.querySelector(".dialog-body");
@@ -126,7 +125,6 @@
     }
     function entryControls(){
       $("fourme-online-join").hidden=!invitation||active;
-      $("fourme-online-host").disabled=h.humanCount()<2;
     }
     function resumeAvailable(){
       return !active&&!!client.getSession();
@@ -183,7 +181,7 @@
       const privacy=make("a",t("Datenschutzhinweis zu Game4M3","Game4M3 privacy notice"));
       privacy.className="fourme-online-privacy";
       privacy.target="_blank";privacy.rel="noopener noreferrer";
-      privacy.href=t("https://4m3projects.github.io/infos/projekte/spiele/datenschutz-game4m3/","https://4m3projects.github.io/en/projects/games/game4m3-privacy/");
+      privacy.href=root.Game4M3Invite.privacyUrl(t("de","en"));
       const text=make("p",t(
         "Game4M3 übermittelt Zugcodes. Dein Anzeigename und die Kennung deiner gewählten Spielfigur werden verschlüsselt an deine Mitspielenden übertragen. Der Server speichert Nachrichten bis zur Bestätigung und die Partie bis zum Ende oder 24 Stunden ohne Aktivität. Du brauchst kein Konto. Die Verbindung beginnt erst mit deiner Bestätigung.",
         "Game4M3 relays move codes. Your display name and selected figure ID are shared with the other players in encrypted form. The server keeps messages until acknowledged and the room until it ends or is inactive for 24 hours. No account is needed. The connection starts only when you confirm."
@@ -409,7 +407,7 @@
           else setNotice("Ein Online-Zug passt nicht zum Spielstand. Die Partie ist angehalten.","An online move does not match the position. The match has paused.");
         }else{
           setNotice("Verbindung unterbrochen. Gespeicherte Züge werden erneut versucht.","Connection interrupted. Saved moves will be retried.");
-          backoff=Math.min(30000,Math.max(3000,backoff*2,(e.retryAfter||0)*1000));
+          backoff=root.Game4M3Relay.backoff(backoff,e);
         }
       }finally{
         busy=false;
@@ -418,7 +416,7 @@
           if(before!==snapshot||!!s.pending!==hasPending||previousStatus!==[ready,joined,early,halted,backoff,...(notice??[])].join("|")){
             h.render();h.scheduleComputer();
           }
-          schedule(backoff||(hasPending?0:2200));
+          schedule(backoff||(hasPending?0:root.Game4M3Relay.pollMs));
         }
       }
     }
@@ -475,7 +473,6 @@
       });
       dialogContent(t("Partie beenden?","End match?"),[text,leaveButton,button(t("Weiterspielen","Keep playing"),()=>dialog.close())],trigger);
     }
-    $("fourme-online-host").addEventListener("click",e=>enter("host",e.currentTarget));
     $("fourme-online-join").addEventListener("click",e=>enter("join",e.currentTarget));
     $("fourme-online-early").addEventListener("click",earlyStart);
     $("fourme-online-pass").addEventListener("click",pass);

@@ -19,6 +19,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Gemeinsame Bausteine aus Brettspiel4M3 holen
+        uses: actions/checkout@v4
+        with:
+          repository: 4m3projects/brettspiel4m3
+          ref: main
+          path: .brettspiel4m3
+          sparse-checkout: shared
+          persist-credentials: false
+      # shared/ ist eine Kopie von brettspiel4m3/shared. Abweichungen brechen den Build ab.
+      - name: Gemeinsame Bausteine abgleichen
+        run: diff -r .brettspiel4m3/shared shared
       # Test- und Syntaxprüfung stehen an einer Stelle in package.json.
       - run: npm test
       - run: npm run check
@@ -29,8 +40,8 @@ jobs:
           mkdir -p public/docs public/shared
           cp index.html style.css theme.js rules.js rotation.js game.js computer.js share-state.js focus-actions.js language.js sound.js friend-codes.js round-view.js public/
           cp wuerfel.html cube.css cube-rules.js cube-computer.js cube.js public/
-          cp zu-dritt.html three.css three.js three-rules.js spiel.html fourme.js fourme-flat-camera.js fourme-rules.js qr-code.js qr-reader.js qr-reader-LICENSE.txt saved-games.js fourme-save.js vier-online.css vier-online.js vier-online-protocol.js public/
-          cp shared/game4m3-relay.js shared/game4m3-profile.js public/shared/
+          cp zu-dritt.html three.css three.js three-rules.js spiel.html fourme.js fourme-flat-camera.js fourme-rules.js qr-reader-LICENSE.txt fourme-save.js vier-online.css vier-online.js vier-online-protocol.js public/
+          cp shared/*.js public/shared/
           node scripts/build-entry.cjs public
           cp -r docs/help public/docs/
           node scripts/build-offline.cjs public/Vier4M3-offline.html

@@ -144,11 +144,10 @@
    clear(){if(inFlight)throw problem('request_in_flight');put(null);highestOffered=0;}
   });
  }
- // This switch only exposes the experimental affordance. It never authorizes or
- // performs a request, and the offline HTML does not bundle this module.
- function enabled(url=globalThis.location?.href){
-  try{const u=new URL(url);return /^(https?:)$/.test(u.protocol)&&u.searchParams.get('game4m3-test')==='1';}
-  catch{return false;}
- }
- return Object.freeze({createClient,enabled});
+ // Shared timing for every game: poll while waiting, slow down when idle, back off on errors.
+ const pollMs=2200,idlePollMs=6000;
+ const backoff=(previous,error)=>Math.min(30000,Math.max(3000,previous*2,(error?.retryAfter||0)*1000));
+ // One naming scheme for the per-tab session: 4m3-game4m3-<game>-v1[-<seat>].
+ const sessionKey=(game,seat)=>'4m3-game4m3-'+game+'-v1'+(seat?'-'+seat:'');
+ return Object.freeze({createClient,sessionKey,backoff,pollMs,idlePollMs});
 });

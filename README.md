@@ -59,7 +59,7 @@ Der Veröffentlichungsschritt erhält die bisherigen Zwei-Spieler-Partielinks ü
 
 Im Einladungsdialog kann jede Person ihren persönlichen Link als QR-Code aufrufen. In der laufenden Partie lässt sich ein Zugcode auch als QR-Code zeigen und auf den anderen Geräten unter „QR scannen“ per Kamera oder aus einem Foto übernehmen. Die App überträgt keine Bilder; Codes werden wie bei der manuellen Eingabe gegen den aktuellen Spielstand geprüft. Kopieren und Messenger bleiben verfügbar.
 
-Die QR-Erzeugung (`qr-code.js`) ist eigener Browsercode ohne Bibliothek. Der erst beim Scannen geladene, lokal gebündelte QR-Leser ist [jsQR 1.4.0](https://github.com/cozmo/jsQR/tree/v1.4.0) unter [Apache 2.0](qr-reader-LICENSE.txt). Er wird nicht von einem externen Dienst geladen.
+Die QR-Erzeugung (`shared/qr-code.js`) ist eigener Browsercode ohne Bibliothek. Der erst beim Scannen geladene, lokal gebündelte QR-Leser ist [jsQR 1.4.0](https://github.com/cozmo/jsQR/tree/v1.4.0) unter [Apache 2.0](qr-reader-LICENSE.txt). Er wird nicht von einem externen Dienst geladen.
 
 „QR automatisch verwenden“ öffnet den Zug-QR nach dem Zug und den Scanner beim Warten auf andere Geräte. Nach dem ersten aktiven Kamerastart öffnet der Scanner die Kamera in diesem Tab direkt; eine Fotoauswahl wechselt zurück zum Fotomodus. Die Automatik ist standardmäßig aus und kann in der Zugleiste und in beiden QR-Dialogen ausgeschaltet werden.
 

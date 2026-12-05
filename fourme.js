@@ -31,9 +31,8 @@
     return name||t("Spieler ","Player ")+player;
   }
   const sharedProfileKey="4m3-player-profile-v1";
-  const sharedLocalKey="4m3-local-players-v1";
-  const sharedLocalProfilesKey="4m3-local-player-profiles-v1";
-  const selfProfileId="__self__", noProfileId="__none__";
+  const localPlayers=globalThis.FourM3LocalPlayers;
+  const noProfileId="__none__";
   const offline=!!file||location.protocol==="file:";
   const nameFields=R.seats(4).map(p=>$("three-name-"+p));
   const editedNames=new Set();
@@ -51,42 +50,13 @@
     }catch{return "";}
   }
   function readLocalPlayers(){
-    if(offline)return null;
-    try{
-      const raw=localStorage.getItem(sharedLocalKey);
-      if(raw===null)return [];
-      const data=JSON.parse(raw);
-      if(data?.version!==1||!Array.isArray(data.players))return null;
-      return data.players.slice(0,8).map(p=>({
-        name:cleanName(p?.name),
-        figure:typeof p?.figure==="string"&&/^[a-z0-9-]{1,60}$/.test(p.figure)?p.figure:""
-      }));
-    }catch{return null;}
+    return offline?null:localPlayers.read();
   }
   const eligibleLocal=()=>setupHumans().length>=2&&Number($("fourme-cpu").value)===0;
   function readPlayerProfiles(personalName){
     if(offline)return [];
-    const choices=personalName?[{id:selfProfileId,label:t("Mein Profil","My profile")+" · "+personalName,name:personalName}]:[];
-    try{
-      const data=JSON.parse(localStorage.getItem(sharedLocalProfilesKey));
-      if(data?.version!==1||!Array.isArray(data.profiles))return choices;
-      const seen=new Set();
-      for(const entry of data.profiles.slice(0,128)){
-        const id=entry?.id,name=cleanName(entry?.name);
-        if(typeof id!=="string"||!/^[a-z0-9][a-z0-9-]{0,62}$/.test(id)||seen.has(id)||!name)continue;
-        seen.add(id);
-        choices.push({id,label:name,name});
-      }
-      if(Array.isArray(data.order)){
-        const rank=new Map();
-        const available=new Set(choices.map(c=>c.id));
-        for(const id of data.order.slice(0,129)){
-          if(typeof id==="string"&&available.has(id)&&!rank.has(id))rank.set(id,rank.size);
-        }
-        choices.sort((a,b)=>(rank.get(a.id)??rank.size)-(rank.get(b.id)??rank.size));
-      }
-    }catch{}
-    return choices;
+    return localPlayers.profileOptions(personalName?{name:personalName}:null).map(({id,name})=>
+      ({id,name,label:id===localPlayers.selfId?t("Mein Profil","My profile")+" · "+name:name}));
   }
   function defaultProfiles(choices){
     const humans=setupHumans();
@@ -150,19 +120,20 @@
     });
   }
   function saveLocalPlayers(){
-    if(!eligibleLocal()||!editedNames.size)return;
-    const players=readLocalPlayers();
-    if(!players)return;
+    if(offline||!eligibleLocal()||!editedNames.size)return;
+    const players=localPlayers.read().map(p=>({name:p.name}));
     let changed=false;
     for(const p of setupHumans()){
       const i=p-1;
       if(!editedNames.has(i)||drafts[i].picking)continue;
       const name=cleanName(nameFields[i].value);
       if(name===(players[i]?.name||""))continue;
-      while(players.length<=i)players.push({name:"",figure:""});
-      players[i]={...players[i],name};changed=true;
+      while(players.length<=i)players.push({name:""});
+      players[i]={name};changed=true;
     }
-    if(changed)try{localStorage.setItem(sharedLocalKey,JSON.stringify({version:1,players}));}catch{}
+    while(players.length<2)players.push({name:""});
+    // Figures stay as stored: Vier4m3 shows stones, not profile figures.
+    if(changed)localPlayers.remember(players,true);
   }
   function clearOnlineNameEdits(){
     if(offline)return;
@@ -216,7 +187,7 @@
     profileDialog.showModal();
     (list.querySelector('[aria-current=true]')||list.querySelector("button"))?.focus({preventScroll:true});
   }));
-  window.addEventListener("storage",e=>{if(e.key===null||[sharedProfileKey,sharedLocalKey,sharedLocalProfilesKey].includes(e.key))refreshProfile();});
+  window.addEventListener("storage",e=>{if(e.key===null||[sharedProfileKey,localPlayers.key,localPlayers.profilesKey].includes(e.key))refreshProfile();});
   window.addEventListener("pageshow",refreshProfile);
   window.addEventListener("focus",refreshProfile);
   const additionalLevels=[];
@@ -373,7 +344,7 @@
   const historyDialog=gameDialog("fourme-history-dialog","Verlauf","History");
   const resumeButton=document.createElement("button");resumeButton.type="button";resumeButton.id="fourme-resume";
   resumeButton.setAttribute("aria-haspopup","dialog");
-  resumeButton.textContent=saveT("Spielstand fortsetzen");$("fourme-join-qr").after(resumeButton);
+  resumeButton.textContent=saveT("Spielstand fortsetzen");$("three-join").parentElement.append(resumeButton);
   function resumeRecord(record,checked){
     if(!checked)return false;
     catalogId=record.id;catalogRevision=checked.revision;
@@ -778,8 +749,25 @@
     saveLocalPlayers();
     clearOnlineNameEdits();
   });
+  // Same entry as Brettspiel4M3: one button for several devices, then online or move codes.
+  const multiDialog=gameDialog("fourme-multi-dialog","Auf mehreren Geräten","On several devices");
   $("three-join").addEventListener("click",()=>{
     if(setupHumans().length<2||!setup.reportValidity())return;
+    if(!online)return codeGame();
+    const trigger=$("three-join");
+    const choice=(german,english,run)=>{
+      const b=document.createElement("button");b.type="button";b.textContent=t(german,english);
+      b.addEventListener("click",()=>{multiDialog.dialog.close();run();});return b;
+    };
+    multiDialog.body.replaceChildren(
+      Object.assign(document.createElement("p"),{textContent:t("Online: Nur die Einladung scannen oder teilen. Danach kommen die Züge automatisch an.","Online: Scan or share the invitation once. Moves then arrive automatically.")}),
+      Object.assign(document.createElement("div"),{className:"three-actions controls"}));
+    multiDialog.body.lastElementChild.append(
+      choice("Online über Game4M3","Online via Game4M3",()=>online.enter("host",trigger)),
+      choice("QR- und Zugcodes ohne Server","QR and move codes without a server",codeGame));
+    modal(multiDialog.dialog.id,trigger);
+  });
+  function codeGame(){
     const choices=$("three-role-choices");
     choices.replaceChildren(...setupHumans().map(p=>{
       const b=document.createElement("button");b.type="button";b.dataset.seat=p;
@@ -794,7 +782,7 @@
       return b;
     }));
     modal("three-role",$("three-join"));
-  });
+  }
   function closeMatch(){
     cancelComputer();
     applySetup(frame[3],offline?frame[4]:undefined);state=null;seat=host=0;forgetMatch();stripInvite();if(el.classList.contains("fourme-full"))leaveFullView();render();
@@ -1075,7 +1063,7 @@
     return readerPromise??=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
       const bundled=file?.qrReaderSource?URL.createObjectURL(new Blob([file.qrReaderSource],{type:"text/javascript"})):null;
-      script.src=bundled??new URL("./qr-reader.js?v=1",location.href).href;
+      script.src=bundled??new URL("./shared/qr-reader.js?v=2",location.href).href;
       function done(){
         if(bundled)URL.revokeObjectURL(bundled);
         script.remove();

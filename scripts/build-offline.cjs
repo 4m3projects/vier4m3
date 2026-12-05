@@ -77,7 +77,7 @@ function buildPage(read, page) {
   });
   const assets = [];
   const scripts = [];
-  html = html.replace(/<script\s+(defer\s+)?src="([a-z-]+\.js)(?:\?[^"]*)?"\s*><\/script>/g, (_, defer, file) => {
+  html = html.replace(/<script\s+(defer\s+)?src="((?:shared\/)?[a-z0-9-]+\.js)(?:\?[^"]*)?"\s*><\/script>/g, (_, defer, file) => {
     assets.push(file);
     const script = "<script>\n" + inlineSafe(read(file), "script") + "\n</script>";
     if (!defer) return script;
@@ -147,8 +147,8 @@ function buildFourMeOffline(read=readAsset) {
   return buildPage(read,{
     html:"spiel.html",
     styles:["style.css","three.css"],
-    scripts:["theme.js","rules.js","cube-rules.js","language.js","sound.js","round-view.js","fourme-rules.js","qr-code.js","saved-games.js","fourme-save.js","fourme-flat-camera.js","fourme.js"],
-    config:{canonicalUrl:fourMeCanonicalUrl,fourMeWorkerSource:fourMeWorkerBody(read),qrReaderSource:read("qr-reader.js")},
+    scripts:["theme.js","rules.js","cube-rules.js","language.js","sound.js","round-view.js","fourme-rules.js","shared/qr-code.js","shared/saved-games.js","shared/local-players.js","fourme-save.js","fourme-flat-camera.js","fourme.js"],
+    config:{canonicalUrl:fourMeCanonicalUrl,fourMeWorkerSource:fourMeWorkerBody(read),qrReaderSource:read("shared/qr-reader.js")},
   });
 }
 
