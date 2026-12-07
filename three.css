@@ -304,3 +304,11 @@ html.three-remote:has(.fourme-page #fourme-dock-scan:not([hidden])){scroll-paddi
 #fourme-flat-controls button{padding:0;touch-action:manipulation;user-select:none;-webkit-touch-callout:none}
 #fourme-flat-controls [data-flat-zoom=reset]{width:62px;font-size:.86rem;font-variant-numeric:tabular-nums}
 #fourme-flat-home svg{fill:none}
+
+.fourme-page #fourme-dock .dock-inner:has(.dock-start:not([hidden])){
+ display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+}
+.fourme-page #fourme-dock .dock-inner:has(.dock-start:not([hidden])) > :last-child{justify-content:flex-end}
+@media(max-width:350px){
+ .fourme-page #fourme-dock .dock-inner:has(.dock-start:not([hidden])){gap:1px}
+}

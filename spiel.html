@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Vier4m3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css?v=24">
-  <link rel="stylesheet" href="three.css?v=29">
+  <link rel="stylesheet" href="style.css?v=25">
+  <link rel="stylesheet" href="three.css?v=30">
   <script defer src="rules.js?v=9"></script>
   <script defer src="cube-rules.js?v=4"></script>
   <script defer src="language.js?v=6"></script>
@@ -25,6 +25,7 @@
   <script data-online-only defer src="vier-online.js?v=3"></script>
   <script defer src="fourme-flat-camera.js?v=1"></script>
   <script defer src="fourme.js?v=33"></script>
+  <script defer src="shared/dock-start.js?v=1"></script>
 </head>
 <body class="three-page fourme-page">
   <header class="top">
@@ -256,6 +257,7 @@
         <button class="tool fourme-global" type="button" data-open="three-download" aria-haspopup="dialog" aria-label="Offline herunterladen" data-aria-en="Download for offline use" title="Offline herunterladen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button>
       </div>
       <div class="fourme-dock-center">
+        <button type="button" class="dock-start" data-dock-start="#three-setup .fourme-primary"  hidden>Start</button>
         <button id="three-undo" class="tool fourme-history" hidden type="button" aria-label="Zug zurück" data-aria-en="Undo move" title="Zug zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m0 0 7 7m-7-7 7-7"/></svg></button>
         <button id="three-redo" class="tool fourme-history" hidden type="button" aria-label="Zug vor" data-aria-en="Redo move" title="Zug vor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m0 0-7-7m7 7-7 7"/></svg></button>
       </div>

@@ -106,7 +106,7 @@ function buildOffline(read = readAsset) {
   return buildPage(read, {
     html: "index.html",
     styles: ["style.css"],
-    scripts: ["theme.js", "rules.js", "rotation.js", "share-state.js", "focus-actions.js", "language.js", "sound.js", "friend-codes.js", "round-view.js", "game.js"],
+    scripts: ["theme.js", "rules.js", "rotation.js", "share-state.js", "focus-actions.js", "language.js", "sound.js", "friend-codes.js", "round-view.js", "game.js", "shared/dock-start.js"],
     config: { canonicalUrl, help: JSON.parse(read("docs/help/topics.json")), helpEn: JSON.parse(read("docs/help/topics-en.json")), workerSource: workerBody(read) },
     currentIsCube: false,
   });
@@ -116,7 +116,7 @@ function buildCubeOffline(read = readAsset) {
   return buildPage(read, {
     html: "wuerfel.html",
     styles: ["style.css", "cube.css"],
-    scripts: ["theme.js", "cube-rules.js", "cube-computer.js", "share-state.js", "focus-actions.js", "language.js", "sound.js", "friend-codes.js", "round-view.js", "cube.js"],
+    scripts: ["theme.js", "cube-rules.js", "cube-computer.js", "share-state.js", "focus-actions.js", "language.js", "sound.js", "friend-codes.js", "round-view.js", "cube.js", "shared/dock-start.js"],
     config: { canonicalUrl: cubeCanonicalUrl, workerSource: cubeWorkerBody(read) },
     currentIsCube: true,
   });
@@ -126,7 +126,7 @@ function buildThreeOffline(read=readAsset) {
   return buildPage(read,{
     html:"zu-dritt.html",
     styles:["style.css","three.css"],
-    scripts:["theme.js","rules.js","cube-rules.js","language.js","sound.js","round-view.js","three-rules.js","three.js"],
+    scripts:["theme.js","rules.js","cube-rules.js","language.js","sound.js","round-view.js","three-rules.js","three.js","shared/dock-start.js"],
     config:{canonicalUrl:threeCanonicalUrl},
     currentIsThree:true,
   });
@@ -147,7 +147,7 @@ function buildFourMeOffline(read=readAsset) {
   return buildPage(read,{
     html:"spiel.html",
     styles:["style.css","three.css"],
-    scripts:["theme.js","rules.js","cube-rules.js","language.js","sound.js","round-view.js","fourme-rules.js","shared/qr-code.js","shared/saved-games.js","shared/local-players.js","fourme-save.js","fourme-flat-camera.js","fourme.js"],
+    scripts:["theme.js","rules.js","cube-rules.js","language.js","sound.js","round-view.js","fourme-rules.js","shared/qr-code.js","shared/saved-games.js","shared/local-players.js","fourme-save.js","fourme-flat-camera.js","fourme.js","shared/dock-start.js"],
     config:{canonicalUrl:fourMeCanonicalUrl,fourMeWorkerSource:fourMeWorkerBody(read),qrReaderSource:read("shared/qr-reader.js")},
   });
 }

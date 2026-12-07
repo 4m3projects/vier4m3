@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#172844">
   <title>Vier4m3 | 4M3 Spiele</title>
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css?v=24">
+  <link rel="stylesheet" href="style.css?v=25">
   <script defer src="rules.js?v=9"></script>
   <script defer src="rotation.js?v=1"></script>
   <script defer src="share-state.js?v=2"></script>
@@ -17,6 +17,7 @@
   <script defer src="friend-codes.js?v=6"></script>
   <script defer src="round-view.js?v=4"></script>
   <script defer src="game.js?v=28"></script>
+  <script defer src="shared/dock-start.js?v=1"></script>
 </head>
 <body>
   <header class="top">
@@ -181,6 +182,7 @@
   </section>
   <nav class="dock" aria-label="Werkzeuge und Spielaktionen">
     <div class="dock-inner">
+        <button type="button" class="dock-start" data-dock-start="#round-start"  hidden>Start</button>
       <div id="focus-actions" class="focus-actions" role="group" aria-label="Aktuelle Spielaktionen"></div>
       <div class="focus-history" role="group" aria-label="Zugverlauf"></div>
       <a class="tool" href="../infos/projekte/spiele/" aria-label="4M3: Spiele" title="Zur Spieleübersicht"><strong>4M3</strong></a>

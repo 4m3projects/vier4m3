@@ -217,3 +217,13 @@ html.code-match:has(.friend-panel:not([hidden])){scroll-padding-bottom:calc(var(
   100%{opacity:0;transform:translate(var(--piece-drift),18vh) rotate(var(--piece-spin))}
 }
 @media(prefers-reduced-motion:reduce){.round-confetti{display:none}.round-confetti i{animation:none}}
+
+.dock .dock-start{min-height:44px;min-width:44px;padding-inline:5px;font-weight:800;color:#fff;background:#215ca7;border-color:#215ca7}
+.dock-inner:has(>.dock-start:not([hidden])){position:relative;min-height:56px}
+.dock-inner>.dock-start{position:absolute;inset-inline-start:50%;inset-block-start:50%;transform:translate(-50%,-50%)}
+@media(max-width:350px){
+ .dock .dock-start{width:44px;padding-inline:0;font-size:.81rem}
+ .dock-inner:has(.dock-start:not([hidden])) .tool{width:44px;min-width:44px;padding-inline:0;justify-content:center}
+ .round-setup .dock-inner:has(>.dock-start:not([hidden])){padding-inline:3px;gap:1px}
+ .fourme-page #fourme-dock .dock-inner:has(.dock-start:not([hidden])){padding-inline:3px;gap:1px}
+}

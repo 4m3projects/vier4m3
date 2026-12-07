@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#172844">
   <title>4M3 Würfel | Vier4m3</title>
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css?v=24">
+  <link rel="stylesheet" href="style.css?v=25">
   <link rel="stylesheet" href="cube.css?v=9">
   <script defer src="cube-rules.js?v=4"></script>
   <script defer src="cube-computer.js?v=4"></script>
@@ -18,6 +18,7 @@
   <script defer src="friend-codes.js?v=6"></script>
   <script defer src="round-view.js?v=4"></script>
   <script defer src="cube.js?v=22"></script>
+  <script defer src="shared/dock-start.js?v=1"></script>
 </head>
 <body class="cube-page">
   <header class="top">
@@ -196,6 +197,7 @@
   </section>
   <nav class="dock" aria-label="Werkzeuge und Spielaktionen">
     <div class="dock-inner">
+        <button type="button" class="dock-start" data-dock-start="#round-start"  hidden>Start</button>
       <div id="focus-actions" class="focus-actions" role="group" aria-label="Aktuelle Spielaktionen"></div>
       <div class="focus-history" role="group" aria-label="Zugverlauf"></div>
       <a class="tool" href="../infos/projekte/spiele/" aria-label="4M3: Spiele" title="Zur Spieleübersicht"><strong>4M3</strong></a>

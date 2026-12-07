@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Vier4m3 · Zu dritt</title>
   <script src="theme.js?v=2"></script>
-  <link rel="stylesheet" href="style.css?v=24">
-  <link rel="stylesheet" href="three.css?v=29">
+  <link rel="stylesheet" href="style.css?v=25">
+  <link rel="stylesheet" href="three.css?v=30">
   <script defer src="rules.js?v=9"></script>
   <script defer src="cube-rules.js?v=4"></script>
   <script defer src="language.js?v=6"></script>
@@ -14,6 +14,7 @@
   <script defer src="round-view.js?v=4"></script>
   <script defer src="three-rules.js?v=3"></script>
   <script defer src="three.js?v=3"></script>
+  <script defer src="shared/dock-start.js?v=1"></script>
 </head>
 <body class="three-page">
   <header class="top">
@@ -112,6 +113,7 @@
   </section>
   <nav class="dock" aria-label="Werkzeuge">
     <div class="dock-inner">
+        <button type="button" class="dock-start" data-dock-start="#three-setup button[type=submit]"  hidden>Start</button>
       <a class="tool" href="../infos/projekte/spiele/" title="4M3">4M3 ↗</a>
       <button class="tool" type="button" data-open="three-settings" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 3h4l.5 2.4 1.5.9 2.3-.8 2 3.5-1.8 1.6v1.8l1.8 1.6-2 3.5-2.3-.8-1.5.9-.5 2.4h-4l-.5-2.4-1.5-.9-2.3.8-2-3.5 1.8-1.6v-1.8L3.7 9l2-3.5 2.3.8 1.5-.9z"/><circle cx="12" cy="11.5" r="2.7"/></svg></button>
       <button class="tool to-right" type="button" data-open="three-download" aria-label="Offline herunterladen" title="Offline herunterladen">↓</button>
