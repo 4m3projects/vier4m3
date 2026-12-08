@@ -649,7 +649,11 @@
 
   const dock=$("fourme-dock"),fullButton=$("fourme-fullscreen"),throwButton=$("three-throw"),actionRow=$("fourme-game-actions");
   const primary=$("fourme-main-action"),inlinePrimary=$("fourme-main-action-inline");
+  const compactView=matchMedia("(max-width: 700px), (max-width: 1000px) and (max-height: 480px)");
   const inlineActions=matchMedia("(min-width: 760px)");
+  const sliceSwitches=$("three-slice-switches"),slicePickers=$("three-slice-pickers");
+  const compactDetails=$("fourme-compact-view"),compactControls=$("fourme-compact-view-controls");
+  compactView.addEventListener("change",syncActionRow);
   inlineActions.addEventListener("change",syncActionRow);
   const focusHead=$("fourme-focus-head"),exit=$("fourme-fullscreen-exit"),turnChip=$("fourme-turn-chip");
   const languageControl=$("fourme-language"),setupHeader=$("fourme-setup-header");
@@ -1538,7 +1542,7 @@
       if(state!==press.state||selection!==code||document.hidden||document.querySelector("dialog[open]"))return;
       if(apply(code)){
         if(element!==svg)heldGridButton=element;
-        svg.scrollIntoView({block:"nearest",behavior:"instant"});
+        if(!compactView.matches)svg.scrollIntoView({block:"nearest",behavior:"instant"});
       }
     },holdDelay);
   }
@@ -1616,7 +1620,7 @@
     if(!point)return;
     [columnLayer,activeLayer]=point;
     selection=code;renderCube();
-    svg.scrollIntoView({block:"nearest",behavior:"instant"});
+    if(!compactView.matches)svg.scrollIntoView({block:"nearest",behavior:"instant"});
   }
   function renderCube(){
     const n=state.size;
@@ -1649,13 +1653,21 @@
     }
   });
   function syncActionRow(){
-    const parent=inlineActions.matches?inlinePrimary:actionRow;
+    const compact=compactView.matches;
+    const parent=compact||inlineActions.matches?inlinePrimary:actionRow;
+    compactDetails.hidden=!compact||state?.c.kind!=="cube";
+    for(const [part,dest] of [[sliceSwitches,compact?compactControls:primary],[slicePickers,compact?compactControls:actionRow]]){
+      if(part.parentElement===dest)continue;
+      const focused=part.contains(document.activeElement)?document.activeElement:null;
+      if(focused&&compact)compactDetails.open=true;
+      dest.append(part);focused?.focus({preventScroll:true});
+    }
     if(primary.parentElement!==parent){
       const focused=primary.contains(document.activeElement)?document.activeElement:null;
       parent.prepend(primary);focused?.focus({preventScroll:true});
     }
-    primary.hidden=!state||(throwButton.hidden&&$("three-next").hidden&&$("three-slice-switches").hidden);
-    actionRow.hidden=!state||($("three-moves").hidden&&$("three-slice-pickers").hidden&&(parent!==actionRow||primary.hidden));
+    primary.hidden=!state||(throwButton.hidden&&$("three-next").hidden&&(compact||sliceSwitches.hidden));
+    actionRow.hidden=!state||($("three-moves").hidden&&(compact||slicePickers.hidden)&&(parent!==actionRow||primary.hidden));
   }
   function renderTurn(message,done){
     const header=$("fourme-match-state"), identity=$("three-seat"), hint=$("fourme-turn-hint");
