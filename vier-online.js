@@ -334,7 +334,7 @@
       h.reset();entryControls();
     }
     function handleStatus(r,s){
-      joined=r.joined;early=r.startEarly===true;
+      joined=r.joined;early=r.startEarly===true||!!s.watchKey;
       if(joined<1||joined>snapshot.rules.humans||r.ready&&joined<2)throw Error("invalid_position");
       if(r.ready&&joined!==snapshot.rules.humans){
         const adjusted=P.changeCount(snapshot.rules,joined);
@@ -422,14 +422,15 @@
     }
     function earlyStart(){
       if(!active||ready||busy||!early||joined<2||client.getSession()?.playerId!==1)return;
-      const expected=joined,adjusted=P.changeCount(snapshot.rules,expected);
+      const expected=joined,adjusted=P.changeCount(snapshot.rules,expected),flexible=!!client.getSession()?.watchKey;
       if(!adjusted)return;
       const caption=make("p",t("Die freien Plätze werden geschlossen. Anzahl menschlicher Spieler: ","Empty seats will close. Number of human players: ")+expected+".");
-      const changed=adjusted.args[2]!==snapshot.rules.args[2]?
+      if(flexible)caption.textContent=t("Alle, die bis zum Start beigetreten sind, spielen mit. Freie Plätze werden geschlossen.","Everyone who has joined when the match starts will play. Empty seats will close.");
+      const changed=!flexible&&adjusted.args[2]!==snapshot.rules.args[2]?
         [make("p",t("Bei dieser Besetzung gilt folgendes Reihenziel: ","This group will play to the following line length: ")+adjusted.args[2]+".")]:[];
       dialogContent(t("Jetzt starten?","Start now?"),[caption,...changed,
-        button(t("Mit "+expected+" starten","Start with "+expected),async()=>{
-          if(busy||joined!==expected){dialog.close();showNotice("Die Lobby hat sich geändert. Bitte versuche es noch einmal.","The lobby has changed. Please try again.");return;}
+        button(flexible?t("Jetzt starten","Start now"):t("Mit "+expected+" starten","Start with "+expected),async()=>{
+          if(busy||(!flexible&&joined!==expected)){dialog.close();showNotice("Die Lobby hat sich geändert. Bitte versuche es noch einmal.","The lobby has changed. Please try again.");return;}
           busy=true;clearTimeout(timer);dialog.close();
           try{await client.startWithJoined(expected);}
           catch{showNotice("Der Server konnte nicht früher starten. Prüfe, ob ihr inzwischen vollständig seid.","The server could not start early. Check whether the room is now full.");}

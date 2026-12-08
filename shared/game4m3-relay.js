@@ -76,6 +76,7 @@
       (action==='join'&&(r.gameId!==body.gameId||r.playerId===1)))throw problem('invalid_response');
    highestOffered=0;
    put(status({version:1,gameId:r.gameId,token:r.token,playerId:r.playerId,joinKey:r.joinKey||null,
+    ...(action==='create'&&tokenValid(r.watchKey)?{watchKey:r.watchKey}:{}),
     clientSeq:1,receivedThrough:0,ackPending:false,pending:null,gameState:copy(gameState)},r));
    return copy(session);
   }
@@ -136,7 +137,7 @@
     const s=requireSession();
     if(s.playerId!==1||!Number.isInteger(joined)||joined<2||joined>8)throw problem('invalid_player_count');
     const r=await action('start',{joined});
-    if(r.ready!==true||r.joined!==joined||r.players!==joined)throw problem('invalid_response');
+    if(r.ready!==true||r.players!==r.joined||!Number.isInteger(r.joined)||r.joined<joined||r.joined>8||(!s.watchKey&&r.joined!==joined))throw problem('invalid_response');
     put(status(requireSession(),r));return r;
    },
    async finish(){const r=await action('finish');if(r.deleted!==true)throw problem('invalid_response');put(null);},

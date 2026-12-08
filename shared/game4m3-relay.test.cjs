@@ -81,3 +81,18 @@ test('a failed receive checkpoint sends no ACK; reload redelivers once',async()=
  await c.ackReceived();await c.ackReceived();
  assert.equal(requests.filter(r=>r.action==='ack').length,1);
 });
+test('v2 host can start with the actual joined count after a new arrival; v1 remains strict',async()=>{
+ for(const modern of [false,true]){
+  const watchKey='c'.repeat(64);
+  const {next,requests}=fixture(req=>{
+   if(req.action==='create')return {...status,ready:false,players:4,joined:2,token,joinKey,playerId:1,...(modern?{watchKey}:{})};
+   if(req.action==='start')return {...status,players:3,joined:3,playerId:1};
+  });
+  const a=next();await a.create(4);const b=next();
+  assert.equal(b.getSession().watchKey,modern?watchKey:undefined);
+  if(modern){assert.equal((await b.startWithJoined(2)).joined,3);assert.equal(b.getSession().ready,true);}
+  else await assert.rejects(b.startWithJoined(2),e=>e.code==='invalid_response');
+  assert.equal(requests[1].joined,2);
+  assert.equal(Object.hasOwn(requests[1],'watchKey'),false);
+ }
+});
