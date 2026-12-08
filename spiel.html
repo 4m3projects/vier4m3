@@ -24,7 +24,7 @@
   <script data-online-only defer src="vier-online-protocol.js?v=2"></script>
   <script data-online-only defer src="vier-online.js?v=3"></script>
   <script defer src="fourme-flat-camera.js?v=1"></script>
-  <script defer src="fourme.js?v=33"></script>
+  <script defer src="fourme.js?v=34"></script>
   <script defer src="shared/dock-start.js?v=1"></script>
 
 <!-- 4M3:share-preview -->
@@ -115,6 +115,11 @@
       <form class="three-setup" id="three-setup">
         <input id="three-kind" type="hidden" value="2d">
         <div class="three-actions fourme-setup-first">
+          <label><span data-en="Game mode">Spielvariante</span><select id="fourme-mode">
+            <option value="local" data-en="On this device">Am selben Gerät</option>
+            <option value="qr" data-en="QR multiplayer without a server">Mehrspieler per QR ohne Server</option>
+            <option data-online-only value="online" data-en="Online multiplayer">Online-Mehrspieler</option>
+          </select></label>
           <label><span data-en="Players total">Spieler insgesamt</span><select id="fourme-count"><option>2</option><option>3</option><option>4</option></select></label>
           <label><span data-en="Computer players">Computerspieler</span><select id="fourme-cpu"></select></label>
           <label id="fourme-level-label" hidden><span data-en="Difficulty">Schwierigkeit</span><select id="fourme-level">
@@ -141,7 +146,7 @@
         </div>
         <p id="fourme-clear-hint" class="hint" hidden></p>
         <label><input id="three-manual" type="checkbox"> <span data-en="Players must claim a win">Sieg selbst ansagen</span></label>
-        <details><summary data-en="Player names (optional)">Spielernamen (optional)</summary>
+        <details id="fourme-setup-names"><summary data-en="Player names (optional)">Spielernamen (optional)</summary>
           <p id="fourme-player-profile-hint" class="hint" hidden data-en="Without a selection, names are suggested in your local profile order. To free a profile for someone else, choose “No profile” for its current seat. You can edit names for this match without changing any saved profiles or game pieces.">Ohne Auswahl gilt deine lokale Profilreihenfolge. Wähle am bisherigen Platz „Kein Profil“, um ein Profil für einen anderen Platz freizugeben. Namensänderungen gelten nur für diese Partie; gespeicherte Profile und Spielsteine bleiben unverändert.</p>
           <div class="three-actions fourme-local-names" id="three-names">
           <div class="fourme-player-fields">
@@ -162,13 +167,12 @@
           </div>
         </div></details>
         <div class="three-actions controls">
-          <button class="fourme-primary" type="submit" data-en="Play on the same device">Am selben Gerät spielen</button>
-          <button type="button" id="three-join" aria-haspopup="dialog" data-en="On several devices">Auf mehreren Geräten</button>
+          <button class="fourme-primary" type="submit" id="fourme-start">Am selben Gerät spielen</button>
           <button data-online-only type="button" id="fourme-online-join" aria-haspopup="dialog" data-en="Accept online invitation" hidden>Online-Einladung annehmen</button>
         </div>
-        <p class="hint" data-en="Different devices? Send each other the move codes in your chat. No live connection.">Verschiedene Geräte? Schickt euch die Zugcodes im Chat. Es gibt keine Live-Verbindung.</p>
+        <p id="fourme-qr-hint" class="hint" hidden data-en="Different devices? Send each other the move codes in your chat. No live connection.">Verschiedene Geräte? Schickt euch die Zugcodes im Chat. Es gibt keine Live-Verbindung.</p>
         <p id="fourme-group-hint" class="hint" hidden></p>
-        <p data-online-only class="hint" data-en="Online moves are sent automatically over Game4M3. Messenger and invitation QR codes still work without the game server.">Online werden Züge automatisch über Game4M3 übertragen. Messenger und Einladungs-QR funktionieren weiterhin auch ohne Spielserver.</p>
+        <p data-online-only id="fourme-online-hint" class="hint" hidden data-en="Online moves are sent automatically over Game4M3. Messenger and invitation QR codes still work without the game server.">Online werden Züge automatisch über Game4M3 übertragen. Messenger und Einladungs-QR funktionieren weiterhin auch ohne Spielserver.</p>
       </form>
       <div id="three-match" hidden>
         <div id="fourme-match-side">

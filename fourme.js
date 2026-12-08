@@ -4,6 +4,7 @@
   const R=VierFourMe, Cube=R.cube, {t,url:localUrl}=VierLanguage, $=id=>document.getElementById(id);
   const el=document.documentElement;
   const setup=$("three-setup"), match=$("three-match"), out=$("three-out"), input=$("three-in");
+  const setupMode=$("fourme-mode"), setupStart=$("fourme-start");
   const board=$("three-board"), grid=$("three-grid"), svg=$("three-cube");
   const flatCamera=VierBoardCamera.createFlat($("fourme-flat-viewport"),board,$("fourme-flat-controls"));
   const {repeatButton}=VierBoardCamera;
@@ -265,10 +266,16 @@
     $("fourme-level-label").hidden=!cpu;syncComputerLevels(cpu);
     $("fourme-cpu-hint").hidden=!cpu;
     $("fourme-cpu-hint").textContent=cpu?t("Computer besetzen die letzten Spielerplätze.","Computers fill the last seats."):"";
-    $("three-join").disabled=count-cpu<2;
+    const mode=setupMode.value;
+    setupStart.textContent=mode==="online"?t("Online-Partie starten","Start online match"):
+      mode==="qr"?t("QR-Partie starten","Start QR match"):t("Am selben Gerät spielen","Play on this device");
+    setupStart.disabled=mode!=="local"&&count-cpu<2;
+    $("fourme-setup-names").hidden=mode==="online";
+    $("fourme-qr-hint").hidden=mode!=="qr";
+    if($("fourme-online-hint"))$("fourme-online-hint").hidden=mode!=="online";
     const hint=$("fourme-group-hint");
-    hint.hidden=count-cpu>=2;
-    hint.textContent=t("Für ein Messenger-Spiel braucht ihr mindestens zwei Menschen.","A messenger game needs at least two people.");
+    hint.hidden=mode==="local"||count-cpu>=2;
+    hint.textContent=t("Für diese Variante braucht ihr mindestens zwei menschliche Spieler.","This mode needs at least two human players.");
     for(const option of $("three-target").options){
       option.hidden=option.disabled=!targets.includes(Number(option.value));
     }
@@ -344,7 +351,7 @@
   const historyDialog=gameDialog("fourme-history-dialog","Verlauf","History");
   const resumeButton=document.createElement("button");resumeButton.type="button";resumeButton.id="fourme-resume";
   resumeButton.setAttribute("aria-haspopup","dialog");
-  resumeButton.textContent=saveT("Spielstand fortsetzen");$("three-join").parentElement.append(resumeButton);
+  resumeButton.textContent=saveT("Spielstand fortsetzen");setupStart.parentElement.append(resumeButton);
   function resumeRecord(record,checked){
     if(!checked)return false;
     catalogId=record.id;catalogRevision=checked.revision;
@@ -743,29 +750,20 @@
       group.append(title,field,copyButton,qrButton,qrPanel);target.append(group);
     }
   }
+  setupMode.addEventListener("change",()=>syncSetup());
   setup.addEventListener("submit",e=>{
     e.preventDefault();
+    if(setupMode.value==="online"){
+      if(setupHumans().length>=2)online?.enter("host",setupStart);
+      return;
+    }
+    if(setupMode.value==="qr"){
+      if(setupHumans().length>=2)codeGame();
+      return;
+    }
     if(!start(0,readArgs(),setupNames({local:true})))return;
     saveLocalPlayers();
     clearOnlineNameEdits();
-  });
-  // Same entry as Brettspiel4M3: one button for several devices, then online or move codes.
-  const multiDialog=gameDialog("fourme-multi-dialog","Auf mehreren Geräten","On several devices");
-  $("three-join").addEventListener("click",()=>{
-    if(setupHumans().length<2||!setup.reportValidity())return;
-    if(!online)return codeGame();
-    const trigger=$("three-join");
-    const choice=(german,english,run)=>{
-      const b=document.createElement("button");b.type="button";b.textContent=t(german,english);
-      b.addEventListener("click",()=>{multiDialog.dialog.close();run();});return b;
-    };
-    multiDialog.body.replaceChildren(
-      Object.assign(document.createElement("p"),{textContent:t("Online: Nur die Einladung scannen oder teilen. Danach kommen die Züge automatisch an.","Online: Scan or share the invitation once. Moves then arrive automatically.")}),
-      Object.assign(document.createElement("div"),{className:"three-actions controls"}));
-    multiDialog.body.lastElementChild.append(
-      choice("Online über Game4M3","Online via Game4M3",()=>online.enter("host",trigger)),
-      choice("QR- und Zugcodes ohne Server","QR and move codes without a server",codeGame));
-    modal(multiDialog.dialog.id,trigger);
   });
   function codeGame(){
     const choices=$("three-role-choices");
@@ -781,7 +779,7 @@
       });
       return b;
     }));
-    modal("three-role",$("three-join"));
+    modal("three-role",setupStart);
   }
   function closeMatch(){
     cancelComputer();
@@ -1820,6 +1818,7 @@
       hasMatch:()=>!!state,position:()=>state?{frame,state,hash}:null,apply:action=>apply(action,true),
       reportValidity:()=>setup.reportValidity(),humanCount:()=>setupHumans().length,reset:closeMatch});
   }
+  if(!online)setupMode.querySelector('option[value="online"]')?.remove();
   window.addEventListener("hashchange",()=>{
     if(online?.rememberInvite())return;
     if(!online?.active()&&/^#(?:partie4|drei)=/.test(location.hash))importOrRender();
