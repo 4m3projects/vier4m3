@@ -36,4 +36,6 @@ for(const [file,mode,legacy] of [["index.html","2d","klassisch.html"],["wuerfel.
   fs.copyFileSync(path.join(root,file),path.join(folder,legacy));
   fs.writeFileSync(path.join(folder,file),entry(mode,file));
 }
-fs.copyFileSync(path.join(root,"fourme-computer.js"),path.join(folder,"fourme-computer.js"));
+for(const file of ["fourme-computer.js","zuschauen.html","game4m3-spectator.js","vier-spectator-projection.js","vier-spectator-view.js"]){
+  fs.copyFileSync(path.join(root,file),path.join(folder,file));
+}

@@ -1,6 +1,6 @@
 # Vier4M3
 
-Ein Strategiespiel im Browser: Bring drei, vier oder fünf Steine in eine Reihe. Spiele lokal am selben Gerät oder gegen den Computer. Kein Konto, kein Spielserver, keine externen Skripte oder Dienste.
+Ein Strategiespiel im Browser: Bring drei, vier oder fünf Steine in eine Reihe. Spiele lokal am selben Gerät, gegen den Computer oder auf mehreren Geräten. Nur der ausdrücklich gewählte Online-Modus nutzt den eigenen Game4M3-Spielserver. Kein Konto und keine externen Skripte.
 
 - **Live:** [Vier4M3](https://4m3projects.github.io/vier4m3/)
 - **Hilfe:** Über das Fragezeichen oder direkt mit `?hilfe=1`; Inhalte in `docs/help/topics.json`.
@@ -80,5 +80,7 @@ Ohne Auswahl gelten die Profile in der Reihenfolge aus der 4M3-Spieleübersicht.
 Bei „Online spielen“ erstellt die Spielleitung einen Raum und gibt den Einladungslink oder Einladungs-QR an Mitspielende weiter. Alle bestätigen die Verbindung zu Game4M3, bevor ein Gerät dem Raum beitritt. Es ist kein Konto nötig; Anzeigename und Spielfigur werden aus dem 4M3-Spielerprofil vorgeschlagen. Die Mitspielenden sehen Namen und Figuren. Der Spielserver bekommt dafür nur authentifiziert verschlüsselte Nachrichten, keine Bilder. Alle Online-Aktionen gehen automatisch über den Server.
 
 Für einen Online-Raum sind mindestens zwei menschliche Plätze nötig. Wenn weitere Plätze mit Computern besetzt sind, berechnet sie das Gerät der Spielleitung. Nicht besetzte menschliche Plätze können bei entsprechender Serverunterstützung geschlossen werden. Beim Neuladen im selben Tab „Online-Partie fortsetzen“ wählen. „Per Messenger spielen“ und der HTML-Download bleiben unabhängig vom Spielserver. Siehe [öffentlicher Spielstandard](https://github.com/4m3projects/4m3projects.github.io/blob/main/docs/game4m3-spielintegration.md).
+
+Über „Partielinks teilen“ kann die Spielleitung Zuschauer zulassen. Der separate Link und QR-Code funktionieren auch für laufende Partien. Zuschauerfolge und Profilübertragung verwenden unterschiedliche Schlüssel. Die 2D-Zuschaueransicht zeigt das Brett, die Würfelansicht alle horizontalen Ebenen. Zuschauer sehen keine Namen oder Profilbilder, belegen keinen Sitz und können nicht spielen. Der Link bleibt bis zum Schließen des Raums gültig, auch bei Revanchen.
 
 „Spielstand fortsetzen“ zeigt die Spielstände dieses Spiels auf dem Gerät. Die öffentliche Browserfassung nutzt die gemeinsame Speicherverwaltung der 4M3-Spiele: Namespace `vier4m3/vier4m3`, Adapter `fourme-save.js`, Format 1. Der Speichereintrag enthält Regeln, Rollen, Anzeigenamen, gültige Aktionen und ggf. offene Offline-Zugcodes. Server-Zugangsdaten gehören nicht ins Archiv. Eine noch verfügbare Online-Partie wird getrennt im selben Browser-Tab fortgesetzt. Der Verlauf zeigt die tatsächlich ausgeführten Züge und Spielaktionen.
