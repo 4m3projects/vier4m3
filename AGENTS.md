@@ -99,3 +99,7 @@ Für öffentliche Einstiege und Weiterleitungen gelten die [4M3-Regeln für Vors
 - Die Spielleitung kann separat in der Online-Einladung nach ausdrücklicher Freigabe einen Zuschauerlink und QR-Code erzeugen. Das bleibt während der Partie möglich, ohne einen Spielerbeitritt zu öffnen. Der Lesezugang hält bis zum Schließen des Onlineraums, einschließlich Revanchen im selben Raum. Keine einzelne Sperre vortäuschen.
 - `game4m3-spectator.js` entspricht dem gleichnamigen Transport von Brettspiel4M3; nur gemeinsam aktualisieren. Die Spieladapter verschlüsseln einen streng begrenzten, separaten Stand: Brettbelegung, Farben und Nummern, Zugphase, Punkte und Ergebnis, keine Namen, Profilbilder, Zugliste, Profilschlüssel oder privaten Einstellungen. Rohmeldungen auf der Zuschauer-Seite nicht auswerten.
 - Offline ohne Zuschaueroption und ohne Serverzugriff. Zuschauer verbinden erst nach Bestätigung, belegen keinen Sitz und können nicht spielen. Vor der Freigabe getrennte Browserkontexte, einen Beitritt mitten in der Partie, 2D, Würfel, Handy, Desktop und beide Sprachen prüfen.
+
+## Mobiles Spiellayout
+
+Den [Handy-Standard für Hoch- und Querformat](https://github.com/4m3projects/4m3projects.github.io/blob/main/docs/4m3-projektstandard.md#handy-im-hochformat-und-querformat) in 2D und im 3D-Würfel prüfen. Auf kleinen Querformaten muss der Zug samt Spalten-/Ebenenauswahl möglich bleiben; Drehen darf die laufende Partie und den offenen Zug nicht verändern.
