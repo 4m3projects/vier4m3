@@ -100,3 +100,61 @@
 @media(max-width:22rem){.focus-actions .cube-orbit-label{display:none}}
 
 .cube-grid-throw[hidden],#cube-grid-status:empty{display:none}
+
+/* Keep the legacy cube and its accessible drop grid together on small screens. */
+@media(max-width:700px), (max-width:1000px) and (max-height:480px){
+  .round-live:not(.code-match):not(.focus-mode) .cube-page main{
+    width:calc(100% - 12px);padding-top:max(4px,env(safe-area-inset-top));
+  }
+  .round-live:not(.code-match):not(.focus-mode) .cube-page .game{padding:.3rem}
+  .round-live:not(.code-match):not(.focus-mode) .cube-page :is(.round-bar,.cube-turn){margin:0 0 .18rem}
+  .round-live:not(.code-match):not(.focus-mode) .cube-page .cube-layout{gap:.3rem}
+  .round-live:not(.code-match):not(.focus-mode) .cube-page .cube-visual{display:contents}
+  .round-live:not(.code-match):not(.focus-mode) .cube-page .cube-stage .cube-view{
+    height:clamp(110px,calc(100dvh - 325px),260px);
+  }
+  .round-live:not(.code-match):not(.focus-mode) .cube-page .cube-view-toolbar,
+  .round-live:not(.code-match):not(.focus-mode) .cube-page .cube-visual>.cube-direct-throw{order:2}
+  .round-live:not(.code-match):not(.focus-mode) .cube-page .cube-panel{padding:.2rem}
+  .round-live:not(.code-match):not(.focus-mode) .cube-page .cube-panel h2,
+  .round-live:not(.code-match):not(.focus-mode) .cube-page #cube-grid-hint{
+    position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;clip-path:inset(50%);
+  }
+  .round-live:not(.code-match):not(.focus-mode) .cube-page #cube-drop-grid{
+    gap:2px;max-block-size:max(132px,calc(100dvh - 255px));overflow:auto;
+  }
+  .round-live:not(.code-match):not(.focus-mode) .cube-page .cube-cell{min-height:44px}
+  .round-live:not(.code-match):not(.focus-mode) .cube-page .cube-layer{margin-top:.22rem}
+}
+@media(min-width:420px) and (max-width:1000px) and (orientation:landscape) and (max-height:480px){
+  .round-live:not(.code-match):not(.focus-mode) .cube-page .cube-layout{
+    grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;
+  }
+  .round-live:not(.code-match):not(.focus-mode) .cube-page .cube-stage{grid-area:1 / 1}
+  .round-live:not(.code-match):not(.focus-mode) .cube-page .cube-stage .cube-view{
+    height:clamp(125px,calc(100dvh - 95px),340px);
+  }
+  .round-live:not(.code-match):not(.focus-mode) .cube-page .cube-panel{grid-area:1 / 2}
+  .round-live:not(.code-match):not(.focus-mode) .cube-page #cube-drop-grid{
+    max-block-size:max(180px,calc(100dvh - 140px));
+  }
+}
+@media(max-width:700px), (max-width:1000px) and (max-height:480px){
+  .round-live:not(.code-match):not(.focus-mode) .cube-page #cube-grid-throw{
+    flex-wrap:nowrap;margin-top:3px;gap:3px;
+  }
+  .round-live:not(.code-match):not(.focus-mode) .cube-page #cube-grid-status{
+    min-width:0;line-height:1.15;font-size:.73rem;margin:0;
+  }
+  .round-live:not(.code-match):not(.focus-mode) .cube-page #cube-grid-confirm{
+    flex:none;font-size:.82rem;padding-inline:.35rem;
+  }
+  .round-live:not(.code-match):not(.focus-mode) .cube-page .cube-stage .cube-view{
+    height:clamp(110px,calc(100dvh - 337px),260px);
+  }
+}
+@media(min-width:420px) and (max-width:1000px) and (orientation:landscape) and (max-height:480px){
+  .round-live:not(.code-match):not(.focus-mode) .cube-page .cube-stage .cube-view{
+    height:clamp(125px,calc(100dvh - 99px),340px);
+  }
+}

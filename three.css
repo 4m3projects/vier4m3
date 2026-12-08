@@ -312,3 +312,77 @@ html.three-remote:has(.fourme-page #fourme-dock-scan:not([hidden])){scroll-paddi
 @media(max-width:350px){
  .fourme-page #fourme-dock .dock-inner:has(.dock-start:not([hidden])){gap:1px}
 }
+
+/* On a small play window, let the board take the available height. Secondary
+   camera and player controls follow the play area rather than displacing it. */
+@media(max-width:700px), (max-width:1000px) and (max-height:480px){
+  html.three-active .fourme-page main{width:calc(100% - 12px)}
+  .three-active .fourme-page .fourme-gamebar-inner{flex-wrap:nowrap;gap:3px}
+  .three-active .fourme-page .fourme-gamebar-inner .language-trigger{width:44px;min-width:44px}
+  .three-active .fourme-page .fourme-turn-chip:not([hidden]){
+    order:0;flex:1 1 0;min-width:0;padding:0;
+  }
+  .three-active .fourme-page #fourme-history{width:44px;flex:none;display:inline-grid;place-items:center;padding:0}
+  .three-active .fourme-page #fourme-history[hidden]{display:none}
+  .three-active .fourme-page #fourme-history .toolbar-symbol{display:block}
+  .three-active .fourme-page #fourme-history .toolbar-label{display:none}
+  .three-active .fourme-page .fourme-end,
+  .three-active .fourme-page #fourme-main-action button{font-size:.82rem;padding-inline:.35rem}
+  .three-active .fourme-page #fourme-main-action-inline{flex:0 1 auto;min-width:0}
+  .fourme-page #three-match:not([hidden]){
+    --fourme-play-height:calc(100dvh - var(--fourme-head-space,64px) - var(--fourme-dock-space,64px) - 16px);
+    display:flex;flex-direction:column;gap:5px;
+  }
+  .fourme-page #fourme-match-side{order:2;min-width:0}
+  .fourme-page #fourme-flat-visual:not([hidden]),.fourme-page #three-space:not([hidden]),
+  .fourme-page .fourme-cube-visual{display:contents}
+  .fourme-page #fourme-flat-viewport{width:100%;margin-inline:auto}
+  .fourme-page #three-board{padding:.3rem;gap:.22rem}
+  .fourme-page #three-board .three-stone{
+    width:min(100%,3.6rem,max(14px,calc((var(--fourme-play-height) - 66px) / var(--three-rows,6) - 2px)));
+  }
+  .fourme-page #fourme-flat-controls,.fourme-page .three-camera,.fourme-page #fourme-compact-view{order:1}
+  .fourme-page #three-cube{
+    height:clamp(110px,calc(var(--fourme-play-height) - 208px),260px);max-height:none;
+  }
+  .fourme-page .fourme-cube-targets{min-width:0}
+  .fourme-page #three-preview{
+    margin:0 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .fourme-page #three-grid{
+    max-block-size:max(132px,calc(var(--fourme-play-height) - 132px));
+    overflow:auto;scrollbar-width:thin;
+  }
+  .fourme-page #fourme-compact-view>summary{min-height:44px;padding:.55rem .4rem;cursor:pointer}
+  .fourme-page #fourme-compact-view-controls{
+    display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;
+  }
+  .fourme-page #fourme-compact-view-controls button{
+    min-height:44px;min-width:44px;padding-inline:.4rem;border:1px solid var(--line);border-radius:.5rem;
+    color:var(--ink);background:var(--soft);font-weight:700;
+  }
+}
+@media(min-width:420px) and (max-width:1000px) and (orientation:landscape) and (max-height:480px){
+  .fourme-page #three-match:has(#three-space:not([hidden])){
+    display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;
+  }
+  .fourme-page .three-cube-frame{grid-area:1 / 1}
+  .fourme-page #three-cube{height:clamp(120px,calc(var(--fourme-play-height) - 2px),335px)}
+  .fourme-page .fourme-cube-targets{grid-area:1 / 2}
+  .fourme-page #three-grid{max-block-size:max(132px,calc(var(--fourme-play-height) - 22px))}
+  .fourme-page .three-camera{grid-column:1}
+  .fourme-page #fourme-compact-view{grid-column:2}
+  .fourme-page #fourme-match-side{grid-column:1 / -1}
+}
+@media(max-width:700px), (max-width:1000px) and (max-height:480px){
+  /* A long QR/code exchange panel is content rather than an overlay on phones. */
+  html.three-remote:has(.fourme-page #three-code:not([hidden])) body{
+    padding-bottom:var(--fourme-dock-space,64px);
+  }
+  html.three-remote:has(.fourme-page #three-code:not([hidden])){
+    scroll-padding-bottom:var(--fourme-dock-space,64px);
+  }
+  .three-remote .fourme-page #three-code{
+    position:static;inset:auto;max-height:none;overflow:visible;
+  }
+}

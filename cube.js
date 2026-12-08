@@ -288,31 +288,35 @@
     selectedDrop={x,z};render();
     return selectedDrop;
   }
+  const compactDrop=matchMedia("(max-width: 700px), (max-width: 1000px) and (max-height: 480px)");
   function cubeScrollPlan(includeConfirmation=true){
     const visual=window.visualViewport;
     const edge=visual?.offsetTop||0;
-    const top=Math.max(edge,document.querySelector(".top").getBoundingClientRect().bottom)+8;
-    const shelf=$("friend-panel");
-    const bottom=Math.min(edge+(visual?.height??innerHeight),(shelf.hidden?document.querySelector(".dock"):shelf).getBoundingClientRect().top)-8;
+    const inlineGrid=compactDrop.matches&&!document.documentElement.matches(".code-match,.focus-mode");
+    const margin=inlineGrid?2:8;
+    const topBar=document.querySelector(".top");
+    const top=Math.max(edge,topBar.getBoundingClientRect().bottom)+margin;
+    const footer=$("friend-panel").hidden?document.querySelector(".dock"):$("friend-panel");
+    const bottom=Math.min(edge+(visual?.height??innerHeight),footer.getClientRects().length?footer.getBoundingClientRect().top:Infinity)-margin;
     const cube=stage.getBoundingClientRect();
-    const button=$("cube-direct-confirm");
-    const end=!includeConfirmation||button.closest(".dock")?cube.bottom:Math.max(cube.bottom,button.getBoundingClientRect().bottom);
+    const button=$(inlineGrid?"cube-grid-confirm":"cube-direct-confirm");
+    const end=!includeConfirmation||!button.getClientRects().length||button.closest(".dock")?cube.bottom:Math.max(cube.bottom,button.getBoundingClientRect().bottom);
     const scrolling=document.scrollingElement;
-    // Keep the cube and confirmation between the sticky header and the dock.
-    const delta=cube.top>=top&&end<=bottom?0:
-      end-cube.top<=bottom-top?cube.top-top:end-bottom;
+    // Keep the cube and confirmation between the sticky header and any visible dock.
+    const delta=end-cube.top>bottom-top?end-bottom:
+      cube.top<top?cube.top-top:Math.max(0,end-bottom);
     const y=Math.min(Math.max(window.scrollY+delta,0),Math.max(0,scrolling.scrollHeight-scrolling.clientHeight));
     const visible=Math.min(cube.bottom,bottom)-Math.max(cube.top,top)>=Math.min(96,cube.height);
-    return {y,visible};
+    return {y,visible,inlineGrid};
   }
   function chooseFromGrid(x,z,keyboard){
     const token=++gridRequest, wanted=selectDrop(x,z);
     if(!wanted)return;
     const position=state, instant=gridInstant.checked;
-    let {y}=cubeScrollPlan();
+    const {y,inlineGrid}=cubeScrollPlan();
     if(Math.abs(y-window.scrollY)>2)window.scrollTo({top:y,behavior:noMotion.matches?"instant":"smooth"});
     if(!instant){
-      if(keyboard)$("cube-direct-confirm").focus({preventScroll:true});
+      if(keyboard)$(inlineGrid?"cube-grid-confirm":"cube-direct-confirm").focus({preventScroll:true});
       return;
     }
     const start=performance.now();
