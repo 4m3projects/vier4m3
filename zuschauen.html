@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de" data-theme="system">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Vier4m3 · Zuschauen</title>
+<script src="theme.js?v=2"></script>
+<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="three.css?v=30">
+<style>
+.watch-main{width:min(100% - 1.5rem,46rem);margin-inline:auto}
+.watch-main h1{margin-block:.5rem}
+.watch-main button{min-height:44px}
+.watch-controls{display:flex;align-items:center;gap:.65rem 1rem;flex-wrap:wrap}
+#watch-board:not([hidden]){display:grid;gap:.65rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+.watch-view{margin:0;padding:.6rem;border:1px solid var(--line);border-radius:1rem;background:var(--surface);min-width:0}
+.watch-view h2{margin:0 0 .45rem;font-size:1rem}
+.watch-grid{display:grid;grid-template-columns:repeat(var(--watch-cols), minmax(0,1fr));gap:.22rem;padding:.45rem;background:#253b61;border-radius:.65rem}
+.watch-grid .three-stone{width:100%;border:1px solid #7187ae;font-size:clamp(.65rem,2.4vw,1.05rem)}
+.watch-grid .three-stone.three-p0{border-color:#58749c}
+.watch-2d{width:min(100%, calc((100svh - 12rem) * 1.1 + 6rem), 32rem);margin-inline:auto}
+.watch-main [hidden]{display:none}
+</style>
+<script defer src="game4m3-spectator.js?v=1"></script>
+<script defer src="vier-spectator-projection.js?v=1"></script>
+<script defer src="vier-spectator-view.js?v=1"></script>
+</head>
+<body>
+<main class="three-page watch-main">
+<p><a href="./spiel.html" id="watch-home">Zum Spiel</a></p>
+<h1 id="watch-title">Vier4m3 · Zuschauen</h1>
+<p id="watch-intro">Du schaust nur zu und belegst keinen Spielerplatz. Sobald du bestätigst, stellt dein Browser eine Verbindung zu Game4M3 her.</p>
+<div class="watch-controls"><button class="primary" type="button" id="watch-join" hidden>Jetzt zuschauen</button><button type="button" id="watch-stop" hidden>Zuschauen beenden</button><a id="watch-privacy" href="https://4m3projects.github.io/infos/projekte/spiele/datenschutz-game4m3/">Datenschutzhinweis zu Game4M3</a></div>
+<p role="status" id="watch-status"></p>
+<p id="watch-scores" hidden></p>
+<div id="watch-board" hidden></div>
+</main>
+</body>
+</html>

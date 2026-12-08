@@ -93,3 +93,9 @@ Deutsch bleibt die Ausgangssprache; `?lang=en` öffnet 2D oder Würfel auf Engli
 - Einladungen im Link oder als QR, keine Serveranfragen vor Bestätigung, Zugversand samt Wiederholung, Spielstand beim Neuladen und Räume mit mehr als zwei Geräten prüfen. Den Offline-Download ohne Online-Steuerelemente und ohne Zugriff auf Game4M3 prüfen.
 
 Für öffentliche Einstiege und Weiterleitungen gelten die [4M3-Regeln für Vorschaubilder beim Teilen](https://github.com/4m3projects/4m3projects.github.io/blob/main/docs/4m3-projektstandard.md#12-vorschaubilder-beim-teilen).
+
+## Nur zuschauen
+
+- Die Spielleitung kann separat in der Online-Einladung nach ausdrücklicher Freigabe einen Zuschauerlink und QR-Code erzeugen. Das bleibt während der Partie möglich, ohne einen Spielerbeitritt zu öffnen. Der Lesezugang hält bis zum Schließen des Onlineraums, einschließlich Revanchen im selben Raum. Keine einzelne Sperre vortäuschen.
+- `game4m3-spectator.js` entspricht dem gleichnamigen Transport von Brettspiel4M3; nur gemeinsam aktualisieren. Die Spieladapter verschlüsseln einen streng begrenzten, separaten Stand: Brettbelegung, Farben und Nummern, Zugphase, Punkte und Ergebnis, keine Namen, Profilbilder, Zugliste, Profilschlüssel oder privaten Einstellungen. Rohmeldungen auf der Zuschauer-Seite nicht auswerten.
+- Offline ohne Zuschaueroption und ohne Serverzugriff. Zuschauer verbinden erst nach Bestätigung, belegen keinen Sitz und können nicht spielen. Vor der Freigabe getrennte Browserkontexte, einen Beitritt mitten in der Partie, 2D, Würfel, Handy, Desktop und beide Sprachen prüfen.

@@ -15,6 +15,7 @@
     const {R,t,$,modal,qrGraphic,cleanName}=h;
     const client=root.Game4M3Relay.createClient({storageKey:root.Game4M3Relay.sessionKey("vier")});
     let active=false,ready=false,busy=false,closing=false,entering=false,halted=false,backoff=0,timer=0,early=false,joined=0;
+    let spectTask=null,spectRetry=0,spectLast=null;
     let snapshot=null,notice=null,invitation=null,reopen=null,catalog={},catalogRequest,mySeat=0,hasPending=false;
     const dialog=$("fourme-online-dialog"),title=$("fourme-online-dialog-title"),body=dialog.querySelector(".dialog-body");
     const panel=$("fourme-online-panel"), info=$("fourme-online-status");
@@ -232,25 +233,98 @@
         }
       }
     }
+    function canSpectate(s=client.getSession()){
+      return !!(active&&!halted&&s?.playerId===1&&s.watchKey&&s.joinKey&&root.Game4M3Spectator&&root.VierSpectatorProjection);
+    }
+    function spectatorInvite(trigger,confirm=false){
+      const session=client.getSession();
+      if(!canSpectate(session))return;
+      delete dialog.dataset.invitation;
+      reopen=()=>spectatorInvite(trigger,confirm);
+      if(!confirm){
+        const go=button(t("Zuschauerlink erzeugen","Create spectator link"),()=>spectatorInvite(trigger,true));
+        dialogContent(t("Zuschauen erlauben","Allow spectators"),[
+          make("p",t("Wer den Link erhält, kann das Brett verfolgen, aber nicht mitspielen. Namen und Profilbilder werden nicht gezeigt. Der Link gilt bis zum Ende des Onlineraums, auch für eine Revanche in diesem Raum.",
+            "Anyone with the link can watch the board but cannot play. Names and profile pictures are not shown. The link stays valid until the online room closes, including rematches in that room.")),
+          go,button(t("Abbrechen","Cancel"),()=>showInvite(trigger))],trigger);
+        go.focus({preventScroll:true});
+        return;
+      }
+      const S=root.Game4M3Spectator;
+      let url;
+      try{
+        const secret=snapshot.spectatorSecret||S.newKey();
+        const base=new URL("./zuschauen.html",P.canonical);
+        base.searchParams.set("lang",t("de","en"));
+        url=S.createInvite("vier",base.href,session.gameId,session.watchKey,secret);
+        if(secret!==snapshot.spectatorSecret){
+          const next={...snapshot,spectatorSecret:secret};
+          client.saveGameState(next);snapshot=next;
+        }
+      }catch{
+        const status=make("p",t("Der Zuschauerlink ist gerade nicht verfügbar.","The spectator link is unavailable right now."));
+        status.setAttribute("role","status");
+        dialogContent(t("Zuschauerlink","Spectator link"),[status],trigger);
+        return;
+      }
+      const field=make("input");field.id="vier-online-watch";field.readOnly=true;field.value=url;
+      field.setAttribute("aria-label",t("Zuschauerlink","Spectator link"));
+      const status=make("p");status.setAttribute("role","status");
+      const qr=qrGraphic(url,t("Zuschauer-QR-Code","Spectator QR code"));
+      const copy=button(t("Link kopieren","Copy link"),()=>h.copy(field,status));
+      const row=make("div");row.className="three-actions controls";row.append(copy);
+      dialogContent(t("Zuschauerlink","Spectator link"),[
+        make("p",t("Teile diesen Link nur mit Personen, die zuschauen dürfen. Der Link bleibt gültig, bis der Onlineraum geschlossen wird.",
+          "Share this link only with people who may watch. The link remains valid until the online room closes.")),
+        field,row,...(qr?[qr]:[]),status],trigger);
+      copy.focus({preventScroll:true});
+      publishSpectator();schedule(0);
+    }
     function showInvite(trigger){
       const session=client.getSession();
-      if(!active||!session?.joinKey||ready)return;
-      reopen=null;
+      if(!active||!session?.joinKey||ready&&!canSpectate(session))return;
+      reopen=()=>showInvite(trigger);
+      const watch=canSpectate(session)?button(t("Zuschauen erlauben","Allow spectators"),()=>spectatorInvite(trigger)):null;
+      if(watch)watch.id="vier-online-allow-watch";
+      const row=make("div");row.className="three-actions controls";
+      if(ready){
+        delete dialog.dataset.invitation;
+        if(watch)row.append(watch);
+        dialogContent(t("Online-Einladung","Online invitation"),[make("p",t("Die Partie läuft. Es können keine weiteren Spieler beitreten.","The match has started. No more players can join.")),row],trigger);
+        return;
+      }
       dialog.dataset.invitation="";
       const url=P.link(session,snapshot.rules,snapshot.roomKey,h.gameUrl());
-      const explanation=make("p",t("Nur an Mitspielende weitergeben. Die Plätze werden beim Beitritt in Reihenfolge vergeben.","Share only with the other players. Seats are assigned in join order."));
+      const explanation=make("p",t("Gib diese Einladung nur den Mitspielern. Die Plätze werden in der Reihenfolge des Beitritts vergeben.","Share this invitation only with the players. Seats are assigned in join order."));
       const field=make("input");field.id="vier-online-invite";field.readOnly=true;field.value=url;
       field.setAttribute("aria-label",t("Online-Einladung","Online invitation"));
       const status=make("p");status.setAttribute("role","status");
       const qr=qrGraphic(url,t("Einladungs-QR-Code","Invitation QR code"));
       const share=button(t("Link kopieren","Copy link"),()=>h.copy(field,status));
-      const row=make("div");row.className="three-actions controls";row.append(share);
+      row.append(share);
       if(typeof navigator.share==="function")row.append(button(t("Teilen","Share"),async()=>{
         try{await navigator.share({title:"Vier4m3",url});}catch(e){if(e.name!=="AbortError")void h.copy(field,status);}
       }));
+      if(watch)row.append(watch);
       dialogContent(t("Online-Einladung","Online invitation"),[explanation,field,row,...(qr?[qr]:[]),status],trigger);
     }
-    dialog.addEventListener("close",()=>{if(!dialog.open){delete dialog.dataset.invitation;reopen=null;}});
+    function publishSpectator(){
+      const session=client.getSession(),p=h.position();
+      if(!canSpectate(session)||!snapshot.spectatorSecret||!ready||closing||session.pending||!p||spectTask||Date.now()<spectRetry)return;
+      const through=Math.max(session.receivedThrough,snapshot.spectatorThrough||0);
+      let projection;
+      try{projection=root.VierSpectatorProjection.make(p.state,{claim:waitingClaim(p.state)});}catch{return;}
+      const signature=JSON.stringify([through,projection]);
+      if(signature===spectLast)return;
+      const room=session.gameId,secret=snapshot.spectatorSecret;
+      const task=new AbortController();
+      spectTask=task;
+      root.Game4M3Spectator.host({game:"vier",gameId:room,token:session.token,secret}).publish(through,projection,{signal:task.signal}).then(()=>{
+        if(spectTask===task){spectLast=signature;spectRetry=0;}
+      }).catch(e=>{
+        if(spectTask===task)spectRetry=Date.now()+Math.max(5000,Math.min(60000,(e.retryAfter||0)*1000));
+      }).finally(()=>{if(spectTask===task)spectTask=null;});
+    }
     function render(){
       panel.hidden=!active;document.documentElement.classList.toggle("fourme-online",active);
       if(!active){entryControls();return;}
@@ -292,7 +366,11 @@
       client.queue(data,next);snapshot=next;hasPending=true;schedule();
     }
     async function sendPending(){
-      await client.sendPending();hasPending=false;
+      const sent=await client.sendPending();hasPending=false;
+      if(mySeat===1&&client.getSession()?.watchKey&&Number.isSafeInteger(sent?.messageId)&&sent.messageId>(snapshot.spectatorThrough||0)){
+        const next={...snapshot,spectatorThrough:sent.messageId};
+        client.saveGameState(next);snapshot=next;
+      }
     }
     function queueMove(action,{state,hash,frame}){
       if(!permits(action,state)||frame[5].length>=1800)return false;
@@ -329,6 +407,7 @@
     }
     function reset(){
       clearTimeout(timer);
+      spectTask?.abort();spectTask=null;spectLast=null;spectRetry=0;
       active=ready=halted=hasPending=closing=false;mySeat=0;backoff=0;snapshot=null;notice=null;delete dialog.dataset.invitation;
       if(dialog.open)dialog.close();
       h.reset();entryControls();
@@ -398,6 +477,7 @@
           queued("V4E1:"+P.stateTag(p.state,p.hash),next);
           await sendPending();
         }
+        publishSpectator();
         notice=null;backoff=0;
       }catch(e){
         if(e.status===404&&snapshot.leavePending){client.clear();reset();return;}
@@ -485,7 +565,7 @@
       else if(dialog.open&&Object.hasOwn(dialog.dataset,"invitation"))showInvite($("three-share"));
     });
     entryControls();
-    return Object.freeze({active:()=>active,mayInvite:()=>active&&!ready&&!!client.getSession()?.joinKey,
+    return Object.freeze({active:()=>active,mayInvite:()=>active&&(!ready&&!!client.getSession()?.joinKey||canSpectate()),
       resumeAvailable,enter,entryControls,rememberInvite,scanInvite,showInvite,leave,profile:getProfile,portrait,render,
       permits,queueMove,canAct,waitingClaim,pass,replay,host:()=>mySeat===1,canReplay:()=>!!h.position()&&canAct()&&canFinish(h.position()),
       turnStatus:()=>!active?"":(snapshot.departures.length||halted)?t("Online-Partie angehalten","Online match paused"):
