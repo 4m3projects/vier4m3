@@ -280,10 +280,10 @@
       copy.focus({preventScroll:true});
       publishSpectator();schedule(0);
     }
-    function showInvite(trigger){
+    function showInvite(trigger,expanded=false){
       const session=client.getSession();
       if(!active||!session?.joinKey||ready&&!canSpectate(session))return;
-      reopen=()=>showInvite(trigger);
+      reopen=()=>showInvite(trigger,expanded);
       const watch=canSpectate(session)?button(t("Zuschauen erlauben","Allow spectators"),()=>spectatorInvite(trigger)):null;
       if(watch)watch.id="vier-online-allow-watch";
       const row=make("div");row.className="three-actions controls";
@@ -299,14 +299,34 @@
       const field=make("input");field.id="vier-online-invite";field.readOnly=true;field.value=url;
       field.setAttribute("aria-label",t("Online-Einladung","Online invitation"));
       const status=make("p");status.setAttribute("role","status");
-      const qr=qrGraphic(url,t("Einladungs-QR-Code","Invitation QR code"));
+      const qrPanel=make("section");
+      qrPanel.id="vier-online-invite-qr";
+      qrPanel.className="fourme-invite-qr";
+      const toggle=button("",()=>setExpanded(!expanded));
+      toggle.className="primary";
+      toggle.setAttribute("aria-controls",qrPanel.id);
+      function setExpanded(open){
+        expanded=open;
+        qrPanel.hidden=!open;
+        toggle.setAttribute("aria-expanded",String(open));
+        toggle.textContent=open?t("Einladungs-QR-Code ausblenden","Hide invitation QR code"):
+          t("Einladung als QR-Code zeigen","Show invitation QR code");
+        if(open&&!qrPanel.firstChild){
+          const qr=qrGraphic(url,t("Beitritts-QR-Code für diese Online-Partie","QR code to join this online match"));
+          qrPanel.append(...(qr?[qr,make("p",t(
+            "Mit der Kamera auf dem zweiten Gerät scannen. Danach „Online beitreten“ wählen.",
+            "Scan with the camera on the other device, then select “Join online”."
+          ))]:[make("p",t("QR-Code konnte nicht angezeigt werden. Kopiere stattdessen den Link.","The QR code could not be displayed. Copy the link instead."))]));
+        }
+      }
+      setExpanded(expanded);
       const share=button(t("Link kopieren","Copy link"),()=>h.copy(field,status));
       row.append(share);
       if(typeof navigator.share==="function")row.append(button(t("Teilen","Share"),async()=>{
         try{await navigator.share({title:"Vier4m3",url});}catch(e){if(e.name!=="AbortError")void h.copy(field,status);}
       }));
       if(watch)row.append(watch);
-      dialogContent(t("Online-Einladung","Online invitation"),[explanation,field,row,...(qr?[qr]:[]),status],trigger);
+      dialogContent(t("Online-Einladung","Online invitation"),[toggle,qrPanel,explanation,field,row,status],trigger);
     }
     function publishSpectator(){
       const session=client.getSession(),p=h.position();

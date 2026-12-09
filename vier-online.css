@@ -8,6 +8,22 @@
   width: min(250px, 100%);
   margin: .55rem auto 0;
 }
+#fourme-online-dialog .fourme-invite-qr:not([hidden]) { margin-block: .4rem .8rem; }
+#fourme-online-dialog .fourme-invite-qr > .fourme-qr-image {
+  display: block;
+  width: min(328px, 100%);
+  height: auto;
+  margin-inline: auto;
+}
+#fourme-online-dialog .fourme-invite-qr > p { margin: .4rem 0 0; }
+@media (orientation: landscape) and (max-height: 450px) {
+  #fourme-online-dialog .dialog-body > .fourme-qr-image {
+    width: min(250px, 100%, max(148px, calc(100dvh - 120px)));
+  }
+  #fourme-online-dialog .fourme-invite-qr > .fourme-qr-image {
+    width: min(100%, max(148px, calc(100dvh - 163px)));
+  }
+}
 .fourme-online-profile {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
